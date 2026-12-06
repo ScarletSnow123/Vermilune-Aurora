@@ -37,7 +37,7 @@
                     <Border Classes="skinCard" Width="112" Height="132" Margin="3" Padding="8,6"
                             CornerRadius="8" Background="{DynamicResource Surface2Brush}">
                       <StackPanel Spacing="4">
-                        <controls:SkinPreview Skin="{Binding Bitmap}" FullBody="True"
+                        <controls:SkinPreview Skin="{Binding Bitmap}" Slim="{Binding Slim}" FullBody="True"
                                               Width="64" Height="86" HorizontalAlignment="Center" />
                         <TextBlock Text="{Binding Display}" Classes="micro" FontSize="9.5"
                                    TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />

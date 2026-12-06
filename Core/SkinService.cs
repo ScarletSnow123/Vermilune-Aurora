@@ -482,9 +482,11 @@ public sealed class SkinService
             {
                 source.CopyPixels(new PixelRect(0, 0, size.Width, size.Height), buffer, length, stride);
                 // BGRA / RGBA 的 alpha 都在第 4 字节。
-                for (var y = 20; y <= 31; y++)
-                    if (Marshal.ReadByte(buffer, y * stride + 55 * 4 + 3) > 16) return false;
-                return true;
+                // 量一下手臂这一行的实际宽度：经典模型 4 像素，纤细模型 3 像素。
+                var opaque = 0;
+                for (var x = 40; x < 56; x++)
+                    if (Marshal.ReadByte(buffer, 20 * stride + x * 4 + 3) > 16) opaque++;
+                return opaque <= 3;
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }

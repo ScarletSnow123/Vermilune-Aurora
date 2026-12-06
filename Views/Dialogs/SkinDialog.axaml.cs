@@ -40,12 +40,22 @@ public partial class SkinDialog : Window
         try
         {
             var files = LauncherApp.I.Skins.ListSkins();
-            for (var i = 0; i < files.Count; i++)
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var skinIndex = 0;
+            foreach (var path in files)
             {
-                var path = files[i];
                 if (!File.Exists(path)) continue;
                 var fileName = Path.GetFileName(path);
-                _skins.Add(new SkinEntry(fileName, NiceName(fileName, i), path, new Bitmap(path)));
+
+                // 同一张图被复制过好几份的情况很常见，按内容去重，只留一份
+                string hash;
+                try { hash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(File.ReadAllBytes(path))); }
+                catch { continue; }
+                if (!seen.Add(hash)) continue;
+
+                var slim = LauncherApp.I.Skins.GetSlim(path);
+                _skins.Add(new SkinEntry(fileName, NiceName(fileName, skinIndex), path, new Bitmap(path), slim));
+                skinIndex++;
             }
         }
         catch (Exception ex)
@@ -190,5 +200,5 @@ public partial class SkinDialog : Window
         catch (Exception ex) { InfoText.Text = "导入文件夹失败：" + ex.Message; }
     }
 
-    private sealed record SkinEntry(string Name, string Display, string Path, Bitmap Bitmap);
+    private sealed record SkinEntry(string Name, string Display, string Path, Bitmap Bitmap, bool Slim);
 }

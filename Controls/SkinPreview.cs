@@ -84,8 +84,17 @@ public class SkinPreview : Control
         DrawPart(context, skin, new Rect(4, 20, 4, 12), Dst(4, 20, 4, 12));
         DrawPart(context, skin, new Rect(20, 52, 4, 12), Dst(8, 20, 4, 12));
         DrawPart(context, skin, new Rect(20, 20, 8, 12), Dst(4, 8, 8, 12));
-        DrawPart(context, skin, new Rect(Slim ? 44 : 44, 20, 4, 12), Dst(0, 8, 4, 12));
-        DrawPart(context, skin, new Rect(36, 52, 4, 12), Dst(12, 8, 4, 12));
+        // 纤细模型的手臂是 3 像素宽，位置也往里收 1 像素
+        if (Slim)
+        {
+            DrawPart(context, skin, new Rect(44, 20, 3, 12), Dst(1, 8, 3, 12));
+            DrawPart(context, skin, new Rect(36, 52, 3, 12), Dst(12, 8, 3, 12));
+        }
+        else
+        {
+            DrawPart(context, skin, new Rect(44, 20, 4, 12), Dst(0, 8, 4, 12));
+            DrawPart(context, skin, new Rect(36, 52, 4, 12), Dst(12, 8, 4, 12));
+        }
         DrawPart(context, skin, new Rect(8, 8, 8, 8), Dst(4, 0, 8, 8));
 
         // 帽子/外层：有内容才盖上去
