@@ -96,28 +96,37 @@ public partial class MainWindow : Window
     {
         var started = DateTime.UtcNow;
         var lifetime = TimeSpan.FromSeconds(3.4);
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-        timer.Tick += (_, _) =>
+
+        // 跟着渲染帧走：每帧算一次剩余比例，进度条和刷新率同步，而不是每 50ms 跳一格
+        void Frame(TimeSpan _)
         {
+            if (!_toasts.Contains(item)) return;
+
             var left = 1 - (DateTime.UtcNow - started).TotalMilliseconds / lifetime.TotalMilliseconds;
             if (left <= 0)
             {
-                timer.Stop();
-                _toasts.Remove(item);
-                if (_pendingToasts.Count > 0)
-                {
-                    var next = _pendingToasts.Dequeue();
-                    _toasts.Add(next);
-                    StartToastTimer(next);
-                }
-                UpdateToastOverflow();
+                ExpireToast(item);
                 return;
             }
+
             item.Remaining = Math.Clamp(left * 100, 0, 100);
-        };
-        timer.Start();
+            RequestAnimationFrame(Frame);
+        }
+
+        RequestAnimationFrame(Frame);
     }
 
+    private void ExpireToast(ToastItem item)
+    {
+        _toasts.Remove(item);
+        if (_pendingToasts.Count > 0)
+        {
+            var next = _pendingToasts.Dequeue();
+            _toasts.Add(next);
+            StartToastTimer(next);
+        }
+        UpdateToastOverflow();
+    }
     private void UpdateToastOverflow()
     {
         ToastOverflowChip.IsVisible = _pendingToasts.Count > 0;
