@@ -289,10 +289,50 @@
 
       <!-- 高级 -->
       <Border x:Name="PanelAdvanced" Classes="panel" IsVisible="False">
-        <StackPanel Spacing="6">
-          <TextBlock Classes="section" Text="高级" />
-          <TextBlock Classes="muted" Text="调试面板什么的还在搬" />
-          <TextBlock Classes="mono" Text="两边功能得一致，细节看 README" />
+        <StackPanel>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="调试面板" />
+                <TextBlock Classes="muted" Text="造通知、造任务、量延迟" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="打开" Click="OpenDebug_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="目录与日志" />
+                <TextBlock x:Name="AdvDataDirText" Classes="mono" Text="" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="soft" Content="数据目录" Click="OpenDataDir_Click" />
+                <Button Classes="ghost" Content="启动器日志" Click="OpenLogs_Click" />
+                <Button Classes="ghost" Content="游戏目录" Click="OpenGameDir_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="缓存" />
+                <TextBlock x:Name="AdvCacheSizeText" Classes="muted" Text="算一下…" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="清理缓存" Click="AdvClearCache_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Border Classes="row last">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="更新" />
+                <TextBlock x:Name="AdvUpdateHintText" Classes="muted" Text="现在就能查，不用等下次启动" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="立即检查" Click="AdvCheckUpdate_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
         </StackPanel>
       </Border>
 

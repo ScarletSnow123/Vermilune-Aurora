@@ -71,6 +71,9 @@ public partial class SettingsPage : UserControl
                 ? "图片、GIF、WebP 或者 HTML 都行"
                 : System.IO.Path.GetFileName(Settings.BackgroundImage);
 
+            AdvDataDirText.Text = AppPaths.DataDir;
+            AdvCacheSizeText.Text = "现在 " + FormatSize(DirSize(AppPaths.CacheDir));
+
             RailOpacitySlider.Value = Math.Clamp(Settings.RailOpacity * 100, 20, 100);
             RailOpacityText.Text = ((int)Math.Round(Settings.RailOpacity * 100)) + "%";
             RailBgBox.Text = Settings.RailBackground;
@@ -201,6 +204,90 @@ public partial class SettingsPage : UserControl
             return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         return string.IsNullOrWhiteSpace(current) ? fallback : current;
     }
+
+    public void ShowAdvanced()
+    {
+        foreach (var radio in this.GetVisualDescendants().OfType<RadioButton>())
+        {
+            // 顶部页签用 Tag 区分：appearance / launch / download / data / advanced
+            if (radio.GroupName == "SettingsTab" && radio.Tag as string == "advanced")
+                radio.IsChecked = true;
+        }
+    }
+
+    private async void OpenDebug_Click(object? sender, RoutedEventArgs e)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner is null) return;
+        var dialog = new Dialogs.DebugDialog();
+        await dialog.ShowDialog(owner);
+    }
+
+
+
+    private void OpenLogs_Click(object? sender, RoutedEventArgs e) => Shell.OpenLogs();
+
+    private void OpenGameDir_Click(object? sender, RoutedEventArgs e)
+    {
+        var dir = LauncherApp.I.MinecraftDir;
+        if (Directory.Exists(dir)) Shell.OpenFolder(dir);
+        else Shell.OpenFolder(AppPaths.DataDir);
+    }
+
+    private void AdvClearCache_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var before = DirSize(AppPaths.CacheDir);
+            if (Directory.Exists(AppPaths.CacheDir))
+            {
+                foreach (var entry in Directory.EnumerateFileSystemEntries(AppPaths.CacheDir))
+                {
+                    try
+                    {
+                        if (Directory.Exists(entry)) Directory.Delete(entry, true);
+                        else File.Delete(entry);
+                    }
+                    catch { }
+                }
+            }
+            Directory.CreateDirectory(AppPaths.SkinCacheDir);
+            var after = DirSize(AppPaths.CacheDir);
+            AdvCacheSizeText.Text = $"刚清了 {FormatSize(before - after)}，现在 {FormatSize(after)}";
+        }
+        catch (Exception ex)
+        {
+            AdvCacheSizeText.Text = "清理失败：" + ex.Message;
+        }
+    }
+
+    private void AdvCheckUpdate_Click(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not MainWindow main) return;
+        main.CheckUpdatesNow();
+        AdvUpdateHintText.Text = "查着呢，结果会弹在右上角";
+    }
+
+    private static long DirSize(string dir)
+    {
+        try
+        {
+            if (!Directory.Exists(dir)) return 0;
+            long total = 0;
+            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                try { total += new FileInfo(file).Length; } catch { }
+            }
+            return total;
+        }
+        catch { return 0; }
+    }
+
+    private static string FormatSize(long bytes) => bytes >= 1024L * 1024 * 1024
+        ? (bytes / 1024.0 / 1024 / 1024).ToString("0.0") + " GB"
+        : bytes >= 1024 * 1024
+            ? (bytes / 1024.0 / 1024).ToString("0.0") + " MB"
+            : bytes >= 1024 ? (bytes / 1024.0).ToString("0") + " KB" : bytes + " B";
 
     private void BackgroundMode_Checked(object? sender, RoutedEventArgs e)
     {

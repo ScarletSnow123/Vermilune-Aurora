@@ -57,6 +57,8 @@ public partial class MainWindow : Window
     /// <summary>最近一次检查到的更新；没有就是 null。</summary>
     public UpdateInfo? LatestUpdate { get; private set; }
 
+    public void CheckUpdatesNow() => CheckUpdatesAsync();
+
     private async void CheckUpdatesAsync()
     {
         try
@@ -624,6 +626,8 @@ public partial class MainWindow : Window
         _page = key;
         UpdateTickRail();
         MoveNavIndicator(key);
+        if (PageHost.Content is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
+            Dispatcher.UIThread.Post(sett.ShowAdvanced, DispatcherPriority.Loaded);
         if (PageHost.Content is DownloadPage dl && Environment.GetCommandLineArgs().Contains("--community"))
             Dispatcher.UIThread.Post(dl.ShowCommunityTab, DispatcherPriority.Loaded);
         if (PageHost.Content is DownloadPage dlt && Environment.GetCommandLineArgs().Contains("--community-test"))
