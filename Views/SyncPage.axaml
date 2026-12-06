@@ -8,7 +8,7 @@
 
       <StackPanel Spacing="2">
         <TextBlock Classes="display" Text="同步" />
-        <TextBlock Classes="sub" Text="把源实例的按键、设置和地图数据复制到别的实例" />
+        <TextBlock Classes="sub" Text="把源实例的按键、设置和各种数据文件夹复制到别的实例" />
       </StackPanel>
 
       <Border Classes="panel">
@@ -30,30 +30,55 @@
 
       <Border Classes="panel">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="同步内容" />
+          <TextBlock Classes="section" Text="游戏设置" />
           <WrapPanel>
             <CheckBox x:Name="KeybindsCheck" Content="按键设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
             <CheckBox x:Name="GameCheck" Content="游戏 / 画面设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
             <CheckBox x:Name="LanguageCheck" Content="语言" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="ResourcePacksCheck" Content="资源包" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="XaeroCheck" Content="Xaero 小地图 / 世界地图缓存" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="JourneyMapCheck" Content="JourneyMap 缓存" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="ShaderCheck" Content="光影包" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="ResourcePacksCheck" Content="资源包启用状态" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
           </WrapPanel>
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="地图缓存可能很大，第一次同步会慢一点；只按文件覆盖，不保证地图 Mod 版本完全兼容。" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="这几项改的是 options.txt 里的对应内容。" />
         </StackPanel>
       </Border>
 
       <Border Classes="panel">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="自定义路径" />
-          <TextBlock Classes="muted" TextWrapping="Wrap" Text="相对游戏目录的文件夹或文件，比如 XaeroWaypoints、config/xxx" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="section" Text="检测到的内容" />
+              <TextBlock Classes="muted" Text="源实例里除核心文件夹外能搬的都在下面，勾上的才会复制" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="ghost" Content="重新检测" Click="Detect_Click" VerticalAlignment="Center" />
+          </Grid>
+          <Grid x:Name="DetectedEmpty" IsVisible="False">
+            <TextBlock Classes="muted" Text="这个实例里没检测到可同步的文件夹。" />
+          </Grid>
+          <ItemsControl x:Name="DetectedList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                  <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Margin="6,0,0,0" Spacing="1">
+                    <TextBlock Text="{Binding Display}" FontSize="12.5" />
+                    <TextBlock Text="{Binding Path}" Classes="micro" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="micro" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="再加几个路径" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="相对游戏目录的文件夹或文件，比如 config/xxx" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox x:Name="PathBox" Watermark="config/xxx" />
             <Button Grid.Column="1" Classes="soft" Content="添加" Click="AddPath_Click" />
           </Grid>
-          <ListBox x:Name="PathList" Height="120" />
+          <ListBox x:Name="PathList" Height="96" />
           <Button Classes="ghost" HorizontalAlignment="Left" Content="移除选中" Click="RemovePath_Click" />
         </StackPanel>
       </Border>

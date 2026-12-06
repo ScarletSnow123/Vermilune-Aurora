@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -12,7 +14,38 @@ namespace Vermilune.Avalonia.Views;
 
 public partial class SyncPage : UserControl
 {
+    /// <summary>核心文件夹：这些不参与普通同步，避免把版本本体/依赖/资源库搬来搬去。</summary>
+    private static readonly string[] CoreFolders =
+    {
+        "versions", "libraries", "assets", "logs", "crash-reports", "downloads",
+        "PCL", "backup", "backups", ".vermilune", "natives", "runtime", "temp"
+    };
+
+    private static readonly Dictionary<string, string> ChineseNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["config"] = "配置",
+        ["saves"] = "存档",
+        ["resourcepacks"] = "资源包文件夹",
+        ["shaderpacks"] = "光影包",
+        ["mods"] = "模组",
+        ["screenshots"] = "截图",
+        ["XaeroWaypoints"] = "Xaero 路点",
+        ["XaeroWorldMap"] = "Xaero 世界地图",
+        ["xaero"] = "Xaero 配置",
+        ["journeymap"] = "JourneyMap 缓存",
+        ["schematics"] = "投影 / 结构文件",
+        ["replay_recordings"] = "回放录像",
+        ["packs"] = "数据包",
+        ["datapacks"] = "数据包",
+        ["local"] = "本地配置",
+        ["crash-reports"] = "崩溃报告",
+        ["texturepacks"] = "材质包",
+        ["modpacks"] = "整合包缓存",
+        ["map"] = "地图数据"
+    };
+
     private readonly ObservableCollection<string> _paths = new();
+    private readonly ObservableCollection<SyncOption> _detected = new();
     private List<VersionInfo> _versions = new();
     private string? _backupDir;
     private bool _running;
@@ -22,6 +55,7 @@ public partial class SyncPage : UserControl
     {
         InitializeComponent();
         PathList.ItemsSource = _paths;
+        DetectedList.ItemsSource = _detected;
         Loaded += (_, _) => Load();
     }
 
@@ -36,9 +70,6 @@ public partial class SyncPage : UserControl
         GameCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.Game);
         LanguageCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.Language);
         ResourcePacksCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.ResourcePacks);
-        XaeroCheck.IsChecked = settings.SyncXaero;
-        JourneyMapCheck.IsChecked = settings.SyncJourneyMap;
-        ShaderCheck.IsChecked = settings.SyncShaderpacks;
 
         _paths.Clear();
         foreach (var path in settings.SyncCustomPaths) _paths.Add(path);
@@ -51,11 +82,74 @@ public partial class SyncPage : UserControl
         SourceBox.SelectedIndex = sourceIndex >= 0 ? sourceIndex : (_versions.Count > 0 ? 0 : -1);
         TargetBox.SelectedIndex = _versions.Count > 0 ? 0 : -1;
 
+        DetectFolders();
         StatusText.Text = _versions.Count < 2
             ? "就一个实例，没东西可同步。"
             : $"源实例的数据会复制到目标实例，共 {_versions.Count} 个实例可选。";
         _loading = false;
     }
+
+    private VersionInfo? CurrentSource =>
+        SourceBox.SelectedIndex >= 0 && SourceBox.SelectedIndex < _versions.Count
+            ? _versions[SourceBox.SelectedIndex]
+            : null;
+
+    /// <summary>扫一遍源实例的根目录，找出除核心文件夹以外还能搬的东西。</summary>
+    private void DetectFolders()
+    {
+        _detected.Clear();
+        var source = CurrentSource;
+        if (source is null)
+        {
+            DetectedEmpty.IsVisible = true;
+            return;
+        }
+
+        string dir;
+        try { dir = GameDataSyncService.GameDir(source); }
+        catch { DetectedEmpty.IsVisible = true; return; }
+        if (!Directory.Exists(dir))
+        {
+            DetectedEmpty.IsVisible = true;
+            return;
+        }
+
+        var saved = new HashSet<string>(LauncherApp.I.Settings.SyncDetectedPaths, StringComparer.OrdinalIgnoreCase);
+        var firstRun = LauncherApp.I.Settings.SyncDetectedPaths.Count == 0;
+
+        // 只收文件夹：版本 jar/json、natives、下载缓存这些文件不参与同步
+        foreach (var entry in Directory.EnumerateDirectories(dir)
+                     .OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase))
+        {
+            var name = Path.GetFileName(entry);
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            if (CoreFolders.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+            if (name.StartsWith(".vermilune", StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.EndsWith("natives", StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.Contains(".jar", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var display = ChineseNames.TryGetValue(name, out var cn) ? cn : name;
+            var option = new SyncOption
+            {
+                Path = name,
+                Display = display,
+                IsChecked = saved.Contains(name) || firstRun,
+                SizeText = FormatSize(DirSize(entry)),
+                Owner = this
+            };
+            _detected.Add(option);
+        }
+
+        DetectedEmpty.IsVisible = _detected.Count == 0;
+    }
+
+    private void Detect_Click(object? sender, RoutedEventArgs e)
+    {
+        DetectFolders();
+        SaveState();
+    }
+
+    internal void OnOptionChanged() => SaveState();
 
     private GameSettingsScope BuildScope()
     {
@@ -67,12 +161,14 @@ public partial class SyncPage : UserControl
         return scope;
     }
 
-    private DataSyncSelection BuildSelection() => new(
-        BuildScope(),
-        XaeroCheck.IsChecked == true,
-        JourneyMapCheck.IsChecked == true,
-        ShaderCheck.IsChecked == true,
-        _paths.ToList());
+    private DataSyncSelection BuildSelection()
+    {
+        var custom = _detected.Where(o => o.IsChecked).Select(o => o.Path)
+            .Concat(_paths)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return new DataSyncSelection(BuildScope(), false, false, false, custom);
+    }
 
     private void SaveState()
     {
@@ -81,12 +177,10 @@ public partial class SyncPage : UserControl
         var settings = LauncherApp.I.Settings;
         settings.AutoSyncData = AutoSyncSwitch.IsChecked == true;
         settings.SyncOptionsScope = (int)BuildScope();
-        settings.SyncXaero = XaeroCheck.IsChecked == true;
-        settings.SyncJourneyMap = JourneyMapCheck.IsChecked == true;
-        settings.SyncShaderpacks = ShaderCheck.IsChecked == true;
         settings.SyncCustomPaths = _paths.ToList();
-        if (SourceBox.SelectedIndex >= 0 && SourceBox.SelectedIndex < _versions.Count)
-            settings.SyncSourceVersionId = _versions[SourceBox.SelectedIndex].Id;
+        settings.SyncDetectedPaths = _detected.Where(o => o.IsChecked).Select(o => o.Path).ToList();
+        var source = CurrentSource;
+        if (source is not null) settings.SyncSourceVersionId = source.Id;
         LauncherApp.I.Save();
     }
 
@@ -94,7 +188,12 @@ public partial class SyncPage : UserControl
 
     private void SyncItem_Changed(object? sender, RoutedEventArgs e) => SaveState();
 
-    private void Source_Changed(object? sender, SelectionChangedEventArgs e) => SaveState();
+    private void Source_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        DetectFolders();
+        SaveState();
+    }
 
     private void AddPath_Click(object? sender, RoutedEventArgs e)
     {
@@ -115,8 +214,8 @@ public partial class SyncPage : UserControl
 
     private void Run_Click(object? sender, RoutedEventArgs e)
     {
-        if (SourceBox.SelectedIndex < 0 || TargetBox.SelectedIndex < 0) return;
-        var source = _versions[SourceBox.SelectedIndex];
+        var source = CurrentSource;
+        if (source is null || TargetBox.SelectedIndex < 0) return;
         var target = _versions[TargetBox.SelectedIndex];
         if (source.Id == target.Id)
         {
@@ -128,8 +227,8 @@ public partial class SyncPage : UserControl
 
     private void RunAll_Click(object? sender, RoutedEventArgs e)
     {
-        if (SourceBox.SelectedIndex < 0) return;
-        var source = _versions[SourceBox.SelectedIndex];
+        var source = CurrentSource;
+        if (source is null) return;
         var targets = _versions.Where(v => v.Id != source.Id).ToList();
         if (targets.Count == 0)
         {
@@ -144,8 +243,7 @@ public partial class SyncPage : UserControl
         if (_running) return;
 
         var selection = BuildSelection();
-        if (selection.OptionsScope == GameSettingsScope.None && !selection.Xaero && !selection.JourneyMap && !selection.Shaderpacks &&
-            selection.CustomPaths.Count == 0)
+        if (selection.OptionsScope == GameSettingsScope.None && selection.CustomPaths.Count == 0)
         {
             StatusText.Text = "什么都没勾，先挑点要同步的内容。";
             return;
@@ -161,7 +259,6 @@ public partial class SyncPage : UserControl
 
         try
         {
-            // 先备份目标实例，搬砸了还能还原
             _backupDir = Path.Combine(InstanceBackupService.BackupRoot, "sync",
                 DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             Directory.CreateDirectory(_backupDir);
@@ -179,7 +276,7 @@ public partial class SyncPage : UserControl
             OpenBackupButton.IsVisible = true;
 
             stage = "同步";
-            StatusText.Text = $"正在从「{source.DisplayName}」同步…";
+            StatusText.Text = $"正在从「{source.DisplayName}」同步 {selection.CustomPaths.Count + (selection.OptionsScope != GameSettingsScope.None ? 1 : 0)} 项…";
             var result = await Task.Run(() => GameDataSyncService.Apply(source, targets, selection));
             ShowResult(result);
         }
@@ -199,6 +296,7 @@ public partial class SyncPage : UserControl
         {
             RunProgress.IsVisible = false;
             _running = false;
+            SaveState();
         }
     }
 
@@ -228,5 +326,50 @@ public partial class SyncPage : UserControl
             return;
         }
         Shell.OpenFolder(_backupDir);
+    }
+
+    private static long DirSize(string dir)
+    {
+        try
+        {
+            if (!Directory.Exists(dir)) return 0;
+            long total = 0;
+            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                try { total += new FileInfo(file).Length; } catch { }
+            }
+            return total;
+        }
+        catch { return 0; }
+    }
+
+    private static string FormatSize(long bytes) => bytes >= 1024L * 1024 * 1024
+        ? (bytes / 1024.0 / 1024 / 1024).ToString("0.0") + " GB"
+        : bytes >= 1024 * 1024
+            ? (bytes / 1024.0 / 1024).ToString("0.0") + " MB"
+            : bytes >= 1024 ? (bytes / 1024.0).ToString("0") + " KB" : bytes + " B";
+
+    private sealed class SyncOption : INotifyPropertyChanged
+    {
+        private bool _checked;
+
+        public string Path { get; init; } = "";
+        public string Display { get; init; } = "";
+        public string SizeText { get; init; } = "";
+        public SyncPage? Owner { get; init; }
+
+        public bool IsChecked
+        {
+            get => _checked;
+            set
+            {
+                if (_checked == value) return;
+                _checked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+                Owner?.OnOptionChanged();
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

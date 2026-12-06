@@ -118,6 +118,8 @@ public sealed class AppSettings
     public bool SyncJourneyMap { get; set; }
     public bool SyncShaderpacks { get; set; }
     public List<string> SyncCustomPaths { get; set; } = new();
+    /// <summary>自动检测出来、并且勾选要同步的相对路径。</summary>
+    public List<string> SyncDetectedPaths { get; set; } = new();
     /// <summary>动画强度：off / smooth / fancy。</summary>
     public string AnimationMode { get; set; } = "smooth";
 
@@ -211,6 +213,8 @@ public sealed class AppSettings
         ServerPort = Math.Clamp(ServerPort, 1024, 65535);
         SyncOptionsScope = Math.Clamp(SyncOptionsScope, 0, (int)GameSettingsScope.All);
         SyncCustomPaths ??= new List<string>();
+        SyncDetectedPaths ??= new List<string>();
+        SyncDetectedPaths = SyncDetectedPaths.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         SyncCustomPaths = SyncCustomPaths
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x.Trim().Replace('/', '\\').TrimStart('\\'))

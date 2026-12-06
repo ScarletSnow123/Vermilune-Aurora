@@ -322,12 +322,16 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                              ?? app.Versions.Versions.FirstOrDefault(v => v.Id != version.Id);
                 if (source is not null && source.Id != version.Id)
                 {
+                    var customPaths = app.Settings.SyncDetectedPaths
+                        .Concat(app.Settings.SyncCustomPaths)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
                     var selection = new DataSyncSelection(
                         (GameSettingsScope)app.Settings.SyncOptionsScope,
-                        app.Settings.SyncXaero,
-                        app.Settings.SyncJourneyMap,
-                        app.Settings.SyncShaderpacks,
-                        app.Settings.SyncCustomPaths);
+                        false,
+                        false,
+                        false,
+                        customPaths);
                     try
                     {
                         Status = "先把源实例的数据同步过来…";
