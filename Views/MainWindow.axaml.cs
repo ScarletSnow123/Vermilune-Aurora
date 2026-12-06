@@ -65,7 +65,10 @@ public partial class MainWindow : Window
             var info = await UpdateService.CheckAsync();
             LatestUpdate = info;
             if (info is not null)
-                ShowToast("有新版本 " + info.Version, "去「更多」页点一下就能下载。");
+            {
+                // 常驻弹窗：不会自己消失，关闭或点“去下载”才结束
+                await Dialogs.UpdateDialog.ShowAsync(this, info);
+            }
         }
         catch (Exception ex) { Log.Warn("检查更新失败：" + ex.Message); }
     }
@@ -472,6 +475,24 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private async Task ShotUpdateAsync(UpdateInfo info)
+    {
+        var dialog = Dialogs.UpdateDialog.Create(info);
+        _ = dialog.ShowDialog(this);
+        await Task.Delay(900);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-update.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("update shot failed: " + ex.Message); }
+        Close();
+    }
+
     /// <summary>调试：截一张账户对话框的图。</summary>
     private async Task ShotAccountAsync()
     {
@@ -809,6 +830,13 @@ public partial class MainWindow : Window
         if (args.Contains("--shot-install"))
         {
             _ = ShotInstallAsync();
+            return;
+        }
+        if (args.Contains("--shot-update"))
+        {
+            var fake = new UpdateInfo("9.9.9", "Vermilune Aurora 9.9.9", "https://github.com/ScarletSnow123/Vermilune-Launcher-Aurora/releases",
+                "· 更新说明示例：修了一堆小问题\n· 边栏动画更顺\n· 皮肤列表去重\n· 同步页自动识别可同步目录");
+            _ = ShotUpdateAsync(fake);
             return;
         }
         if (args.Contains("--shot-skin"))

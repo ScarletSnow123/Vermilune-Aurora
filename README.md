@@ -3,7 +3,7 @@
 Avalonia 重写版启动器，代号 **Aurora**，是 Vermilune 现在的主线。
 
 > **旧版在哪？** 原来的 WPF 实现已独立成仓库：[Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Launcher-Legacy)
-> 两个版本功能保持一致：新功能先做，再互相同步；版本号同理（当前 `1.3.13`）。
+> 两个版本功能保持一致：新功能先做，再互相同步。Aurora 现在按自己的版本号走（当前 `v1.0.1`）。
 
 ## 构建
 
