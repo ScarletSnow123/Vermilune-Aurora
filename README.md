@@ -2,7 +2,7 @@
 
 一个由WPF转Avalonia的纯娱乐性质的个人minecraft启动器
 
-> **旧版在哪？** [Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Minecraft-Launcher-Legacy)
+> **旧版在哪？** [Vermilune Minecraft Launcher Legacy](https://github.com/ScarletSnow123/Vermilune-Minecraft-Launcher-Legacy)
 
 
 ## 构建
@@ -16,7 +16,7 @@ dotnet build Vermilune.Avalonia.csproj -c Release
 ## 打包单文件 exe
 
 ```powershell
-.\build-exe.ps1                     # 输出到 ..\exe\Vermilune_Aurora.exe
+.\build-exe.ps1                     # 输出到 ..\exe\Vermilune Aurora.exe
 .\build-exe.ps1 -OutDir D:\somewhere
 ```
 
