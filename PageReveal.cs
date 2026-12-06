@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Avalonia;
-using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -13,6 +11,19 @@ namespace Vermilune.Avalonia;
 /// <summary>切页后让页面里的内容一块块淡入，别整页硬切。</summary>
 public static class PageReveal
 {
+    private sealed class Item
+    {
+        public Control Target = null!;
+        public TranslateTransform Transform = null!;
+        public double Delay;
+        public double OffsetY;
+    }
+
+    private static DispatcherTimer? _timer;
+    private static List<Item> _items = new();
+    private static DateTime _start;
+    private static double _duration;
+
     public static void Play(Control? content)
     {
         if (content is null) return;
@@ -20,59 +31,79 @@ public static class PageReveal
         var mode = LauncherApp.I.Settings.AnimationMode;
         if (string.Equals(mode, "off", StringComparison.OrdinalIgnoreCase))
         {
+            Stop();
             Clear(content);
             return;
         }
 
-        var targets = Collect(content, mode == "fancy" ? 18 : 10);
-        if (targets.Count == 0)
-        {
-            targets.Add(content);
-        }
+        var fancy = !string.Equals(mode, "smooth", StringComparison.OrdinalIgnoreCase);
+        var targets = Collect(content, fancy ? 12 : 8);
+        if (targets.Count == 0) targets.Add(content);
 
-        // onetake 那套思路：入场用弹簧而不是线性缓动，元素带一点回弹地归位
-        var step = mode == "fancy" ? 44 : 28;
-        var offsetY = mode == "fancy" ? 12.0 : 7.0;
-        var stagger = step / 1000.0;
-        var settle = 0.5;
+        Stop();
 
+        // 一个计时器驱动全部元素，别再每个元素开一个 16ms 定时器
+        var step = fancy ? 0.04 : 0.026;
+        var offsetY = fancy ? 10.0 : 6.0;
+        _duration = fancy ? 0.42 : 0.30;
+
+        _items = new List<Item>(targets.Count);
         for (var i = 0; i < targets.Count; i++)
         {
-            var target = targets[i];
+            var control = targets[i];
             var transform = new TranslateTransform(0, offsetY);
-            target.RenderTransform = transform;
-            target.Opacity = 0;
-
-            var delay = i * stagger;
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
-            var start = DateTime.UtcNow.AddSeconds(delay);
-            timer.Tick += (_, _) =>
+            control.RenderTransform = transform;
+            control.Opacity = 0;
+            _items.Add(new Item
             {
-                var elapsed = (DateTime.UtcNow - start).TotalSeconds;
-                if (elapsed < 0) return;
-
-                var spring = Spring(elapsed);
-                target.Opacity = Math.Clamp(spring, 0, 1);
-                transform.Y = offsetY * (1 - spring);
-
-                if (elapsed >= settle)
-                {
-                    target.Opacity = 1;
-                    transform.Y = 0;
-                    timer.Stop();
-                }
-            };
-            timer.Start();
+                Target = control,
+                Transform = transform,
+                Delay = i * step,
+                OffsetY = offsetY
+            });
         }
+
+        _start = DateTime.UtcNow;
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _timer.Tick += (_, _) => Step();
+        _timer.Start();
     }
 
-    /// <summary>欠阻尼弹簧：略有过冲，收尾干净。</summary>
-    private static double Spring(double t)
+    private static void Step()
     {
-        const double omega = 16.0;
-        const double zeta = 0.62;
-        var wd = omega * Math.Sqrt(1 - zeta * zeta);
-        return 1 - Math.Exp(-zeta * omega * t) * (Math.Cos(wd * t) + zeta * omega / wd * Math.Sin(wd * t));
+        var elapsed = (DateTime.UtcNow - _start).TotalSeconds;
+        var allDone = true;
+
+        foreach (var item in _items)
+        {
+            var local = elapsed - item.Delay;
+            if (local <= 0)
+            {
+                allDone = false;
+                continue;
+            }
+
+            var t = Math.Clamp(local / _duration, 0, 1);
+            var eased = 1 - Math.Pow(1 - t, 3); // easeOutCubic
+
+            item.Target.Opacity = eased;
+            item.Transform.Y = item.OffsetY * (1 - eased);
+
+            if (t < 1) allDone = false;
+            else
+            {
+                item.Target.Opacity = 1;
+                item.Transform.Y = 0;
+            }
+        }
+
+        if (allDone) Stop();
+    }
+
+    private static void Stop()
+    {
+        _timer?.Stop();
+        _timer = null;
     }
 
     private static void Clear(Control content)
@@ -86,11 +117,10 @@ public static class PageReveal
     {
         var result = new List<Control>();
         Find(content, result, limit, 0);
-        if (result.Count == 0)
+        if (result.Count == 0 && content is Panel panel)
         {
-            if (content is Panel panel)
-                foreach (var child in panel.Children)
-                    if (child is Control control) result.Add(control);
+            foreach (var child in panel.Children)
+                if (child is Control control) result.Add(control);
         }
         return result;
     }
@@ -117,11 +147,8 @@ public static class PageReveal
             }
         }
 
-        // 单孩子容器（ScrollViewer、ContentControl、Border）继续往下找
         foreach (var child in ChildrenOf(control))
-        {
             if (Find(child, result, limit, depth + 1)) return true;
-        }
         return false;
     }
 
