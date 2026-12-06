@@ -2,7 +2,7 @@
 
 一个由WPF转Avalonia的纯娱乐性质的个人minecraft启动器
 
-> **旧版在哪？** [Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Launcher-Legacy)
+> **旧版在哪？** [Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Minecraft-Launcher-Legacy)
 
 
 ## 构建

@@ -80,7 +80,7 @@ public partial class MorePage : UserControl
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = "https://github.com/ScarletSnow123/Vermilune-Launcher-Ava",
+                FileName = "https://github.com/ScarletSnow123/Vermilune-Launcher-Aurora",
                 UseShellExecute = true
             });
         }
