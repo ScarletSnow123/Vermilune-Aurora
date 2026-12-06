@@ -10,8 +10,8 @@ if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 
 & dotnet publish (Join-Path $PSScriptRoot "Vermilune.Avalonia.csproj") -c Release -r win-x64 --self-contained false `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $tmp --nologo -v q
-if ($LASTEXITCODE -ne 0) { throw "Aurora 发布失败（exit $LASTEXITCODE）" }
+if ($LASTEXITCODE -ne 0) { throw "Aurora publish failed (exit $LASTEXITCODE)" }
 
-$target = Join-Path $OutDir "Vermilune_Aurora.exe"
+$target = Join-Path $OutDir "Vermilune Aurora.exe"
 Copy-Item (Join-Path $tmp "Vermilune_Aurora.exe") $target -Force
 Write-Host ("-> " + $target + " (" + [math]::Round((Get-Item $target).Length / 1MB, 1) + " MB)")
