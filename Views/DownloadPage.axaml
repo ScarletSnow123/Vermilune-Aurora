@@ -127,7 +127,7 @@
       </Grid>
 
       <TextBlock Grid.Row="3" Classes="muted" VerticalAlignment="Bottom" Margin="0,8,0,0"
-                 TextWrapping="Wrap" Text="下载会进下面的任务，切页也不会停。" />
+                 TextWrapping="Wrap" Text="古明地觉世界最可爱！" />
     </Grid>
 
     <!-- 右侧：安装 + 任务 -->
