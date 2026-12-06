@@ -11,10 +11,10 @@
     <AssemblyName>Vermilune_Aurora</AssemblyName>
     <RootNamespace>Vermilune.Avalonia</RootNamespace>
     <ApplicationIcon>Assets\Vermilune.ico</ApplicationIcon>
-    <Version>1.3.13-aurora</Version>
+    <Version>1.3.13</Version>
     <FileVersion>1.3.13.0</FileVersion>
     <AssemblyVersion>1.3.13.0</AssemblyVersion>
-    <InformationalVersion>1.3.13-aurora</InformationalVersion>
+    <InformationalVersion>1.3.13</InformationalVersion>
     <Product>Vermilune Aurora</Product>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
