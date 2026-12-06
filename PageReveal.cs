@@ -43,9 +43,9 @@ public static class PageReveal
         Stop();
 
         // 一个计时器驱动全部元素，别再每个元素开一个 16ms 定时器
-        var step = fancy ? 0.04 : 0.026;
-        var offsetY = fancy ? 10.0 : 6.0;
-        _duration = fancy ? 0.42 : 0.30;
+        var step = fancy ? 0.035 : 0.024;
+        var offsetY = fancy ? 8.0 : 6.0;
+        _duration = fancy ? 0.32 : 0.24;
 
         _items = new List<Item>(targets.Count);
         for (var i = 0; i < targets.Count; i++)
@@ -112,46 +112,27 @@ public static class PageReveal
         content.RenderTransform = null;
     }
 
-    /// <summary>找到一组值得逐条淡入的子元素：优先第一层容器里 3 个以上孩子的面板。</summary>
+    /// <summary>把页面拆成几大块：只剥单孩子的空壳，然后整块整块地淡入。</summary>
     private static List<Control> Collect(Control content, int limit)
     {
-        var result = new List<Control>();
-        Find(content, result, limit, 0);
-        if (result.Count == 0 && content is Panel panel)
+        var node = content;
+        for (var depth = 0; depth < 6; depth++)
         {
-            foreach (var child in panel.Children)
-                if (child is Control control) result.Add(control);
-        }
-        return result;
-    }
-
-    private static bool Find(Control control, List<Control> result, int limit, int depth)
-    {
-        if (depth > 4) return false;
-
-        var panels = new List<Panel>();
-        if (control is Panel p) panels.Add(p);
-        if (control is ContentControl { Content: Panel cp }) panels.Add(cp);
-        if (control is ScrollViewer { Content: Panel sp }) panels.Add(sp);
-
-        foreach (var panel in panels)
-        {
-            if (panel.Children.Count >= 3)
+            var kids = ChildrenOf(node).Where(c => c is not null && c.IsVisible).ToList();
+            if (kids.Count == 1)
             {
-                foreach (var child in panel.Children)
-                {
-                    if (child is Control c) result.Add(c);
-                    if (result.Count >= limit) return true;
-                }
-                return result.Count > 0;
+                node = kids[0];
+                continue;
             }
+            if (kids.Count > 1)
+            {
+                // 页面主体：整列 / 整块一起进场，别只动画半边
+                return kids.Take(limit).ToList();
+            }
+            break;
         }
-
-        foreach (var child in ChildrenOf(control))
-            if (Find(child, result, limit, depth + 1)) return true;
-        return false;
+        return new List<Control> { node };
     }
-
     private static IEnumerable<Control> ChildrenOf(Control control)
     {
         switch (control)
