@@ -1,6 +1,9 @@
 bin/
 obj/
-.vs/
+publish*/
 *.user
 *.suo
-publish/
+.vs/
+.idea/
+.DS_Store
+*.log

@@ -1,30 +1,33 @@
-# Vermilune · Avalonia
+# Vermilune Aurora
 
-Vermilune 启动器的 **Avalonia 重写版**，和 WPF 版并行开发、功能对齐。
+Avalonia 重写版启动器，代号 **Aurora**，是 Vermilune 现在的主线。
 
-- 稳定版 / 参考实现：[Vermilune-Launcher](https://github.com/ScarletSnow123/Vermilune-Launcher)
-- 本仓库：[Vermilune-Launcher-Ava](https://github.com/ScarletSnow123/Vermilune-Launcher-Ava)
-- 版本号带 `-ava` 后缀的是重写版
+> **旧版在哪？** 原来的 WPF 实现已独立成仓库：[Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Launcher-Legacy)
+> 两个版本功能保持一致：新功能先做，再互相同步；版本号同理（当前 `1.3.13`）。
 
-## 为什么重写
+## 构建
 
-WPF 的动画时钟锁在约 60Hz，自定义无边框窗口还得走分层窗口（软件合成），想要的流畅度和视觉密度做不出来。Avalonia 走 Skia/GPU 渲染、跟着显示器刷新率走，C# 和 XAML 的既有能力也都还在，所以拿它重写。
+需要 .NET 10 SDK 和 Windows。
 
-## 还差什么
-
-- 壁纸引擎的 3D 场景（scene）还没真跑起来qwq
-
-## 构建与运行
-
-```bash
+```powershell
 dotnet build Vermilune.Avalonia.csproj -c Release
-dotnet run --project Vermilune.Avalonia.csproj
 ```
 
-## 功能同步约定
+## 打包单文件 exe
 
-WPF 版是参考实现，新功能先在那边落地，再搬到 Avalonia 这边；两边版本号一一对应，Avalonia 版带 `-ava` 后缀。除了动画实现、控件行为这类 UI 技术栈差异，功能与交互要保持一致。
+```powershell
+.\build-exe.ps1                     # 输出到 ..\exe\Vermilune_Aurora.exe
+.\build-exe.ps1 -OutDir D:\somewhere
+```
+
+默认产物约 26 MB，依赖 .NET 10 桌面运行时；想要不依赖运行时的便携版，给 `dotnet publish` 加 `--self-contained true -p:EnableCompressionInSingleFile=true`，约 60 MB。
+
+## 运行
+
+- 启动时依次找 `--data-dir`、环境变量 `VERMILUNE_DATA_DIR`、exe 同级的 `launcher.json` 或 `Vermilune/launcher.json`，以及往上三层的同样位置；
+- 都没有才在 exe 同级创建 `Vermilune/`；
+- 数据目录里放 `launcher.json`、`instances/`、`cache/`、`logs/`、`reports/`，游戏本体默认找 exe 同级或上级的 `.minecraft`。
 
 ## 许可
 
-原创代码采用 [MIT License](LICENSE)。第三方素材与参考实现的授权见主仓库的 NOTICE。
+见 [LICENSE](LICENSE)。
