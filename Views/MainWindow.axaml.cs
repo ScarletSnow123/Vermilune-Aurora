@@ -870,7 +870,7 @@ public partial class MainWindow : Window
         }
         if (args.Contains("--shot-update"))
         {
-            var fake = new UpdateInfo("9.9.9", "Vermilune Aurora 9.9.9", "https://github.com/ScarletSnow123/Vermilune-Aurora-Minecraft-Launcher/releases",
+            var fake = new UpdateInfo("9.9.9", "Vermilune Aurora 9.9.9", "https://github.com/ScarletSnow123/Vermilune-Aurora/releases",
                 "· 更新说明示例：修了一堆小问题\n· 边栏动画更顺\n· 皮肤列表去重\n· 同步页自动识别可同步目录");
             _ = ShotUpdateAsync(fake);
             return;
