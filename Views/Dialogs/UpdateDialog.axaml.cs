@@ -1,5 +1,5 @@
 using System;
-using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -27,21 +27,25 @@ public partial class UpdateDialog : Window
     public static UpdateDialog Create(UpdateInfo info)
     {
         var dialog = new UpdateDialog { _info = info };
+        // 文案沿用 Aurora 第一版的写法
         dialog.TitleText.Text = "有新版本 " + info.Version;
-        dialog.VersionText.Text = "当前 " + UpdateService.CurrentVersion + " · 最新 " + info.Version;
-        dialog.SummaryText.Text = string.IsNullOrWhiteSpace(info.Title)
-            ? "检测到新版本，点下面的按钮去下载。"
-            : info.Title;
-        dialog.NotesText.Text = string.IsNullOrWhiteSpace(info.Notes)
-            ? "这次没写更新说明。"
-            : info.Notes.Trim();
+        dialog.BodyText.Text = "去「更多」页点一下就能下载。";
         return dialog;
     }
 
-    public static async Task ShowAsync(Window? owner, UpdateInfo info)
+    /// <summary>贴在主窗口左上方弹出，不是模态；看完自己关。</summary>
+    public static UpdateDialog? ShowNotification(Window? owner, UpdateInfo info)
     {
-        if (owner is null) return;
-        await Create(info).ShowDialog(owner);
+        if (owner is null) return null;
+        var dialog = Create(info);
+        dialog.Show(owner);
+        try
+        {
+            var pos = owner.PointToScreen(new Point(76, 56));
+            dialog.Position = new PixelPoint((int)pos.X, (int)pos.Y);
+        }
+        catch { }
+        return dialog;
     }
 
     private void Open_Click(object? sender, RoutedEventArgs e)

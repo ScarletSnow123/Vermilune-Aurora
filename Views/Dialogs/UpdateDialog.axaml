@@ -2,43 +2,33 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.UpdateDialog"
         x:CompileBindings="False"
-        Width="640" SizeToContent="Height" MaxHeight="720" CanResize="False"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Width="352" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="Manual" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        Topmost="True" Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-          BorderThickness="1" CornerRadius="12" Padding="24" Margin="8"
-          BoxShadow="0 18 40 0 #66000000">
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="6"
+          BoxShadow="0 12 28 0 #66000000">
+    <StackPanel Spacing="8">
 
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="4">
-          <TextBlock x:Name="TitleText" Classes="display" FontSize="26" Text="有新版本" />
-          <TextBlock x:Name="VersionText" Classes="sub" Text="当前 1.0.1" />
-        </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Top" Content="关闭" Click="Close_Click" />
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource AccentBrush}" VerticalAlignment="Top">
+          <TextBlock Text="↓" FontSize="13" FontWeight="Bold" Foreground="#08110D"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Grid.Column="1" x:Name="TitleText" Classes="section" FontSize="13.5"
+                   Text="有新版本" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Classes="link" Content="✕" FontSize="12"
+                VerticalAlignment="Top" Click="Close_Click" />
       </Grid>
 
-      <Border Grid.Row="1" Classes="panel" Margin="0,16,0,0">
-        <TextBlock x:Name="SummaryText" Classes="muted" TextWrapping="Wrap"
-                   Text="检测到新版本，去下载页看看。" />
-      </Border>
+      <TextBlock x:Name="BodyText" Classes="muted" TextWrapping="Wrap"
+                 Text="去「更多」页点一下就能下载。" Margin="30,0,0,0" />
 
-      <Border Grid.Row="2" Classes="cardTight" Margin="0,12,0,0" MinHeight="180" MaxHeight="360">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <TextBlock x:Name="NotesText" Classes="mono" TextWrapping="Wrap" Text="暂无更新说明。" />
-        </ScrollViewer>
-      </Border>
-
-      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
-        <TextBlock x:Name="HintText" Classes="micro" VerticalAlignment="Center"
-                   Text="这个窗口不会自己消失，看完再关。" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-          <Button Classes="soft" Content="稍后再说" Click="Close_Click" />
-          <Button x:Name="OpenButton" Classes="primary" Height="34" Content="去下载" Click="Open_Click" />
-        </StackPanel>
-      </Grid>
-    </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="30,2,0,0">
+        <Button x:Name="OpenButton" Classes="soft" Height="28" Content="查看更新" Click="Open_Click" />
+      </StackPanel>
+    </StackPanel>
   </Border>
 </Window>

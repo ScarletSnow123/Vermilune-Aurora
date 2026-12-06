@@ -56,6 +56,8 @@ public partial class MainWindow : Window
     /// <summary>最近一次检查到的更新；没有就是 null。</summary>
     public UpdateInfo? LatestUpdate { get; private set; }
 
+    private Dialogs.UpdateDialog? _updateDialog;
+
     public void CheckUpdatesNow() => CheckUpdatesAsync();
 
     private async void CheckUpdatesAsync()
@@ -64,10 +66,10 @@ public partial class MainWindow : Window
         {
             var info = await UpdateService.CheckAsync();
             LatestUpdate = info;
-            if (info is not null)
+            if (info is not null && _updateDialog is not { IsVisible: true })
             {
-                // 常驻弹窗：不会自己消失，关闭或点“去下载”才结束
-                await Dialogs.UpdateDialog.ShowAsync(this, info);
+                // 小卡片通知：贴在左上角，不会自己消失
+                _updateDialog = Dialogs.UpdateDialog.ShowNotification(this, info);
             }
         }
         catch (Exception ex) { Log.Warn("检查更新失败：" + ex.Message); }
@@ -478,7 +480,13 @@ public partial class MainWindow : Window
     private async Task ShotUpdateAsync(UpdateInfo info)
     {
         var dialog = Dialogs.UpdateDialog.Create(info);
-        _ = dialog.ShowDialog(this);
+        dialog.Show(this);
+        try
+        {
+            var pos = this.PointToScreen(new Point(76, 56));
+            dialog.Position = new PixelPoint((int)pos.X, (int)pos.Y);
+        }
+        catch { }
         await Task.Delay(900);
         try
         {
