@@ -104,7 +104,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>底部任务条：有下载任务时显示当前任务与进度。</summary>
-    private void OnTasksChanged() => Dispatcher.UIThread.Post(UpdateTaskBar);
+    private DispatcherTimer? _taskCleanupTimer;
+
+    private void OnTasksChanged()
+    {
+        Dispatcher.UIThread.Post(UpdateTaskBar);
+        if (TaskCenter.Tasks.Any(t => t.IsRunning)) return;
+
+        // 跑完的都留一会儿给人看，6 秒后自动清掉，不然底部一直挂着“N 个任务”
+        _taskCleanupTimer?.Stop();
+        _taskCleanupTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _taskCleanupTimer.Tick += (_, _) =>
+        {
+            _taskCleanupTimer?.Stop();
+            if (TaskCenter.Tasks.Any(t => t.IsRunning)) return;
+            foreach (var task in TaskCenter.Tasks.Where(t => !t.IsRunning).ToList())
+                TaskCenter.Tasks.Remove(task);
+            UpdateTaskBar();
+        };
+        _taskCleanupTimer.Start();
+    }
 
     private void UpdateTaskBar()
     {
@@ -742,6 +761,18 @@ public partial class MainWindow : Window
             return;
         }
         if (!args.Any(a => a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase))) return;
+        if (args.Contains("--task-test"))
+        {
+            var fake = TaskCenter.Begin("测试任务");
+            var cancelTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            cancelTimer.Tick += (_, _) =>
+            {
+                cancelTimer.Stop();
+                fake.Cancel();
+            };
+            cancelTimer.Start();
+        }
+
         if (args.Contains("--toast-test"))
         {
             for (var i = 1; i <= 4; i++) ShowToast($"排队的第 {i} 条", "连续来四条，看看会不会叠在一起。");

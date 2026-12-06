@@ -173,7 +173,10 @@ public sealed class DownloadTaskItem : INotifyPropertyChanged, IDisposable
         // 这里一并取消，任务列表里的“取消”才能真的中断下载。
         try { _parent?.Cancel(); } catch (ObjectDisposedException) { }
         try { _cts.Cancel(); } catch { }
-        Raise(nameof(CanCancel));
+
+        // 有些下载流程不观察 Token，光"请求取消"会一直停在 Running；
+        // 这里直接把状态标成已取消，界面上的取消/清理才会真的生效。
+        Finish(DownloadTaskState.Cancelled, "");
     }
 
     public void Done() => Finish(DownloadTaskState.Done, "");
