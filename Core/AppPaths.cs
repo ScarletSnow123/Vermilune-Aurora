@@ -8,7 +8,7 @@ namespace Vermilune.Core;
 public static class AppPaths
 {
     public static string ExeDir { get; } = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-    public static string ExePath { get; } = Path.Combine(ExeDir, "Vermilune.exe");
+    public static string ExePath { get; } = Environment.ProcessPath ?? Path.Combine(ExeDir, "Vermilune_Aurora.exe");
     public static string RefuseDir { get; } = Path.Combine(ExeDir, "Vermilune");
     public static string DataDir { get; private set; } = Path.Combine(ExeDir, "Vermilune");
     public static string SettingsFile => Path.Combine(DataDir, "launcher.json");

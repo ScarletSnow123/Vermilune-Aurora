@@ -8,7 +8,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <AssemblyName>Vermilune</AssemblyName>
+    <AssemblyName>Vermilune_Aurora</AssemblyName>
     <RootNamespace>Vermilune.Avalonia</RootNamespace>
     <ApplicationIcon>Assets\Vermilune.ico</ApplicationIcon>
     <Version>1.3.12-aurora</Version>
