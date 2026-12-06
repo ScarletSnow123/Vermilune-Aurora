@@ -30,9 +30,11 @@ public static class PageReveal
             targets.Add(content);
         }
 
-        var step = mode == "fancy" ? 42 : 26;
-        var duration = mode == "fancy" ? TimeSpan.FromMilliseconds(300) : TimeSpan.FromMilliseconds(200);
-        var offsetY = mode == "fancy" ? 10.0 : 6.0;
+        // onetake 那套思路：入场用弹簧而不是线性缓动，元素带一点回弹地归位
+        var step = mode == "fancy" ? 44 : 28;
+        var offsetY = mode == "fancy" ? 12.0 : 7.0;
+        var stagger = step / 1000.0;
+        var settle = 0.5;
 
         for (var i = 0; i < targets.Count; i++)
         {
@@ -41,22 +43,19 @@ public static class PageReveal
             target.RenderTransform = transform;
             target.Opacity = 0;
 
-            var delay = TimeSpan.FromMilliseconds(i * step);
-            var index = i;
-            var scale = 1.0;
-            var eased = new CubicEaseOut();
-
+            var delay = i * stagger;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
-            var start = DateTime.UtcNow + delay;
+            var start = DateTime.UtcNow.AddSeconds(delay);
             timer.Tick += (_, _) =>
             {
-                var elapsed = (DateTime.UtcNow - start).TotalMilliseconds;
+                var elapsed = (DateTime.UtcNow - start).TotalSeconds;
                 if (elapsed < 0) return;
-                var progress = duration.TotalMilliseconds <= 0 ? 1 : Math.Clamp(elapsed / duration.TotalMilliseconds, 0, 1);
-                var easedProgress = eased.Ease(progress);
-                target.Opacity = easedProgress;
-                transform.Y = offsetY * (1 - easedProgress);
-                if (progress >= 1 || index < 0)
+
+                var spring = Spring(elapsed);
+                target.Opacity = Math.Clamp(spring, 0, 1);
+                transform.Y = offsetY * (1 - spring);
+
+                if (elapsed >= settle)
                 {
                     target.Opacity = 1;
                     transform.Y = 0;
@@ -65,6 +64,15 @@ public static class PageReveal
             };
             timer.Start();
         }
+    }
+
+    /// <summary>欠阻尼弹簧：略有过冲，收尾干净。</summary>
+    private static double Spring(double t)
+    {
+        const double omega = 16.0;
+        const double zeta = 0.62;
+        var wd = omega * Math.Sqrt(1 - zeta * zeta);
+        return 1 - Math.Exp(-zeta * omega * t) * (Math.Cos(wd * t) + zeta * omega / wd * Math.Sin(wd * t));
     }
 
     private static void Clear(Control content)

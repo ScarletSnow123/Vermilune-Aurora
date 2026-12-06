@@ -7,6 +7,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Threading;
 using Vermilune.Core;
 
@@ -516,6 +519,45 @@ public partial class MainWindow : Window
     }
 
     /// <summary>切换页面。没移植完成的页面暂时落在主题预览页上。</summary>
+    private static readonly string[] NavOrder =
+    {
+        "launch", "settings", "download", "versions", "multiplayer", "sync", "error", "more"
+    };
+
+    private TranslateTransform? _navIndicatorTransform;
+
+    /// <summary>左边导航的高亮条在两项之间滑动，而不是直接跳过去。</summary>
+    private void MoveNavIndicator(string key)
+    {
+        var index = Array.IndexOf(NavOrder, key);
+        if (index < 0) return;
+
+        if (_navIndicatorTransform is null)
+        {
+            if (NavIndicator.RenderTransform is TranslateTransform existing)
+            {
+                _navIndicatorTransform = existing;
+            }
+            else
+            {
+                _navIndicatorTransform = new TranslateTransform();
+                NavIndicator.RenderTransform = _navIndicatorTransform;
+            }
+
+            _navIndicatorTransform.Transitions = new Transitions
+            {
+                new DoubleTransition
+                {
+                    Property = TranslateTransform.YProperty,
+                    Duration = TimeSpan.FromMilliseconds(260),
+                    Easing = new CubicEaseOut()
+                }
+            };
+        }
+
+        _navIndicatorTransform.Y = 23 + index * 46;
+    }
+
     public void ShowPage(string key)
     {
         PageHost.Content = key switch
@@ -532,6 +574,7 @@ public partial class MainWindow : Window
         };
         _page = key;
         UpdateTickRail();
+        MoveNavIndicator(key);
         if (PageHost.Content is DownloadPage dl && Environment.GetCommandLineArgs().Contains("--community"))
             Dispatcher.UIThread.Post(dl.ShowCommunityTab, DispatcherPriority.Loaded);
         if (PageHost.Content is DownloadPage dlt && Environment.GetCommandLineArgs().Contains("--community-test"))
