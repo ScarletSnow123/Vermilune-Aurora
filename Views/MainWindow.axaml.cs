@@ -540,9 +540,9 @@ public partial class MainWindow : Window
             dlt.RunCommunityTest();
         }
 
-        // 切页时淡入，别硬切
-        PageHost.Opacity = 0;
-        Dispatcher.UIThread.Post(() => PageHost.Opacity = 1, DispatcherPriority.Background);
+        // 切页后整页内容逐块淡入，见 PageReveal
+        PageHost.Opacity = 1;
+        Dispatcher.UIThread.Post(() => PageReveal.Play(PageHost.Content as Control), DispatcherPriority.Loaded);
     }
 
     /// <summary>右侧刻度导轨：每页一根，当前页那根变长并染成强调色。</summary>
