@@ -228,7 +228,7 @@
     <Setter Property="BorderThickness" Value="0,0,1,0" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Width" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        <DoubleTransition Property="Width" Duration="0:0:0.13" Easing="CubicEaseOut" />
       </Transitions>
     </Setter>
   </Style>
@@ -345,7 +345,7 @@
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Width" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        <DoubleTransition Property="Width" Duration="0:0:0.13" Easing="CubicEaseOut" />
         <DoubleTransition Property="Height" Duration="0:0:0.18" Easing="CubicEaseOut" />
       </Transitions>
     </Setter>
