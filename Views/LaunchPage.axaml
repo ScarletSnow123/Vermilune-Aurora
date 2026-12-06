@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Vermilune.Avalonia.Controls"
+             x:Class="Vermilune.Avalonia.Views.LaunchPage"
+             x:CompileBindings="False">
+
+  <Grid RowDefinitions="56,*,58">
+
+    <!-- 顶部信息条 -->
+    <Grid x:Name="TopBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="34,0,34,0" Opacity="0">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Border Width="7" Height="7" CornerRadius="4" Background="{DynamicResource DangerBrush}" />
+        <TextBlock Classes="micro" Text="{Binding IndexText}" Foreground="{DynamicResource AccentBrush}" />
+      </StackPanel>
+      <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource StrokeBrush}"
+              VerticalAlignment="Bottom" />
+    </Grid>
+
+    <!-- 主体 -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,340" Margin="34,0,34,0">
+
+      <!-- 左：大字与实例 -->
+      <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto,*" VerticalAlignment="Center">
+
+        <TextBlock x:Name="TitleBlock" Grid.Row="1" Text="{Binding InstanceTitle}"
+                   FontFamily="{DynamicResource DisplayFont}" FontSize="76" FontWeight="Black"
+                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                   Margin="0,6,0,0" Opacity="0" />
+
+        <StackPanel x:Name="RuleRow" Grid.Row="2" Orientation="Horizontal" Spacing="0" Margin="0,14,0,0" Opacity="0">
+          <Border Width="220" Height="2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+          <Border Width="7" Height="7" CornerRadius="4" Background="{DynamicResource AccentBrush}" Margin="8,0,0,0" />
+        </StackPanel>
+
+        <TextBlock x:Name="SubText" Grid.Row="3" Classes="sub" Text="{Binding InstanceSub}"
+                   Margin="0,14,0,0" Opacity="0" />
+
+        <StackPanel x:Name="VersionRow" Grid.Row="4" Spacing="8" Margin="0,26,0,0" Opacity="0">
+          <TextBlock Classes="micro" Text="选个实例" />
+          <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}"
+                    HorizontalAlignment="Left" MinWidth="420" Height="38"
+                    CornerRadius="0" Background="Transparent" BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource StrokeStrongBrush}" Padding="0">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding DisplayName}" FontSize="12.5" />
+                  <TextBlock Grid.Column="1" Classes="micro" Text="{Binding SubLine}" Margin="16,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Classes="mono" Text="{Binding Meta}" TextWrapping="Wrap" Margin="0,6,0,0" />
+          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,10,0,0">
+            <Button Classes="link" Content="改改它" />
+            <Button Classes="link" Content="开目录" Click="OpenDir_Click" />
+            <Button Classes="link" Content="资源" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+
+      <!-- 右：账号与启动 -->
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,0">
+        <Border Grid.Row="1" Width="148" Height="148" CornerRadius="74" ClipToBounds="True"
+                HorizontalAlignment="Right" Margin="0,0,0,14" Opacity="0" x:Name="DollFrame"
+                Background="{DynamicResource AccentSoftBrush}">
+          <controls:SkinPreview x:Name="DollPreview" />
+        </Border>
+
+        <StackPanel x:Name="AccountBlock" Grid.Row="2" Spacing="4" HorizontalAlignment="Right" Opacity="0">
+          <TextBlock Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
+                     FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
+                     Foreground="{DynamicResource TextBrush}" />
+          <TextBlock Classes="mono" Text="{Binding AccountSub}" HorizontalAlignment="Right" />
+          <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Classes="link" Content="切换账号" Click="SwitchAccount_Click" />
+            <TextBlock Classes="muted" Text="/" VerticalAlignment="Center" />
+            <Button Classes="link" Content="切换皮肤" Click="SwitchSkin_Click" />
+            <TextBlock Classes="muted" Text="/" VerticalAlignment="Center" />
+            <Button Classes="link" Content="切换披风" Click="SwitchCape_Click" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="LaunchBlock" Grid.Row="3" Spacing="10" Margin="0,26,0,0" Opacity="0">
+          <Button Classes="flat" Height="82" Click="Launch_Click" HorizontalAlignment="Stretch">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Path Data="M4 2 L16 11 L4 20 Z" Fill="#0B0C0E" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="启动游戏" FontFamily="{DynamicResource DisplayFont}"
+                           FontSize="24" FontWeight="Black" Foreground="#0B0C0E" />
+                <TextBlock Text="{Binding LaunchSub}" FontSize="10.5" Foreground="#990B0C0E" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="ENTER" Classes="micro" Foreground="#990B0C0E"
+                         VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+          <TextBlock Classes="mono" Text="{Binding Status}" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+
+    <!-- 底部 -->
+    <Grid x:Name="BottomBar" Grid.Row="2" ColumnDefinitions="*,Auto" Margin="34,0,34,0" Opacity="0">
+      <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource StrokeBrush}" VerticalAlignment="Top" />
+      <TextBlock Classes="micro" Text="{Binding JavaLabel}" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Classes="micro" Text="{Binding DateText}" VerticalAlignment="Center" />
+    </Grid>
+  </Grid>
+</UserControl>

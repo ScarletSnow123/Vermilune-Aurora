@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.ModSearchDialog"
+        Width="760" Height="580" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        x:CompileBindings="False">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="20" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="14" Text="装 Mod" />
+          <TextBlock x:Name="TargetText" Classes="muted" Text="" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Close_Click" />
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,14,0,10">
+        <TextBox x:Name="SearchBox" Watermark="搜点啥，比如 sodium、jei…" KeyDown="Search_KeyDown" />
+        <Button Grid.Column="1" Classes="primary" Height="34" Content="搜" Margin="10,0,0,0" Click="Search_Click" />
+      </Grid>
+
+      <Grid Grid.Row="2" ColumnDefinitions="1.15*,14,*">
+        <ListBox x:Name="ResultList" SelectionChanged="Result_SelectionChanged">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding DisplayTitle}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="micro" Text="{Binding DownloadsText}" />
+                <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" MaxLines="2" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Grid.Column="2" Classes="cardTight">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="4">
+            <TextBlock Grid.Row="1" x:Name="SelectedText" Classes="sub" Text="先从左边挑一个" Margin="0,6,0,8" TextWrapping="Wrap" />
+            <ListBox Grid.Row="2" x:Name="FileList">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding VersionNumber}" FontSize="12" />
+                    <TextBlock Classes="micro" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="3" Classes="primary" Height="36" Content="装这个" Click="Install_Click"
+                    HorizontalAlignment="Stretch" Margin="0,10,0,0" IsEnabled="False" x:Name="InstallButton" />
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+        <TextBlock x:Name="StatusText" Classes="mono" Text="" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <Button Grid.Column="1" Classes="ghost" Content="在浏览器打开" Click="OpenPage_Click" />
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

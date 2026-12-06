@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.InstallDialog"
+        x:CompileBindings="False"
+        Width="760" Height="560" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="20" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <Grid RowDefinitions="Auto,*,Auto">
+
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="14" Text="安装游戏" />
+          <TextBlock Classes="muted" Text="从官方清单装游戏，可顺手加 Fabric / Forge / Quilt" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="340,16,*" Margin="0,16,0,0">
+        <Grid ColumnDefinitions="*" RowDefinitions="Auto,Auto,*">
+          <TextBox x:Name="SearchBox" Watermark="搜索版本号…" TextChanged="Search_Changed" />
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,10,0,10">
+            <CheckBox x:Name="SnapshotCheck" Content="显示快照" IsCheckedChanged="Filter_Changed" />
+            <TextBlock x:Name="CountText" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
+          <ListBox Grid.Row="2" x:Name="VersionList" SelectionChanged="Version_SelectionChanged">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Id}" FontSize="13" />
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayType}" Classes="micro" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+
+        <Border Grid.Column="2" Classes="cardTight">
+          <StackPanel Spacing="12">
+            <TextBlock x:Name="SelectedText" Classes="section" Text="未选择版本" />
+            <TextBlock x:Name="SelectedSub" Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Classes="micro" Text="装哪种" />
+            <ComboBox x:Name="LoaderBox" HorizontalAlignment="Stretch" Height="34" SelectedIndex="0">
+              <ComboBoxItem Content="原版（Vanilla）" />
+              <ComboBoxItem Content="Fabric（稳定版 Loader）" />
+              <ComboBoxItem Content="Forge（推荐版）" />
+              <ComboBoxItem Content="Quilt（最新版）" />
+            </ComboBox>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="会下载该版本的 JSON、客户端 jar、依赖库与完整资源文件；任务会出现在下载页，可随时取消。" />
+            <ProgressBar x:Name="InstallBar" Height="4" Minimum="0" Maximum="100" Value="0" />
+            <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+        <TextBlock x:Name="HintText" Classes="muted" VerticalAlignment="Center"
+                   Text="任务会写进下载页的任务列表" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+          <Button x:Name="InstallButton" Classes="primary" Height="34" Content="开始安装" Click="Install_Click" IsEnabled="False" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

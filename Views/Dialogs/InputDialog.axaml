@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.InputDialog"
+        Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <StackPanel Spacing="14">
+      <TextBlock x:Name="TitleText" Classes="section" FontSize="14" Text="输入" />
+      <TextBlock x:Name="BodyText" Classes="sub" TextWrapping="Wrap" />
+      <TextBox x:Name="ValueBox" KeyDown="Value_KeyDown" />
+      <TextBlock x:Name="ErrorText" Classes="muted" Foreground="{DynamicResource DangerBrush}" IsVisible="False" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+        <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+        <Button x:Name="OkButton" Classes="primary" Height="34" Content="确定" Click="Ok_Click" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

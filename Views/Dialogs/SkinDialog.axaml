@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Vermilune.Avalonia.Controls"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.SkinDialog"
+        x:CompileBindings="False"
+        Width="860" Height="600" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
+
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="display" FontSize="22" Text="选择皮肤" />
+          <TextBlock x:Name="CountText" Classes="muted" Text="0 个本地皮肤" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Center" Content="关闭" Click="Cancel_Click" />
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,16,320" Margin="0,18,0,0">
+        <Border Classes="cardTight" Padding="10">
+          <Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <ListBox x:Name="SkinList" SelectionChanged="Skin_SelectionChanged"
+                       Background="Transparent" BorderThickness="0">
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="skinCard" Width="112" Height="132" Margin="3" Padding="8,6"
+                            CornerRadius="8" Background="{DynamicResource Surface2Brush}">
+                      <StackPanel Spacing="4">
+                        <controls:SkinPreview Skin="{Binding Bitmap}" FullBody="True"
+                                              Width="64" Height="86" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding Display}" Classes="micro" FontSize="9.5"
+                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </ScrollViewer>
+            <StackPanel x:Name="EmptyHint" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Spacing="6" IsVisible="False">
+              <TextBlock Classes="muted" Text="皮肤库是空的" HorizontalAlignment="Center" />
+              <TextBlock Classes="muted" Text="点下面的「导入」塞一张进来" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <StackPanel Grid.Column="2" Spacing="12">
+          <Border Classes="cardTight" Height="292" Padding="10">
+            <Grid>
+              <controls:SkinPreview x:Name="PreviewDoll" FullBody="True" />
+              <TextBlock x:Name="PreviewHint" Classes="micro" Text="预览"
+                         HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+            </Grid>
+          </Border>
+
+          <StackPanel Spacing="6">
+            <TextBlock x:Name="NameText" Classes="section" FontSize="14" Text="没选皮肤" TextTrimming="CharacterEllipsis" />
+            <ComboBox x:Name="SlimBox" HorizontalAlignment="Stretch" SelectionChanged="Slim_Changed">
+              <ComboBoxItem Content="经典（Steve）" Tag="classic" />
+              <ComboBoxItem Content="纤细（Alex）" Tag="slim" />
+            </ComboBox>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+            <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+            <Button Grid.Column="1" x:Name="ApplyButton" Classes="primary" Content="使用此皮肤"
+                    IsEnabled="False" Click="Apply_Click" />
+            <Button Grid.Column="2" Classes="soft" Content="导入" Click="Import_Click" />
+            <Button Grid.Column="3" Classes="soft" Content="导入文件夹" Click="ImportFolder_Click" />
+          </Grid>
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Grid.Row="2" x:Name="InfoText" Classes="muted" Margin="0,10,0,0"
+                 TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+        <TextBlock Classes="muted" Text="应用后，下次启动游戏会写进离线皮肤。" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost" Content="恢复账号皮肤" Click="AccountSkin_Click" />
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

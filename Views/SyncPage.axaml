@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.SyncPage"
+             x:CompileBindings="False">
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="34,22,34,18" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+
+      <StackPanel Spacing="2">
+        <TextBlock Classes="display" Text="同步" />
+        <TextBlock Classes="sub" Text="把按键、设置、地图复制给别的实例" />
+      </StackPanel>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="micro" Text="从哪个实例搬" />
+          <ComboBox x:Name="SourceBox" HorizontalAlignment="Stretch" Height="40" CornerRadius="9"
+                    Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}" />
+          <TextBlock Classes="micro" Text="搬点啥" />
+          <WrapPanel>
+            <CheckBox x:Name="KeybindsCheck" Content="按键绑定" IsChecked="True" Margin="0,0,18,8" />
+            <CheckBox x:Name="GameCheck" Content="游戏设置" IsChecked="True" Margin="0,0,18,8" />
+            <CheckBox x:Name="LanguageCheck" Content="语言" Margin="0,0,18,8" />
+            <CheckBox x:Name="ResourcePacksCheck" Content="资源包" Margin="0,0,18,8" />
+            <CheckBox x:Name="XaeroCheck" Content="Xaero 地图" Margin="0,0,18,8" />
+            <CheckBox x:Name="JourneyMapCheck" Content="JourneyMap" Margin="0,0,18,8" />
+            <CheckBox x:Name="ShaderCheck" Content="光影" Margin="0,0,18,8" />
+          </WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="RunButton" Classes="primary" Content="开始搬过去" Click="Run_Click" HorizontalAlignment="Left" />
+            <Button x:Name="OpenBackupButton" Classes="ghost" Content="开备份目录" Click="OpenBackup_Click"
+                    IsVisible="False" VerticalAlignment="Center" />
+          </StackPanel>
+          <ProgressBar x:Name="RunProgress" IsIndeterminate="True" IsVisible="False" />
+          <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
+          <TextBlock x:Name="BackupText" Classes="mono" Text="" TextWrapping="Wrap" IsVisible="False" />
+          <TextBlock x:Name="ErrorText" Classes="muted" Foreground="{DynamicResource DangerBrush}"
+                     Text="" TextWrapping="Wrap" IsVisible="False" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

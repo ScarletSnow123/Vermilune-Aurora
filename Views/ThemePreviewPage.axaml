@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.ThemePreviewPage">
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="34,22,34,18" Spacing="14">
+
+      <Grid ColumnDefinitions="*,Auto">
+      </Grid>
+
+      <StackPanel Spacing="2">
+        <TextBlock Classes="display" Text="主题预览" />
+        <TextBlock Classes="sub" Text="控件样式预览" />
+      </StackPanel>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="primary" Content="启动游戏" />
+            <Button Classes="soft" Content="切换账号" />
+            <Button Classes="ghost" Content="打开目录" />
+            <Button Classes="link" Content="了解更多" />
+            <Button Classes="danger" Content="卸载" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,14,320">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBox Watermark="输入实例名称…" Text="Vermilune 26.3" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <ToggleSwitch IsChecked="True" />
+              <TextBlock Classes="sub" Text="高级视觉效果" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Classes="card">
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="pill">
+                <TextBlock Text="Vanilla" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <Border Classes="pill">
+                <TextBlock Text="Fabric" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <Border Classes="pill">
+                <TextBlock Text="Java 21" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+            </StackPanel>
+            <ProgressBar Value="62" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="mono" Text="正在校验资源…" />
+              <TextBlock Grid.Column="1" Classes="mono" Text="62%" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <TextBlock Classes="micro" Margin="2,2,0,0"
+                 Text="这个页面只是控件的展示台，后面会被真正的设置页 / 版本页替换" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

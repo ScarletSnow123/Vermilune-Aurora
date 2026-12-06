@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.MorePage"
+             x:CompileBindings="False">
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="34,22,34,18" Spacing="14" MaxWidth="820" HorizontalAlignment="Left">
+
+      <StackPanel Spacing="2">
+        <TextBlock Classes="display" Text="更多" />
+        <TextBlock Classes="sub" Text="版本、数据目录、还有诊断包" />
+      </StackPanel>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+            <TextBlock Classes="muted" Text="Vermilune" />
+            <TextBlock Grid.Column="1" x:Name="VersionText" Classes="label" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="运行时" />
+            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="RuntimeText" Classes="label" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="数据目录" />
+            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DataText" Classes="mono" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="3" Classes="muted" Text="启动器目录" />
+            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="ExeText" Classes="mono" TextWrapping="Wrap" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="soft" Content="打开数据目录" Click="OpenData_Click" />
+            <Button Classes="soft" Content="导出诊断包" Click="ExportDiagnostics_Click" />
+            <Button Classes="ghost" Content="GitHub 仓库" Click="OpenRepo_Click" />
+            <Button Classes="ghost" Content="调试面板" Click="OpenDebug_Click" />
+          </StackPanel>
+          <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="UpdateText" Classes="sub" Text="还没检查更新。" VerticalAlignment="Center" />
+            <Button x:Name="UpdateButton" Grid.Column="1" Classes="soft" Content="去下载"
+                    IsVisible="False" Click="OpenUpdate_Click" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

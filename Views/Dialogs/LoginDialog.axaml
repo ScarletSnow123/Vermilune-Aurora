@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.LoginDialog"
+        Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="24" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="14" Text="登录 Microsoft" />
+          <TextBlock Classes="muted" Text="正版账号，能同步皮肤和披风" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+      </Grid>
+
+      <Border Classes="cardTight" Padding="16">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="micro" Text="在浏览器里打开下面的网址，输入这串代码" />
+          <TextBlock x:Name="CodeText" Text="——————" FontFamily="{DynamicResource MonoFont}"
+                     FontSize="26" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="soft" Content="复制代码" Click="Copy_Click" />
+            <Button Classes="ghost" Content="打开登录页" Click="OpenPage_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock x:Name="StatusText" Classes="muted" Text="正在跟微软要一个登录码…" TextWrapping="Wrap" />
+      <TextBlock Classes="muted" Text="登录完成后这个窗口会自己关掉。" />
+
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+        <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

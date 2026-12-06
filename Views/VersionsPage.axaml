@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.VersionsPage"
+             x:CompileBindings="False">
+
+  <Grid ColumnDefinitions="340,18,*" Margin="34,22,34,18">
+
+    <!-- 列表 -->
+    <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*">
+      <StackPanel Grid.Row="1" Spacing="10" Margin="0,8,0,12">
+        <TextBlock Classes="display" Text="版本" />
+        <TextBox x:Name="SearchBox" Watermark="搜个实例…" TextChanged="Search_Changed" />
+      </StackPanel>
+      <ListBox Grid.Row="2" x:Name="VersionList" SelectionChanged="List_SelectionChanged">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding DisplayName}" FontSize="13" />
+              <TextBlock Text="{Binding SubLine}" Classes="micro" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+
+    <!-- 详情 -->
+    <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="14">
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="1" x:Name="CountText" Classes="micro" />
+            </Grid>
+            <TextBlock x:Name="TitleText" Classes="display" FontSize="34" Text="未选择实例" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="SubText" Classes="sub" Text="" />
+            <TextBlock x:Name="MetaText" Classes="mono" Text="" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="soft" Content="开目录" Click="OpenDir_Click" />
+              <Button Classes="soft" Content="实例设置" Click="InstanceSettings_Click" />
+              <Button Classes="soft" Content="重命名" Click="Rename_Click" />
+              <Button Classes="soft" Content="复制一份" Click="Copy_Click" />
+              <Button Classes="soft" Content="刷新一下" Click="Refresh_Click" />
+              <Button Classes="danger" Content="删掉" Click="Delete_Click" />
+            </StackPanel>
+            <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="实例文件夹" />
+            <WrapPanel>
+              <Button Classes="soft" Content="Mods" Tag="mods" Click="QuickFolder_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="光影" Tag="shaderpacks" Click="QuickFolder_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="资源包" Tag="resourcepacks" Click="QuickFolder_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="config" Tag="config" Click="QuickFolder_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="saves" Tag="saves" Click="QuickFolder_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="版本目录" Tag="" Click="QuickFolder_Click" Margin="0,0,8,8" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <RadioButton Classes="seg" GroupName="ResTab" Tag="mods" Content="MODS" IsChecked="True" Checked="ResTab_Checked" />
+                <RadioButton Classes="seg" GroupName="ResTab" Tag="resourcepacks" Content="资源包" Checked="ResTab_Checked" />
+                <RadioButton Classes="seg" GroupName="ResTab" Tag="saves" Content="存档" Checked="ResTab_Checked" />
+                <RadioButton Classes="seg" GroupName="ResTab" Tag="shaderpacks" Content="光影" Checked="ResTab_Checked" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" x:Name="ModsText" Classes="micro" Text="—" VerticalAlignment="Center" />
+            </Grid>
+            <ListBox x:Name="ModList" Height="230" SelectionChanged="Mod_SelectionChanged">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="micro" Text="{Binding Sub}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="micro" Text="{Binding State}" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button x:Name="ToggleButton" Classes="soft" Content="启用 / 禁用" Click="ToggleMod_Click" />
+              <Button x:Name="DownloadButton" Classes="soft" Content="装 Mod…" Click="InstallMod_Click" />
+              <Button Classes="soft" Content="删掉" Click="DeleteMod_Click" />
+              <Button Classes="ghost" Content="打开目录" Click="OpenModsDir_Click" />
+              <Button Classes="ghost" Content="刷新" Click="RefreshResources_Click" />
+            </StackPanel>
+            <TextBlock x:Name="ModStatus" Classes="muted" Text="" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

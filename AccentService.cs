@@ -1,0 +1,27 @@
+using System;
+using Avalonia;
+using Avalonia.Media;
+
+namespace Vermilune.Avalonia;
+
+/// <summary>把设置里的强调色写进应用资源，所有 DynamicResource 会即时刷新。</summary>
+public static class AccentService
+{
+    public static void Apply(string hex)
+    {
+        if (Application.Current is null) return;
+        if (!Color.TryParse(string.IsNullOrWhiteSpace(hex) ? "#8FD6B4" : hex, out var color)) return;
+
+        var resources = Application.Current.Resources;
+        resources["AccentBrush"] = new SolidColorBrush(color);
+        resources["AccentHoverBrush"] = new SolidColorBrush(Lighten(color, 0.18));
+        resources["AccentPressedBrush"] = new SolidColorBrush(Lighten(color, -0.20));
+        resources["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(30, color.R, color.G, color.B));
+    }
+
+    private static Color Lighten(Color color, double amount)
+    {
+        byte Mix(byte value) => (byte)Math.Clamp(value + (amount > 0 ? (255 - value) * amount : value * amount), 0, 255);
+        return Color.FromArgb(color.A, Mix(color.R), Mix(color.G), Mix(color.B));
+    }
+}

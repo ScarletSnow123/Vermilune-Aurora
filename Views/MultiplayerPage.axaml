@@ -1,0 +1,174 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.MultiplayerPage"
+             x:CompileBindings="False">
+
+  <Grid ColumnDefinitions="360,18,*" Margin="34,22,34,18">
+
+    <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*">
+      <StackPanel Grid.Row="1" Spacing="2" Margin="0,8,0,14">
+        <TextBlock Classes="display" Text="联机" />
+        <TextBlock Classes="sub" Text="自己开服、FRP 中继、VoxLink，挑一个就行" />
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,10,0,0">
+          <RadioButton x:Name="ModeServerRadio" Classes="seg" GroupName="MultiplayerScheme"
+                       Content="自己开服" IsChecked="True" Checked="Scheme_Changed" />
+          <RadioButton x:Name="ModeFrpRadio" Classes="seg" GroupName="MultiplayerScheme"
+                       Content="FRP 中继" Checked="Scheme_Changed" />
+          <RadioButton x:Name="ModeVoxRadio" Classes="seg" GroupName="MultiplayerScheme"
+                       Content="VoxLink" Checked="Scheme_Changed" />
+        </StackPanel>
+      </StackPanel>
+
+      <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="12">
+
+          <!-- 方案一：自己开服 -->
+          <StackPanel x:Name="ServerPanel" Spacing="12">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="micro" Text="用哪个实例开服" />
+              <ComboBox x:Name="VersionBox" HorizontalAlignment="Stretch" Height="38" CornerRadius="0"
+                        Background="Transparent" BorderThickness="0,0,0,1" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="micro" Text="端口" />
+              <TextBox x:Name="PortBox" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="micro" Text="内存（MB）" />
+              <TextBox x:Name="MemoryBox" />
+            </StackPanel>
+
+            <CheckBox x:Name="EulaCheck" Content="同意 Minecraft EULA" />
+            <CheckBox x:Name="WhitelistCheck" Content="开白名单" IsChecked="True" />
+
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+              <Button x:Name="StartButton" Classes="primary" Height="38" Content="开服" Click="Start_Click" />
+              <Button x:Name="StopButton" Classes="soft" Content="关服" Click="Stop_Click" IsEnabled="False" />
+              <Button Classes="ghost" Content="开公网端口" Click="Map_Click" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 方案二：FRP 中继 -->
+          <StackPanel x:Name="FrpPanel" Spacing="12" IsVisible="False">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="micro" Text="中继方式" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <RadioButton x:Name="FrpOpenFrpRadio" Classes="seg" GroupName="FrpProvider"
+                             Content="OpenFrp" IsChecked="True" Checked="FrpProvider_Changed" />
+                <RadioButton x:Name="FrpCustomRadio" Classes="seg" GroupName="FrpProvider"
+                             Content="自建 frps" Checked="FrpProvider_Changed" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="OpenFrpPanel" Spacing="10">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="micro" Text="访问密钥" />
+                <TextBox x:Name="OpenFrpTokenBox" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,10,*">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="micro" Text="隧道 ID" />
+                  <TextBox x:Name="OpenFrpTunnelBox" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="micro" Text="公网地址（选填）" />
+                  <TextBox x:Name="OpenFrpAddressBox" Watermark="面板里复制" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+
+            <StackPanel x:Name="CustomFrpPanel" Spacing="10" IsVisible="False">
+              <Grid ColumnDefinitions="*,10,84">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="micro" Text="frps 地址" />
+                  <TextBox x:Name="FrpServerBox" Watermark="服务器 IP / 域名" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="micro" Text="frps 端口" />
+                  <TextBox x:Name="FrpPortBox" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="*,10,84">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="micro" Text="Token" />
+                  <TextBox x:Name="FrpTokenBox" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="micro" Text="远程端口" />
+                  <TextBox x:Name="FrpRemotePortBox" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+              <Button x:Name="FrpStartButton" Classes="primary" Height="38" Content="开始中继" Click="StartFrp_Click" />
+              <Button x:Name="FrpStopButton" Classes="soft" Content="停止中继" Click="StopFrp_Click"
+                      IsEnabled="False" />
+            </StackPanel>
+
+            <TextBlock x:Name="FrpInfoText" Classes="mono" Text="中继还没开。" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" Text="先开服再中继，和 VoxLink 二选一，别同时开。"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <!-- 方案三：VoxLink -->
+          <StackPanel x:Name="VoxPanel" Spacing="12" IsVisible="False">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="micro" Text="房间模式" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <RadioButton x:Name="VoxHostRadio" Classes="seg" GroupName="VoxMode"
+                             Content="创建房间" IsChecked="True" Checked="VoxMode_Changed" />
+                <RadioButton x:Name="VoxJoinRadio" Classes="seg" GroupName="VoxMode"
+                             Content="加入房间" Checked="VoxMode_Changed" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="VoxHostPanel" Spacing="10">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="micro" Text="房间名" />
+                <TextBox x:Name="VoxRoomNameBox" Watermark="随便起一个" />
+              </StackPanel>
+              <StackPanel Spacing="6">
+                <TextBlock Classes="micro" Text="本地端口" />
+                <TextBox x:Name="VoxPortBox" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="VoxJoinPanel" Spacing="10" IsVisible="False">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="micro" Text="房间号" />
+                <TextBox x:Name="VoxCodeBox" MaxLength="6" Watermark="6 位房间号" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+              <Button x:Name="VoxStartButton" Classes="primary" Height="38" Content="创建房间"
+                      Click="StartVox_Click" />
+              <Button x:Name="VoxStopButton" Classes="soft" Content="停止" Click="StopVox_Click"
+                      IsEnabled="False" />
+            </StackPanel>
+
+            <TextBlock x:Name="VoxInfoText" Classes="mono" Text="房间还没开。" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" Text="创建房间前先开服；加入房间后把显示的本机地址填进多人游戏。"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <TextBlock x:Name="StatusText" Classes="mono" Text="" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <Border Grid.Column="2" Classes="cardTight">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="1" Classes="micro" Text="最后 400 行" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" Margin="0,8,0,0">
+          <TextBlock x:Name="LogText" Classes="mono" Text="服务端、中继、房间的日志都堆这儿。" TextWrapping="Wrap" />
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Vermilune.Core;
+
+namespace Vermilune.Avalonia.Views.Dialogs;
+
+public partial class ModSearchDialog : Window
+{
+    private readonly VersionInfo _target;
+    private readonly ResourceType _type;
+    private List<ResourceProject> _results = new();
+    private CancellationTokenSource? _cts;
+
+    public ModSearchDialog() : this(new VersionInfo(), ResourceType.Mod) { }
+
+    public ModSearchDialog(VersionInfo target, ResourceType type = ResourceType.Mod)
+    {
+        InitializeComponent();
+        _target = target;
+        _type = type;
+        TargetText.Text = $"{TitleFor(type)} · {target.Id} · {target.MinecraftVersion} · {LoaderName(target.Loader)}";
+        PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
+        };
+        Closed += (_, _) => _cts?.Cancel();
+    }
+
+    public static async Task ShowAsync(Window? owner, VersionInfo target, ResourceType type = ResourceType.Mod)
+    {
+        if (owner is null) return;
+        var dialog = new ModSearchDialog(target, type);
+        await dialog.ShowDialog(owner);
+    }
+
+    private static string TitleFor(ResourceType type) => type switch
+    {
+        ResourceType.ResourcePack => "装资源包",
+        ResourceType.Shader => "装光影",
+        ResourceType.Modpack => "装整合包",
+        _ => "装 Mod"
+    };
+
+    private static string LoaderName(LoaderKind kind) => kind switch
+    {
+        LoaderKind.Fabric => "fabric",
+        LoaderKind.Forge => "forge",
+        LoaderKind.NeoForge => "neoforge",
+        LoaderKind.Quilt => "quilt",
+        _ => ""
+    };
+
+    private async void Search_Click(object? sender, RoutedEventArgs e) => await SearchAsync();
+
+    private async void Search_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        var query = SearchBox.Text?.Trim() ?? "";
+        if (query.Length == 0) return;
+
+        StatusText.Text = "搜着呢…";
+        try
+        {
+            _cts?.Cancel();
+            _cts = new CancellationTokenSource();
+            _results = await LauncherApp.I.Modrinth.SearchAsync(_type, query,
+                _target.MinecraftVersion, LoaderName(_target.Loader), 0, _cts.Token);
+            ResultList.ItemsSource = _results;
+            StatusText.Text = _results.Count == 0 ? "啥也没搜到。" : $"找到 {_results.Count} 个";
+            FileList.ItemsSource = null;
+            InstallButton.IsEnabled = false;
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "搜索失败：" + ex.Message;
+        }
+    }
+
+    private async void Result_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ResultList.SelectedItem is not ResourceProject project) return;
+        SelectedText.Text = string.IsNullOrWhiteSpace(project.Summary) ? project.DisplayTitle : project.Summary;
+        StatusText.Text = "找可选文件…";
+        try
+        {
+            var files = await LauncherApp.I.Modrinth.GetFilesAsync(project, _target.MinecraftVersion,
+                LoaderName(_target.Loader), CancellationToken.None);
+            FileList.ItemsSource = files;
+            FileList.SelectedIndex = files.Count > 0 ? 0 : -1;
+            InstallButton.IsEnabled = files.Count > 0;
+            StatusText.Text = files.Count == 0 ? "这个版本没有匹配的文件。" : $"{files.Count} 个文件";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "拉文件列表失败：" + ex.Message;
+        }
+    }
+
+    private async void Install_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ResultList.SelectedItem is not ResourceProject project) return;
+        if (FileList.SelectedItem is not ResourceFileInfo file) return;
+
+        InstallButton.IsEnabled = false;
+        var task = TaskCenter.Begin($"装 Mod {project.DisplayTitle}");
+        var progress = new Progress<DownloadProgress>(p =>
+        {
+            task.Report(p);
+            Dispatcher.UIThread.Post(() => StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail));
+        });
+
+        try
+        {
+            var result = _type == ResourceType.Mod
+                ? await LauncherApp.I.Modrinth.InstallModAsync(project, file, _target, progress, CancellationToken.None)
+                : await LauncherApp.I.Modrinth.InstallResourceAsync(project, file, _target, _type, progress, CancellationToken.None);
+            task.Done();
+            StatusText.Text = $"装好了：{result.Name}";
+            (Owner as MainWindow)?.ShowToast("Mod 装好了", $"{result.Name} 已经在 {_target.Id} 的 mods 里。");
+        }
+        catch (Exception ex)
+        {
+            task.Fail(ex.Message);
+            StatusText.Text = "装失败了：" + ex.Message;
+        }
+        finally
+        {
+            InstallButton.IsEnabled = true;
+        }
+    }
+
+    private void OpenPage_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ResultList.SelectedItem is not ResourceProject project) return;
+        var url = string.IsNullOrWhiteSpace(project.WebsiteUrl)
+            ? "https://modrinth.com/mod/" + project.Slug
+            : project.WebsiteUrl;
+        try { Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true }); }
+        catch (Exception ex) { StatusText.Text = "打开失败：" + ex.Message; }
+    }
+
+    private void Close_Click(object? sender, RoutedEventArgs e) => Close();
+}

@@ -1,0 +1,722 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Vermilune.Core;
+
+namespace Vermilune.Avalonia.Views;
+
+public partial class MainWindow : Window
+{
+    private LaunchPage? _launchPage;
+    private ThemePreviewPage? _previewPage;
+    private SettingsPage? _settingsPage;
+    private VersionsPage? _versionsPage;
+    private DownloadPage? _downloadPage;
+    private MultiplayerPage? _multiplayerPage;
+    private SyncPage? _syncPage;
+    private ErrorPage? _errorPage;
+    private MorePage? _morePage;
+
+    private static readonly string[] PageKeys = { "launch", "settings", "download", "versions", "multiplayer", "sync", "error", "more" };
+    private readonly List<Border> _ticks = new();
+    private string _page = "launch";
+    private string? _backdropPath;
+    private int _backdropGeneration;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Opened += OnOpened;
+        BuildTickRail();
+        KeyDown += OnKeyDown;
+        Opened += (_, _) => ApplyBackdrop();
+        Opened += (_, _) => CheckUpdatesAsync();
+        TaskCenter.Changed += OnTasksChanged;
+        Closed += (_, _) => TaskCenter.Changed -= OnTasksChanged;
+        Closed += (_, _) => StopWebWallpaper();
+        ShowPage("launch");
+    }
+
+    private DispatcherTimer? _toastTimer;
+
+    /// <summary>最近一次检查到的更新；没有就是 null。</summary>
+    public UpdateInfo? LatestUpdate { get; private set; }
+
+    private async void CheckUpdatesAsync()
+    {
+        try
+        {
+            var info = await UpdateService.CheckAsync();
+            LatestUpdate = info;
+            if (info is not null)
+                ShowToast("有新版本 " + info.Version, "去「更多」页点一下就能下载。");
+        }
+        catch (Exception ex) { Log.Warn("检查更新失败：" + ex.Message); }
+    }
+
+    private readonly Queue<(string Title, string Body)> _toastQueue = new();
+
+    /// <summary>右上角提示条，几秒后自己消失；同时来多条就排队。</summary>
+    public void ShowToast(string title, string body)
+    {
+        if (Toast.IsVisible)
+        {
+            _toastQueue.Enqueue((title, body));
+            return;
+        }
+        ShowToastNow(title, body);
+    }
+
+    private void ShowToastNow(string title, string body)
+    {
+        ToastTitle.Text = title;
+        ToastBody.Text = body;
+        Toast.IsVisible = true;
+        _toastTimer?.Stop();
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) };
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer?.Stop();
+            Toast.IsVisible = false;
+            if (_toastQueue.Count > 0)
+            {
+                var next = _toastQueue.Dequeue();
+                ShowToastNow(next.Title, next.Body);
+            }
+        };
+        _toastTimer.Start();
+    }
+
+    /// <summary>底部任务条：有下载任务时显示当前任务与进度。</summary>
+    private void OnTasksChanged() => Dispatcher.UIThread.Post(UpdateTaskBar);
+
+    private void UpdateTaskBar()
+    {
+        var running = TaskCenter.Tasks.FirstOrDefault(t => t.IsRunning);
+        var count = TaskCenter.Tasks.Count(t => t.IsRunning);
+        TaskBarButton.IsVisible = TaskCenter.Tasks.Count > 0;
+        if (running is null)
+        {
+            TaskBarProgress.IsVisible = false;
+            TaskSummary.Text = TaskCenter.Tasks.Count > 0
+                ? $"没事干了 · {TaskCenter.Tasks.Count} 个任务"
+                : "就绪";
+            TaskBarButton.Content = "任务";
+            return;
+        }
+
+        TaskBarProgress.IsVisible = true;
+        TaskBarProgress.Value = running.BarValue;
+        TaskSummary.Text = (count > 1 ? $"{count} 个任务在跑 · " : "") + running.Title + " · " + running.PercentText;
+        TaskBarButton.Content = "打开任务";
+    }
+
+    private Dialogs.TaskListWindow? _taskWindow;
+
+    public void OpenTaskWindow() => OpenTasks_Click(null, new RoutedEventArgs());
+
+    private void OpenTasks_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_taskWindow is { IsVisible: true })
+        {
+            _taskWindow.Activate();
+            return;
+        }
+
+        _taskWindow = new Dialogs.TaskListWindow();
+        _taskWindow.Closed += (_, _) => _taskWindow = null;
+        _taskWindow.Show(this);
+    }
+
+    /// <summary>丢掉缓存重建当前页，用来重放进入动画。</summary>
+    public void ReplayCurrentPage()
+    {
+        switch (_page)
+        {
+            case "launch": _launchPage = null; break;
+            case "settings": _settingsPage = null; break;
+            case "versions": _versionsPage = null; break;
+            case "download": _downloadPage = null; break;
+            case "multiplayer": _multiplayerPage = null; break;
+            case "sync": _syncPage = null; break;
+            case "error": _errorPage = null; break;
+            case "more": _morePage = null; break;
+            default: _previewPage = null; break;
+        }
+        ShowPage(_page);
+    }
+
+    /// <summary>设置页换背景时调这个，先把旧的清掉再按新设置加载。</summary>
+    public void RefreshBackdrop()
+    {
+        _backdropGeneration++;
+        try { StopWebWallpaper(); } catch { }
+        try
+        {
+            _backdropTimer?.Stop();
+            _animated?.Dispose();
+            _animated = null;
+        }
+        catch { }
+        Backdrop.Source = null;
+        Backdrop.IsVisible = false;
+        _backdropPath = null;
+        ApplyBackdrop();
+    }
+
+    /// <summary>背景：自定义图片或 Wallpaper Engine 当前壁纸，取不到就保持纯色。</summary>
+    private void ApplyBackdrop()
+    {
+        var settings = LauncherApp.I.Settings;
+        if (settings.BackgroundMode == "custom")
+        {
+            // 数据目录搬过家时旧路径会失效，按文件名去 Pictures 里捞一次
+            var stored = settings.BackgroundImage;
+            if (!string.IsNullOrWhiteSpace(stored) && stored != "none" && !File.Exists(stored))
+            {
+                var byName = Path.Combine(BackgroundService.Folder, Path.GetFileName(stored));
+                if (File.Exists(byName))
+                {
+                    settings.BackgroundImage = byName;
+                    LauncherApp.I.Save();
+                }
+            }
+
+            var missing = string.IsNullOrWhiteSpace(settings.BackgroundImage) ||
+                          settings.BackgroundImage == "none" ||
+                          !File.Exists(settings.BackgroundImage);
+            var picked = settings.RandomCustomBackground || missing ? BackgroundService.PickRandom() : null;
+            if (string.IsNullOrEmpty(picked) && missing) picked = BackgroundService.PickLatest();
+            if (!string.IsNullOrEmpty(picked))
+            {
+                settings.BackgroundImage = picked;
+                LauncherApp.I.Save();
+            }
+        }
+
+        _ = LoadBackdropAsync(settings.BackgroundMode, settings.BackgroundImage, settings.BackgroundImageOpacity,
+            _backdropGeneration);
+    }
+
+    private async Task LoadBackdropAsync(string mode, string customPath, double opacity, int generation)
+    {
+        string? path = null;
+        try
+        {
+            if (mode == "custom" && !string.IsNullOrWhiteSpace(customPath) && customPath != "none" && File.Exists(customPath))
+                path = customPath;
+            else if (mode == "wallpaper")
+                path = await Task.Run(WallpaperEngineService.GetCurrentWallpaper);
+        }
+        catch (Exception ex) { Console.WriteLine("backdrop: " + ex.Message); }
+
+        if (generation != _backdropGeneration) return;
+        if (string.IsNullOrEmpty(path) || path == _backdropPath) return;
+        try
+        {
+            if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase))
+            {
+                StartWebWallpaper(path, opacity, generation);
+                _backdropPath = path;
+                return;
+            }
+
+            if (AnimatedBackdrop.LooksAnimated(path))
+            {
+                var animated = await Task.Run(() => AnimatedBackdrop.Load(path));
+                if (generation != _backdropGeneration)
+                {
+                    animated?.Dispose();
+                    return;
+                }
+                if (animated is not null)
+                {
+                    StopAnimatedBackdrop();
+                    _animated = animated;
+                    Backdrop.Source = animated.Current;
+                    Backdrop.IsVisible = true;
+                    Backdrop.Opacity = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
+                    StartAnimatedBackdrop();
+                    _backdropPath = path;
+                    return;
+                }
+            }
+
+            Backdrop.Source = new Bitmap(path);
+            Backdrop.IsVisible = true;
+            Backdrop.Opacity = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
+            _backdropPath = path;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("backdrop load: " + ex.Message);
+        }
+    }
+
+    private Vermilune.WebHost.WebWallpaperHost? _webWallpaper;
+
+    private void StartWebWallpaper(string htmlPath, double opacity, int generation)
+    {
+        StopWebWallpaper();
+        var host = new Vermilune.WebHost.WebWallpaperHost(30,
+            (int)Math.Max(640, ClientSize.Width), (int)Math.Max(360, ClientSize.Height));
+        var alpha = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
+        host.FrameReady += bytes => _ = Task.Run(() =>
+        {
+            try
+            {
+                using var stream = new MemoryStream(bytes);
+                var frame = new Bitmap(stream);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    Backdrop.Source = frame;
+                    Backdrop.IsVisible = true;
+                    Backdrop.Opacity = alpha;
+                });
+            }
+            catch { }
+        });
+        host.Start(htmlPath);
+        _webWallpaper = host;
+    }
+
+    private void StopWebWallpaper()
+    {
+        _webWallpaper?.Dispose();
+        _webWallpaper = null;
+    }
+
+    private AnimatedBackdrop? _animated;
+    private DispatcherTimer? _backdropTimer;
+
+    private void StartAnimatedBackdrop()
+    {
+        if (_animated is null) return;
+        _backdropTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(_animated.CurrentDelay) };
+        _backdropTimer.Tick += (_, _) =>
+        {
+            if (_animated is null) return;
+            if (UiAnimationGate.Busy) return;
+            if (!_animated.Advance()) return;
+            Backdrop.Source = _animated.Current;
+            if (_backdropTimer is not null)
+                _backdropTimer.Interval = TimeSpan.FromMilliseconds(_animated.CurrentDelay);
+        };
+        _backdropTimer.Start();
+    }
+
+    private void StopAnimatedBackdrop()
+    {
+        _backdropTimer?.Stop();
+        _backdropTimer = null;
+        _animated?.Dispose();
+        _animated = null;
+    }
+
+    /// <summary>调试：验证动图背景的帧是否在推进。</summary>
+    private async Task AnimTestAsync()
+    {
+        await Task.Delay(300);
+        var settings = LauncherApp.I.Settings;
+        var path = settings.BackgroundImage;
+        var anim = AnimatedBackdrop.Load(path);
+        Console.WriteLine($"frames={(anim?.FrameCount ?? 0)}");
+        if (anim is not null)
+        {
+            var seen = new HashSet<string>();
+            for (var i = 0; i < 12; i++)
+            {
+                anim.Advance();
+                seen.Add(anim.CurrentDelay + ":" + (anim.Current?.Size.Width ?? 0) + "x" + (anim.Current?.Size.Height ?? 0));
+                await Task.Delay(60);
+            }
+            Console.WriteLine($"distinct={seen.Count} first={anim.CurrentDelay}");
+            anim.Dispose();
+        }
+        Close();
+    }
+
+    /// <summary>调试：截一张账户对话框的图。</summary>
+    private async Task ShotAccountAsync()
+    {
+        var dialog = new Dialogs.AccountDialog();
+        _ = dialog.ShowDialog(this);
+        await Task.Delay(800);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-account.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("account shot failed: " + ex.Message); }
+        dialog.Close();
+        Close();
+    }
+
+    /// <summary>调试：截一张 Mod 搜索对话框的图。</summary>
+    private async Task ShotModSearchAsync()
+    {
+        var version = LauncherApp.I.Versions.Versions.FirstOrDefault();
+        var dialog = version is null
+            ? new Dialogs.ModSearchDialog(new VersionInfo { Id = "demo", MinecraftVersion = "1.21.1", Loader = LoaderKind.Fabric })
+            : new Dialogs.ModSearchDialog(version);
+        _ = dialog.ShowDialog(this);
+        await Task.Delay(700);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-modsearch.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("modsearch shot failed: " + ex.Message); }
+        dialog.Close();
+        Close();
+    }
+
+    /// <summary>调试：截一张调试面板的图。</summary>
+    private async Task ShotDebugAsync()
+    {
+        var dialog = new Dialogs.DebugDialog();
+        _ = dialog.ShowDialog(this);
+        await Task.Delay(700);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-debug.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("debug shot failed: " + ex.Message); }
+        dialog.Close();
+        Close();
+    }
+
+    /// <summary>调试：截一张实例设置对话框的图。</summary>
+    private async Task ShotInstanceAsync()
+    {
+        var version = LauncherApp.I.Versions.Versions.FirstOrDefault();
+        var dialog = version is null
+            ? new Dialogs.InstanceSettingsDialog("demo", "演示实例")
+            : new Dialogs.InstanceSettingsDialog(version.Id, version.DisplayName);
+        _ = dialog.ShowDialog<bool>(this);
+        await Task.Delay(800);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-instance.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("instance shot failed: " + ex.Message); }
+        dialog.Close(false);
+        Close();
+    }
+
+    /// <summary>调试：截一张微软登录对话框的图。</summary>
+    private async Task ShotLoginAsync()
+    {
+        var dialog = new Dialogs.LoginDialog();
+        _ = dialog.ShowDialog<bool>(this);
+        await Task.Delay(4500);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-login.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("login shot failed: " + ex.Message); }
+        dialog.Close(false);
+        Close();
+    }
+
+    /// <summary>调试：截一张安装对话框的图。</summary>
+    private async Task ShotInstallAsync()
+    {
+        var dialog = new Dialogs.InstallDialog();
+        _ = dialog.ShowDialog<bool>(this);
+        await Task.Delay(4000);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-install.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("install shot failed: " + ex.Message); }
+        dialog.Close(false);
+        Close();
+    }
+
+    /// <summary>调试：截一张皮肤选择对话框的图。</summary>
+    private async Task ShotSkinAsync()
+    {
+        var dialog = new Dialogs.SkinDialog();
+        _ = dialog.ShowDialog<bool>(this);
+        await Task.Delay(900);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-skin.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("skin shot failed: " + ex.Message); }
+        dialog.Close(false);
+        Close();
+    }
+
+    /// <summary>调试：截一张对话框的图。</summary>
+    private async Task ShotDialogAsync()
+    {
+        var dialog = new Dialogs.MessageDialog();
+        dialog.TitleText.Text = "删除实例";
+        dialog.BodyText.Text = "确定要删除「YSMMM」吗？\n实例目录会移到回收站，存档与 Mod 会一起删除。";
+        dialog.OkButton.Content = "删除";
+        dialog.OkButton.Classes.Add("danger");
+        dialog.CancelButton.Content = "取消";
+        _ = dialog.ShowDialog<bool?>(this);
+        await Task.Delay(700);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-dialog.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("dialog shot failed: " + ex.Message); }
+        dialog.Close(false);
+        Close();
+    }
+
+    /// <summary>切换页面。没移植完成的页面暂时落在主题预览页上。</summary>
+    public void ShowPage(string key)
+    {
+        PageHost.Content = key switch
+        {
+            "launch" => _launchPage ??= new LaunchPage(),
+            "settings" => _settingsPage ??= new SettingsPage(),
+            "versions" => _versionsPage ??= new VersionsPage(),
+            "download" => _downloadPage ??= new DownloadPage(),
+            "multiplayer" => _multiplayerPage ??= new MultiplayerPage(),
+            "sync" => _syncPage ??= new SyncPage(),
+            "error" => _errorPage ??= new ErrorPage(),
+            "more" => _morePage ??= new MorePage(),
+            _ => _previewPage ??= new ThemePreviewPage()
+        };
+        _page = key;
+        UpdateTickRail();
+        if (PageHost.Content is DownloadPage dl && Environment.GetCommandLineArgs().Contains("--community"))
+            Dispatcher.UIThread.Post(dl.ShowCommunityTab, DispatcherPriority.Loaded);
+        if (PageHost.Content is DownloadPage dlt && Environment.GetCommandLineArgs().Contains("--community-test"))
+        {
+            Dispatcher.UIThread.Post(dlt.ShowCommunityTab, DispatcherPriority.Loaded);
+            dlt.RunCommunityTest();
+        }
+
+        // 切页时淡入，别硬切
+        PageHost.Opacity = 0;
+        Dispatcher.UIThread.Post(() => PageHost.Opacity = 1, DispatcherPriority.Background);
+    }
+
+    /// <summary>右侧刻度导轨：每页一根，当前页那根变长并染成强调色。</summary>
+    private void BuildTickRail()
+    {
+        TickRail.Children.Clear();
+        _ticks.Clear();
+        foreach (var _ in PageKeys)
+        {
+            var tick = new Border { Classes = { "tick" } };
+            _ticks.Add(tick);
+            TickRail.Children.Add(tick);
+        }
+    }
+
+    private void UpdateTickRail()
+    {
+        var index = Math.Max(0, Array.IndexOf(PageKeys, _page));
+        for (var i = 0; i < _ticks.Count; i++)
+        {
+            if (i == index) _ticks[i].Classes.Add("active");
+            else _ticks[i].Classes.Remove("active");
+        }
+        PageCounter.Text = $"{index + 1:00} / {PageKeys.Length:00}";
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        var index = Math.Max(0, Array.IndexOf(PageKeys, _page));
+        if (e.Key is Key.J or Key.Down) index = Math.Min(PageKeys.Length - 1, index + 1);
+        else if (e.Key is Key.K or Key.Up) index = Math.Max(0, index - 1);
+        else if (e.Key >= Key.D1 && e.Key <= Key.D8) index = e.Key - Key.D1;
+        else return;
+
+        e.Handled = true;
+        ShowPage(PageKeys[index]);
+    }
+
+    private void Nav_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string key }) ShowPage(key);
+    }
+
+    private void OnOpened(object? sender, EventArgs e)
+    {
+        var args = Environment.GetCommandLineArgs();
+        if (args.Contains("--font-test"))
+        {
+            var timer0 = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            timer0.Tick += (_, _) =>
+            {
+                timer0.Stop();
+                FontService.Apply(FontService.Presets[3].Family);
+            };
+            timer0.Start();
+        }
+        var pageIndex = Array.IndexOf(args, "--page");
+        if (pageIndex >= 0 && pageIndex + 1 < args.Length) ShowPage(args[pageIndex + 1]);
+        if (args.Contains("--shot-dialog"))
+        {
+            _ = ShotDialogAsync();
+            return;
+        }
+        if (args.Contains("--anim-test"))
+        {
+            _ = AnimTestAsync();
+            return;
+        }
+        if (args.Contains("--shot-account"))
+        {
+            _ = ShotAccountAsync();
+            return;
+        }
+        if (args.Contains("--shot-modsearch"))
+        {
+            _ = ShotModSearchAsync();
+            return;
+        }
+        if (args.Contains("--shot-debug"))
+        {
+            _ = ShotDebugAsync();
+            return;
+        }
+        if (args.Contains("--shot-instance"))
+        {
+            _ = ShotInstanceAsync();
+            return;
+        }
+        if (args.Contains("--shot-login"))
+        {
+            _ = ShotLoginAsync();
+            return;
+        }
+        if (args.Contains("--shot-install"))
+        {
+            _ = ShotInstallAsync();
+            return;
+        }
+        if (args.Contains("--shot-skin"))
+        {
+            _ = ShotSkinAsync();
+            return;
+        }
+        if (!args.Any(a => a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase))) return;
+        if (args.Contains("--bg-switch-test"))
+        {
+            var ticker = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
+            var steps = 0;
+            ticker.Tick += (_, _) =>
+            {
+                steps++;
+                LauncherApp.I.Settings.BackgroundMode = steps % 2 == 0 ? "custom" : "default";
+                RefreshBackdrop();
+                if (steps >= 20) ticker.Stop();
+            };
+            ticker.Start();
+        }
+
+        if (args.Contains("--shot-open") && this.FindControl<Border>("NavRail") is { } rail)
+        {
+            rail.Classes.Add("open");
+            Dispatcher.UIThread.Post(() => Console.WriteLine($"rail width = {rail.Bounds.Width}"), DispatcherPriority.Background);
+        }
+
+        var delayMs = 2600;
+        var delayIndex = Array.IndexOf(args, "--shot-delay");
+        if (delayIndex >= 0 && delayIndex + 1 < args.Length && int.TryParse(args[delayIndex + 1], out var custom))
+            delayMs = custom;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(delayMs) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            try
+            {
+                var scaling = RenderScaling;
+                var w = (int)Math.Round(ClientSize.Width * scaling);
+                var h = (int)Math.Round(ClientSize.Height * scaling);
+                var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+                bmp.Render(this);
+                var path = Path.Combine(Path.GetTempPath(), "ava-shot.png");
+                bmp.Save(path);
+                Console.WriteLine("shot " + path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("shot failed: " + ex);
+            }
+            Close();
+        };
+        timer.Start();
+    }
+
+    private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (e.Source is Button) return;
+        BeginMoveDrag(e);
+    }
+
+    private void Rail_PointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Control rail) rail.Classes.Add("open");
+    }
+
+    private void Rail_PointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Control rail) rail.Classes.Remove("open");
+    }
+
+    private void Minimize_Click(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Maximize_Click(object? sender, RoutedEventArgs e)
+        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void Close_Click(object? sender, RoutedEventArgs e) => Close();
+}

@@ -1,0 +1,72 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.InstanceSettingsDialog"
+        Width="620" Height="620" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <Grid RowDefinitions="Auto,*,Auto">
+
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="14" Text="实例设置" />
+          <TextBlock x:Name="InstanceText" Classes="muted" Text="" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+            <TextBlock Classes="muted" Text="内存（MB）" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" x:Name="MemoryBox" Watermark="留空就跟着全局设置走" />
+
+            <TextBlock Grid.Row="1" Classes="muted" Text="窗口尺寸" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <TextBox x:Name="WidthBox" Width="110" Watermark="宽" />
+              <TextBlock Classes="muted" Text="×" VerticalAlignment="Center" />
+              <TextBox x:Name="HeightBox" Width="110" Watermark="高" />
+              <CheckBox x:Name="FullscreenCheck" Content="全屏" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+
+            <TextBlock Grid.Row="2" Classes="muted" Text="Java 路径" VerticalAlignment="Center" />
+            <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
+              <TextBox x:Name="JavaBox" Watermark="留空就自动找" />
+              <Button Grid.Column="1" Classes="soft" Content="浏览…" Margin="8,0,0,0" Click="BrowseJava_Click" />
+              <CheckBox Grid.Column="2" x:Name="AutoJavaCheck" Content="自动" Margin="10,0,0,0" VerticalAlignment="Center" />
+            </Grid>
+
+            <TextBlock Grid.Row="3" Classes="muted" Text="优化 JVM" VerticalAlignment="Center" />
+            <CheckBox Grid.Row="3" Grid.Column="1" x:Name="OptimizeCheck" Content="用推荐参数（G1、内存对齐等）" />
+          </Grid>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="micro" Text="JVM 参数" />
+            <TextBox x:Name="JvmBox" AcceptsReturn="True" Height="80" TextWrapping="Wrap"
+                     Watermark="-XX:+UseG1GC 之类，一行一个" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="micro" Text="游戏参数" />
+            <TextBox x:Name="ArgsBox" AcceptsReturn="True" Height="80" TextWrapping="Wrap"
+                     Watermark="例如 --width 1280 --height 720" />
+          </StackPanel>
+
+          <TextBlock x:Name="ErrorText" Classes="muted" Foreground="{DynamicResource DangerBrush}" IsVisible="False" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+        <TextBlock Classes="muted" Text="留空的项目会跟着全局设置走。" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+          <Button Classes="primary" Height="34" Content="保存" Click="Save_Click" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

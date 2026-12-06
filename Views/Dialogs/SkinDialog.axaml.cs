@@ -1,0 +1,194 @@
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Vermilune.Core;
+
+namespace Vermilune.Avalonia.Views.Dialogs;
+
+public partial class SkinDialog : Window
+{
+    private readonly ObservableCollection<SkinEntry> _skins = new();
+
+    public SkinDialog()
+    {
+        InitializeComponent();
+        SkinList.ItemsSource = _skins;
+        PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
+        };
+        Opened += (_, _) => ReloadSkins();
+    }
+
+    public static async Task<bool> ShowAsync(Window? owner)
+    {
+        if (owner is null) return false;
+        var dialog = new SkinDialog();
+        return await dialog.ShowDialog<bool>(owner);
+    }
+
+    private void ReloadSkins()
+    {
+        _skins.Clear();
+        try
+        {
+            var files = LauncherApp.I.Skins.ListSkins();
+            for (var i = 0; i < files.Count; i++)
+            {
+                var path = files[i];
+                if (!File.Exists(path)) continue;
+                var fileName = Path.GetFileName(path);
+                _skins.Add(new SkinEntry(fileName, NiceName(fileName, i), path, new Bitmap(path)));
+            }
+        }
+        catch (Exception ex)
+        {
+            InfoText.Text = "读取皮肤失败：" + ex.Message;
+        }
+
+        var active = LauncherApp.I.Settings.SkinPath;
+        var index = _skins.ToList().FindIndex(s => string.Equals(s.Path, active, StringComparison.OrdinalIgnoreCase));
+        SkinList.SelectedIndex = index >= 0 ? index : (_skins.Count > 0 ? 0 : -1);
+        CountText.Text = $"{_skins.Count} 个本地皮肤";
+        PreviewHint.IsVisible = true;
+        if (_skins.Count == 0)
+        {
+            EmptyHint.IsVisible = true;
+            InfoText.Text = "这儿显示的是账号皮肤";
+            ApplyButton.IsEnabled = false;
+            _ = LoadAccountPreviewAsync();
+        }
+        else
+        {
+            EmptyHint.IsVisible = false;
+        }
+    }
+
+    private async Task LoadAccountPreviewAsync()
+    {
+        try
+        {
+            var skin = await LauncherApp.I.Skins.LoadSkinAsync();
+            if (skin is null) return;
+            PreviewDoll.Skin = skin;
+            PreviewDoll.Slim = LauncherApp.I.Skins.IsSlim;
+            PreviewHint.IsVisible = false;
+        }
+        catch (Exception ex) { Log.Warn("读账号皮肤失败：" + ex.Message); }
+    }
+
+    private void Skin_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (SkinList.SelectedItem is not SkinEntry entry) return;
+        PreviewDoll.Skin = entry.Bitmap;
+        var slim = LauncherApp.I.Skins.GetSlim(entry.Path);
+        PreviewDoll.Slim = slim;
+        SlimBox.SelectedIndex = slim ? 1 : 0;
+        NameText.Text = entry.Display;
+        PreviewHint.Text = "预览";
+        InfoText.Text = entry.Display + " · " + entry.Name;
+        ApplyButton.IsEnabled = true;
+    }
+
+    private void Slim_Changed(object? sender, SelectionChangedEventArgs e)
+        => PreviewDoll.Slim = SlimBox.SelectedIndex == 1;
+
+    private async void Import_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "选择皮肤图片",
+                AllowMultiple = false,
+                FileTypeFilter = new[] { new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } } }
+            });
+            var file = files.FirstOrDefault();
+            if (file is null) return;
+
+            var path = file.TryGetLocalPath();
+            if (string.IsNullOrEmpty(path)) return;
+
+            if (!SkinService.ValidateSkin(path, out var error))
+            {
+                InfoText.Text = "无法导入：" + error;
+                return;
+            }
+
+            var imported = LauncherApp.I.Skins.ImportSkin(path);
+            if (imported is null)
+            {
+                InfoText.Text = "没导进来，再试一次？";
+                return;
+            }
+            ReloadSkins();
+            InfoText.Text = "放进来了：" + Path.GetFileName(imported);
+        }
+        catch (Exception ex) { InfoText.Text = "导入失败：" + ex.Message; }
+    }
+
+    private void AccountSkin_Click(object? sender, RoutedEventArgs e)
+    {
+        LauncherApp.I.Skins.UseAccountSkin();
+        LauncherApp.I.Save();
+        Close(true);
+    }
+
+    private void Apply_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SkinList.SelectedItem is not SkinEntry entry)
+        {
+            InfoText.Text = "先选一张皮肤。";
+            return;
+        }
+
+        LauncherApp.I.Skins.UseSkin(entry.Path, SlimBox.SelectedIndex == 1);
+        LauncherApp.I.Save();
+        Close(true);
+    }
+
+    private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);
+
+    /// <summary>哈希/纯数字的文件名不拿来当显示名，换成「皮肤 01」这种。</summary>
+    private static string NiceName(string fileName, int index)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        // 去掉 -2、-3 这种去重后缀再判断
+        var bare = System.Text.RegularExpressions.Regex.Replace(stem, @"-\d+$", "");
+        var hex = bare.Length >= 12 && bare.All(Uri.IsHexDigit) && bare.Any(char.IsDigit) && bare.Any(char.IsLetter);
+        var digits = bare.Length >= 10 && bare.All(char.IsDigit);
+        return hex || digits ? $"皮肤 {index + 1:00}" : stem;
+    }
+
+    private async void ImportFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "选择皮肤文件夹",
+                AllowMultiple = false
+            });
+            var folder = folders.FirstOrDefault();
+            if (folder is null) return;
+            var path = folder.TryGetLocalPath();
+            if (string.IsNullOrEmpty(path)) return;
+
+            var (copied, skipped) = LauncherApp.I.Skins.ImportSkinFolder(path);
+            ReloadSkins();
+            InfoText.Text = copied == 0 && skipped == 0
+                ? "这个文件夹里没找到皮肤图。"
+                : $"搬进来 {copied} 张" + (skipped > 0 ? $"，跳过 {skipped} 张" : "") + "。";
+        }
+        catch (Exception ex) { InfoText.Text = "导入文件夹失败：" + ex.Message; }
+    }
+
+    private sealed record SkinEntry(string Name, string Display, string Path, Bitmap Bitmap);
+}

@@ -1,0 +1,342 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Vermilune.Core;
+
+namespace Vermilune.Avalonia.Views;
+
+public partial class VersionsPage : UserControl
+{
+    private sealed class EntryRow
+    {
+        public EntryRow(string name, string sub, string state, string path, bool isDir, ModInfo? mod)
+        {
+            Name = name;
+            Sub = sub;
+            State = state;
+            Path = path;
+            IsDir = isDir;
+            Mod = mod;
+        }
+
+        public string Name { get; }
+        public string Sub { get; }
+        public string State { get; }
+        public string Path { get; }
+        public bool IsDir { get; }
+        public ModInfo? Mod { get; }
+    }
+
+    private List<VersionInfo> _all = new();
+    private readonly System.Collections.ObjectModel.ObservableCollection<EntryRow> _mods = new();
+    private VersionInfo? _selected;
+    private string _modsDir = "";
+    private string _resourceKind = "mods";
+
+    public VersionsPage()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => Reload();
+    }
+
+    private void Reload()
+    {
+        var app = LauncherApp.I;
+        if (app.Initialized) app.Versions.Refresh();
+        _all = app.Initialized ? app.Versions.Versions.ToList() : new List<VersionInfo>();
+        ApplyFilter(SearchBox.Text ?? "");
+    }
+
+    private void ApplyFilter(string keyword)
+    {
+        var items = string.IsNullOrWhiteSpace(keyword)
+            ? _all
+            : _all.Where(v => v.Id.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                              || v.DisplayName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                              || v.MinecraftVersion.Contains(keyword, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        VersionList.ItemsSource = items;
+        CountText.Text = $"{items.Count} / {_all.Count} 个实例";
+        if (items.Count > 0 && (_selected is null || !items.Contains(_selected))) VersionList.SelectedIndex = 0;
+        else if (items.Count == 0) ShowDetail(null);
+    }
+
+    private void Search_Changed(object? sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text ?? "");
+
+    private void List_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ShowDetail(VersionList.SelectedItem as VersionInfo);
+
+    private void ShowDetail(VersionInfo? version)
+    {
+        _selected = version;
+        if (version is null)
+        {
+            TitleText.Text = "未选择实例";
+            SubText.Text = "";
+            MetaText.Text = "";
+            ModsText.Text = "—";
+            _mods.Clear();
+            ModList.ItemsSource = _mods;
+            ModStatus.Text = "";
+            return;
+        }
+
+        TitleText.Text = string.IsNullOrWhiteSpace(version.DisplayName) ? version.Id : version.DisplayName;
+        SubText.Text = version.SubLine;
+        var java = version.JavaMajor > 0 ? $" · 建议 Java {version.JavaMajor}" : "";
+        MetaText.Text = $"{version.Id} · {version.MinecraftVersion} · {version.LoaderName} · {version.ModCount} 个 Mod{java}\n" +
+                        $"最后修改 {version.LastWriteUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
+        LoadMods(version);
+    }
+
+    private void LoadMods(VersionInfo version)
+    {
+        try
+        {
+            var app = LauncherApp.I;
+            var instance = app.Versions.GetInstance(version.Id);
+            var gameDir = app.Versions.GetGameDir(version.Id, instance, app.Settings.VersionIsolation);
+
+            if (_resourceKind == "mods")
+            {
+                _modsDir = app.Versions.GetModsDir(version.Id, instance, app.Settings.VersionIsolation);
+                Directory.CreateDirectory(_modsDir);
+                var report = ModScanner.Scan(_modsDir, version.Loader, version.MinecraftVersion);
+
+                _mods.Clear();
+                foreach (var mod in report.Mods.Where(m => !m.Bundled))
+                {
+                    var name = string.IsNullOrWhiteSpace(mod.Name) ? mod.FileName : mod.Name;
+                    var sub = string.IsNullOrWhiteSpace(mod.Version) ? mod.FileName : mod.Version;
+                    _mods.Add(new EntryRow(name, sub, mod.Enabled ? "启用中" : "已禁用",
+                        mod.FilePath, false, mod));
+                }
+                ModList.ItemsSource = _mods;
+                ModsText.Text = $"{report.EnabledCount} 启用 · {report.DisabledCount} 禁用";
+                ModStatus.Text = report.Issues.Count > 0 ? $"扫出 {report.Issues.Count} 个问题" : "";
+                return;
+            }
+
+            _modsDir = Path.Combine(gameDir, _resourceKind);
+            Directory.CreateDirectory(_modsDir);
+            _mods.Clear();
+            foreach (var file in Directory.EnumerateFiles(_modsDir))
+            {
+                if (file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)) continue;
+                _mods.Add(new EntryRow(Path.GetFileName(file), FormatSize(new FileInfo(file).Length), "", file, false, null));
+            }
+            foreach (var dir in Directory.EnumerateDirectories(_modsDir))
+                _mods.Add(new EntryRow(Path.GetFileName(dir), "文件夹", "", dir, true, null));
+
+            ModList.ItemsSource = _mods;
+            ModsText.Text = $"{_mods.Count} 个";
+            ModStatus.Text = _mods.Count == 0 ? "空空如也。" : "";
+        }
+        catch (Exception ex)
+        {
+            ModStatus.Text = "读目录出错了：" + ex.Message;
+        }
+    }
+
+    private static string FormatSize(long bytes)
+        => bytes > 1024 * 1024 ? $"{bytes / 1024.0 / 1024.0:0.0} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+
+    private void ResTab_Checked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: string kind }) return;
+        _resourceKind = kind;
+        ToggleButton.IsVisible = kind == "mods";
+        DownloadButton.IsVisible = kind != "saves";
+        DownloadButton.Content = kind switch { "resourcepacks" => "装资源包…", "shaderpacks" => "装光影…", _ => "装 Mod…" };
+        if (_selected is not null) LoadMods(_selected);
+    }
+
+    private void RefreshResources_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is not null) LoadMods(_selected);
+    }
+
+    private void Mod_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ModList.SelectedItem is not EntryRow row) return;
+        if (row.Mod is { } info)
+        {
+            var detail = string.IsNullOrWhiteSpace(info.Description) ? info.FileName : info.Description;
+            ModStatus.Text = detail.Length > 160 ? detail[..160] + "…" : detail;
+            return;
+        }
+        ModStatus.Text = row.Name + " · " + row.Sub;
+    }
+
+    private void ToggleMod_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null || ModList.SelectedItem is not EntryRow { Mod: { } info } row)
+        {
+            ModStatus.Text = "先在 MODS 里挑一个。";
+            return;
+        }
+
+        var (ok, error, _) = ModScanner.Toggle(info.FilePath, !info.Enabled);
+        if (!ok)
+        {
+            ModStatus.Text = "改不动：" + error;
+            return;
+        }
+
+        var action = info.Enabled ? "禁用" : "启用";
+        var name = row.Name;
+        LoadMods(_selected);
+        ModStatus.Text = $"已经{action}：{name}";
+    }
+
+    private async void DeleteMod_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null || ModList.SelectedItem is not EntryRow row) return;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删掉",
+            $"真把「{row.Name}」删了？删完得重新下。", "删", "算了", danger: true);
+        if (!confirmed) return;
+
+        try
+        {
+            if (row.Mod is { } info)
+            {
+                var (deleted, error) = ModScanner.Delete(info.FilePath);
+                if (!deleted) { ModStatus.Text = "删不掉：" + error; return; }
+            }
+            else if (row.IsDir) Directory.Delete(row.Path, true);
+            else File.Delete(row.Path);
+        }
+        catch (Exception ex)
+        {
+            ModStatus.Text = "删不掉：" + ex.Message;
+            return;
+        }
+
+        var name = row.Name;
+        LoadMods(_selected);
+        ModStatus.Text = "删掉了：" + name;
+    }
+
+    private async void InstallMod_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var type = _resourceKind switch
+        {
+            "resourcepacks" => ResourceType.ResourcePack,
+            "shaderpacks" => ResourceType.Shader,
+            _ => ResourceType.Mod
+        };
+        await Dialogs.ModSearchDialog.ShowAsync(owner, _selected, type);
+        LoadMods(_selected);
+    }
+
+    private void OpenModsDir_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(_modsDir)) return;
+            Directory.CreateDirectory(_modsDir);
+            Process.Start(new ProcessStartInfo { FileName = _modsDir, UseShellExecute = true });
+        }
+        catch (Exception ex) { ModStatus.Text = "打开失败：" + ex.Message; }
+    }
+
+    private void QuickFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var tag = (sender as Button)?.Tag as string ?? "";
+        try
+        {
+            var root = LauncherApp.I.Versions.GetGameDir(_selected.Id);
+            var path = string.IsNullOrEmpty(tag) ? root : Path.Combine(root, tag);
+            Directory.CreateDirectory(path);
+            Shell.OpenFolder(path);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "打不开这个文件夹：" + ex.Message;
+        }
+    }
+
+    private void OpenDir_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        try
+        {
+            var dir = LauncherApp.I.Versions.GetGameDir(_selected.Id);
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+        }
+        catch (Exception ex) { StatusText.Text = "打开目录失败：" + ex.Message; }
+    }
+
+    private async void InstanceSettings_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var saved = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, _selected);
+        if (saved) StatusText.Text = "实例设置存好了。";
+    }
+
+    private void Copy_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var newId = _selected.Id + "-copy";
+        var index = 2;
+        while (LauncherApp.I.Versions.VersionExists(newId)) newId = $"{_selected.Id}-copy{index++}";
+
+        var (ok, error) = LauncherApp.I.Versions.Copy(_selected.Id, newId);
+        StatusText.Text = ok ? $"复制好了：{newId}" : "复制失败：" + error;
+        if (ok) Reload();
+    }
+
+    private async void Delete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var id = _selected.Id;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删实例",
+            $"真要删「{id}」？会连同存档和 Mod 一起进回收站，删完别哭。",
+            "删除", "取消", danger: true);
+        if (!confirmed) return;
+
+        var (ok, error) = LauncherApp.I.Versions.Delete(id);
+        StatusText.Text = ok ? $"删掉了 {id}（在回收站里）" : "删除失败：" + error;
+        if (ok) _selected = null;
+        Reload();
+    }
+
+    private async void Rename_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var oldId = _selected.Id;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var newId = await Dialogs.InputDialog.ShowAsync(owner, "改个名",
+            $"给「{oldId}」换个名字（只能用字母、数字和 . _ -）：", oldId,
+            validate: value =>
+            {
+                if (string.IsNullOrWhiteSpace(value)) return "名字总得有一个吧";
+                if (!VersionService.IsValidName(value)) return "有不能用的字符";
+                if (value == oldId) return "这不没改吗";
+                if (LauncherApp.I.Versions.VersionExists(value)) return "重名了，换一个";
+                return null;
+            });
+        if (string.IsNullOrEmpty(newId)) return;
+
+        var (ok, error) = LauncherApp.I.Versions.Rename(oldId, newId);
+        StatusText.Text = ok ? $"改好了：{newId}" : "重命名失败：" + error;
+        Reload();
+    }
+
+    private void Refresh_Click(object? sender, RoutedEventArgs e)
+    {
+        Reload();
+        StatusText.Text = $"刷新完了，一共 {_all.Count} 个";
+    }
+}

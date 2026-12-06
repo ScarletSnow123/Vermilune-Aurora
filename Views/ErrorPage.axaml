@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.ErrorPage"
+             x:CompileBindings="False">
+
+  <Grid Margin="34,22,34,18" RowDefinitions="Auto,Auto,*">
+
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="display" Text="报错分析" />
+        <TextBlock Classes="sub" Text="解析 latest.log、crash-reports 与 mods 目录，找缺失前置、冲突和 Java 问题" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <ComboBox x:Name="VersionCombo" Width="250" SelectionChanged="Version_Changed" />
+        <Button Classes="primary" Content="重新分析" Click="Analyze_Click" />
+      </StackPanel>
+    </Grid>
+
+    <Border Grid.Row="1" Classes="cardTight" Margin="0,14,0,0" Padding="14">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource Surface2Brush}">
+          <TextBlock x:Name="SummaryIcon" Text="!" FontSize="20" FontWeight="SemiBold"
+                     Foreground="{DynamicResource AccentBrush}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+          <TextBlock x:Name="SummaryTitle" Classes="section" FontSize="16" Text="还没有分析记录" />
+          <TextBlock x:Name="SummarySub" Classes="muted" Text="选一个实例，然后点「重新分析」" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+          <Button Classes="soft" Content="打开日志" Click="OpenLog_Click" />
+          <Button Classes="soft" Content="打开崩溃报告" Click="OpenCrashFolder_Click" />
+          <Button Classes="ghost" Content="复制报告" Click="CopyReport_Click" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,14,330" Margin="0,12,0,0">
+      <Grid RowDefinitions="Auto,*">
+        <Grid Margin="0,0,0,8">
+          <TextBlock Classes="section" Text="诊断结果" />
+          <TextBlock x:Name="FindingCount" Classes="muted" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+        <Grid Grid.Row="1">
+          <ListBox x:Name="FindingList" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="cardTight" Padding="12" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="4,*">
+                    <Border Width="3" CornerRadius="2" Background="{Binding SeverityBrush}" />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="6">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <Border Grid.Column="1" Classes="pill" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding SeverityText}" FontSize="9" Foreground="{Binding SeverityBrush}" />
+                        </Border>
+                      </Grid>
+                      <TextBlock Text="{Binding Detail}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                      <TextBlock Text="{Binding Suggestion}" Classes="muted" TextWrapping="Wrap" />
+                      <Border Background="#66000000" CornerRadius="6" Padding="8,6" IsVisible="{Binding HasEvidence}">
+                        <TextBlock Text="{Binding Evidence}" Classes="mono" TextWrapping="Wrap" MaxHeight="70" />
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock x:Name="NoFindings" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     TextAlignment="Center" Text="没有发现明确的错误&#10;可以打开日志再翻翻" IsVisible="False" />
+        </Grid>
+      </Grid>
+
+      <StackPanel Grid.Column="2" Spacing="12">
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Mods 概览" />
+            <Grid ColumnDefinitions="*,*">
+              <StackPanel>
+                <TextBlock Classes="micro" Text="启用" />
+                <TextBlock x:Name="ModEnabled" Classes="title" FontSize="24" Text="—" />
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <TextBlock Classes="micro" Text="问题" />
+                <TextBlock x:Name="ModIssues" Classes="title" FontSize="24" Foreground="{DynamicResource DangerBrush}" Text="—" />
+              </StackPanel>
+            </Grid>
+            <TextBlock x:Name="ModSummaryText" Classes="muted" Text="分析后显示 Mod 统计" TextWrapping="Wrap" />
+            <Button Classes="soft" HorizontalAlignment="Left" Content="打开 Mods 文件夹" Click="OpenModsFolder_Click" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="日志文件" />
+            <TextBlock x:Name="LogPathText" Classes="mono" TextWrapping="Wrap" Text="—" />
+            <TextBlock x:Name="CrashPathText" Classes="mono" TextWrapping="Wrap" Text="" />
+            <Button Classes="soft" HorizontalAlignment="Left" Content="打开启动器日志" Click="OpenLauncherLog_Click" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="section" Text="怎么修" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="1. 先处理「严重」级别的问题，再启动游戏" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="2. 缺前置时只装对应版本，别混用不同加载器的 Mod" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="3. 这里读的是当前实例的 logs 和 crash-reports" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <Border x:Name="LoadingOverlay" Grid.RowSpan="3" Background="#88000000" IsVisible="False">
+      <Border Classes="cardTight" Padding="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <ProgressBar IsIndeterminate="True" Width="52" Height="4" VerticalAlignment="Center" />
+          <TextBlock Text="正在分析日志…" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

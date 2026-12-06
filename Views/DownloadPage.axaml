@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.DownloadPage"
+             x:CompileBindings="False">
+
+  <Grid ColumnDefinitions="*,360" Margin="34,22,34,18">
+
+    <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto" Margin="0,0,20,0">
+      <StackPanel Spacing="2" Margin="0,0,0,14">
+        <TextBlock Classes="display" Text="下载" />
+        <TextBlock x:Name="ManifestText" Classes="sub" Text="正在拉版本清单…" />
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="4" Grid.Row="1">
+        <RadioButton Classes="seg" GroupName="DlTab" Tag="mc" Content="MC 本体" IsChecked="True" Checked="Tab_Checked" />
+        <RadioButton x:Name="CommunityTab" Classes="seg" GroupName="DlTab" Tag="community" Content="社区资源" Checked="Tab_Checked" />
+        <RadioButton Classes="seg" GroupName="DlTab" Tag="installer" Content="安装器" Checked="Tab_Checked" />
+      </StackPanel>
+
+      <!-- 版本浏览器 -->
+      <Grid x:Name="VersionPanel" Grid.Row="2" RowDefinitions="Auto,*" Margin="0,12,0,0">
+        <Grid ColumnDefinitions="*,140,110,Auto" ColumnSpacing="8">
+          <TextBox x:Name="SearchBox" Watermark="搜版本号，比如 1.21.4" TextChanged="Search_Changed" />
+          <ComboBox Grid.Column="1" x:Name="TypeBox" SelectedIndex="0" SelectionChanged="Type_Changed">
+            <ComboBoxItem Content="全部类型" Tag="all" />
+            <ComboBoxItem Content="正式版" Tag="release" />
+            <ComboBoxItem Content="快照" Tag="snapshot" />
+          </ComboBox>
+          <TextBlock Grid.Column="2" x:Name="CountText" Classes="micro" VerticalAlignment="Center" />
+          <Button Grid.Column="3" Classes="ghost" Content="刷新" Click="Refresh_Click" />
+        </Grid>
+        <ListBox Grid.Row="1" x:Name="VersionList" Margin="0,10,0,0" SelectionChanged="Version_SelectionChanged"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <TextBlock Text="{Binding Id}" FontSize="12.5" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="{Binding DisplayType}" Classes="micro" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding ReleaseDateText}" Classes="micro" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+
+      <!-- 社区资源 -->
+      <Grid x:Name="CommunityPanel" Grid.Row="2" RowDefinitions="Auto,*" IsVisible="False" Margin="0,12,0,0">
+        <Grid ColumnDefinitions="140,*,Auto,Auto" ColumnSpacing="8">
+          <ComboBox x:Name="CommunityTypeBox" SelectedIndex="0" SelectionChanged="CommunityType_Changed">
+            <ComboBoxItem Content="模组" Tag="mod" />
+            <ComboBoxItem Content="整合包" Tag="modpack" />
+            <ComboBoxItem Content="资源包" Tag="resourcepack" />
+            <ComboBoxItem Content="光影" Tag="shader" />
+          </ComboBox>
+          <TextBox Grid.Column="1" x:Name="CommunitySearchBox" Watermark="搜整合包、资源包、光影" />
+          <Button Grid.Column="2" Classes="soft" Content="搜一下" Click="CommunitySearch_Click" />
+          <TextBlock Grid.Column="3" x:Name="CommunityCountText" Classes="micro" VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="16" Margin="0,10,0,0">
+          <Grid RowDefinitions="*,Auto" RowSpacing="6">
+          <ListBox x:Name="CommunityList" SelectionChanged="Community_SelectionChanged"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
+                  <Image Source="{Binding Icon}" Width="32" Height="32" Stretch="UniformToFill" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Summary}" Classes="micro" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="CommunityHint" Classes="micro" Text="" VerticalAlignment="Center" />
+            <Button x:Name="LoadMoreButton" Grid.Column="1" Classes="soft" Content="加载更多"
+                    IsVisible="False" Click="LoadMore_Click" />
+          </Grid>
+          </Grid>
+
+          <Border Grid.Column="1" Classes="panel" Padding="0,0,0,10">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Width="56" Height="56" CornerRadius="8" ClipToBounds="True"
+                          Background="{DynamicResource Surface2Brush}">
+                    <Image x:Name="DetailIcon" Stretch="UniformToFill" />
+                  </Border>
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="DetailTitle" Classes="section" FontSize="14" Text="没选东西"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="DetailMeta" Classes="micro" Text="左边挑一个" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="DetailSummary" Classes="muted" TextWrapping="Wrap" MaxHeight="120" />
+
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="micro" Text="装到哪个实例" />
+                  <ComboBox x:Name="TargetBox" HorizontalAlignment="Stretch" />
+                  <TextBlock Classes="micro" TextWrapping="Wrap"
+                             Text="整合包会自己新建实例，这个选择只对资源包和光影生效。" />
+                </StackPanel>
+
+                <Button x:Name="CommunityInstallButton" Classes="primary" Height="36"
+                        Content="装进去" IsEnabled="False" HorizontalAlignment="Stretch"
+                        Click="CommunityInstall_Click" />
+                <TextBlock x:Name="CommunityStatus" Classes="muted" TextWrapping="Wrap" Text="" />
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <Grid x:Name="InstallerPanel" Grid.Row="2" RowDefinitions="Auto,Auto" IsVisible="False" Margin="0,12,0,0">
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="装原版、Fabric、Forge、Quilt 的向导；也能直接吃 CurseForge / Modrinth 整合包 zip。" />
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
+          <Button Classes="soft" Content="打开安装向导" Click="OpenWizard_Click" />
+          <Button Classes="ghost" Content="导入整合包" Click="ImportPack_Click" />
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Grid.Row="3" Classes="muted" VerticalAlignment="Bottom" Margin="0,8,0,0"
+                 TextWrapping="Wrap" Text="下载会进下面的任务，切页也不会停。" />
+    </Grid>
+
+    <!-- 右侧：安装 + 任务 -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*">
+      <Border Classes="panel" Padding="0,0,0,12">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="2">
+            <TextBlock x:Name="SelectedTitle" Classes="section" FontSize="16" Text="没选版本" />
+            <TextBlock x:Name="SelectedSub" Classes="micro" Text="左边挑一个" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="micro" Text="顺便装个加载器" />
+            <ComboBox x:Name="LoaderBox" HorizontalAlignment="Stretch" SelectedIndex="0">
+              <ComboBoxItem Content="原版（只装本体）" />
+              <ComboBoxItem Content="Fabric" />
+              <ComboBoxItem Content="Forge" />
+              <ComboBoxItem Content="Quilt" />
+            </ComboBox>
+          </StackPanel>
+
+          <Button x:Name="InstallButton" Classes="primary" Height="38" IsEnabled="False"
+                  Content="装这个版本" Click="Install_Click" />
+          <ProgressBar x:Name="InstallBar" IsVisible="False" />
+          <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" Text="" />
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Row="1" Classes="panel" Margin="0,12,0,0" Padding="0,0,0,12">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="SummaryText" Classes="sub" Text="0 个任务" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="soft" Content="全暂停 / 继续" Click="ToggleGate_Click" />
+            <Button Classes="soft" Content="全取消" Click="CancelAll_Click" />
+            <Button Classes="ghost" Content="清掉完事的" Click="Clear_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer Grid.Row="3" Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="TaskList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="card" Margin="0,0,0,8" Padding="12,10">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding PercentText}" Classes="mono" />
+                  </Grid>
+                  <ProgressBar Value="{Binding BarValue, Mode=OneWay}" Height="3" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Stage}" Classes="micro" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="1" Classes="link" Content="取消" Click="CancelTask_Click" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

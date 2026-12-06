@@ -1,0 +1,258 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Vermilune.Avalonia.Views.SettingsPage"
+             x:CompileBindings="False">
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="34,22,34,18" Spacing="14">
+
+      <TextBlock Classes="display" Text="设置" />
+
+      <!-- 分页 -->
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <RadioButton Classes="tab" GroupName="SettingsTab" Tag="appearance" Content="外观"
+                     IsChecked="True" Checked="Tab_Checked" />
+        <RadioButton Classes="tab" GroupName="SettingsTab" Tag="launch" Content="启动" Checked="Tab_Checked" />
+        <RadioButton Classes="tab" GroupName="SettingsTab" Tag="download" Content="下载" Checked="Tab_Checked" />
+        <RadioButton Classes="tab" GroupName="SettingsTab" Tag="data" Content="数据" Checked="Tab_Checked" />
+        <RadioButton Classes="tab" GroupName="SettingsTab" Tag="advanced" Content="高级" Checked="Tab_Checked" />
+      </StackPanel>
+
+      <!-- 外观 -->
+      <Border x:Name="PanelAppearance" Classes="panel">
+        <StackPanel>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="背景来源" />
+                <TextBlock Classes="muted" Text="默认、自己的图，或者壁纸引擎" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <RadioButton x:Name="BgDefaultRadio" Classes="seg" GroupName="BgMode" Tag="default" Content="默认" Checked="BackgroundMode_Checked" />
+                <RadioButton x:Name="BgCustomRadio" Classes="seg" GroupName="BgMode" Tag="custom" Content="自定义" Checked="BackgroundMode_Checked" />
+                <RadioButton x:Name="BgWallpaperRadio" Classes="seg" GroupName="BgMode" Tag="wallpaper" Content="壁纸引擎" Checked="BackgroundMode_Checked" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="自定义背景" />
+                <TextBlock x:Name="BgPathText" Classes="muted" Text="图片、GIF、WebP 或者 HTML 都行"
+                           TextTrimming="CharacterEllipsis" MaxWidth="420" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <CheckBox x:Name="RandomBgCheck" Content="每次启动随机" Checked="RandomBg_Changed" Unchecked="RandomBg_Changed" />
+                <Button Classes="soft" Content="选一个" Click="ChooseBg_Click" />
+                <Button Classes="ghost" Content="打开文件夹" Click="OpenBgFolder_Click" />
+                <Button Classes="ghost" Content="清除" Click="ClearBg_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="背景亮度" />
+                <TextBlock Classes="muted" Text="太亮会盖住文字" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Width="300" VerticalAlignment="Center">
+                <Slider x:Name="BgOpacitySlider" Minimum="0" Maximum="100" ValueChanged="BgOpacity_Changed" Width="200" />
+                <TextBlock x:Name="BgOpacityText" Classes="micro" VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="场景壁纸动态预览" />
+                <TextBlock Classes="muted" Text="壁纸引擎的 scene 先只放静态帧" />
+              </StackPanel>
+              <CheckBox Grid.Column="1" x:Name="SceneAnimatedCheck" VerticalAlignment="Center"
+                        Checked="SceneAnimated_Changed" Unchecked="SceneAnimated_Changed" />
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="强调色" />
+                <TextBlock Classes="muted" Text="就是换个颜色" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Border Classes="swatch" Background="#8FD6B4" Tag="#8FD6B4" PointerPressed="Accent_Click" />
+                <Border Classes="swatch" Background="#F2A0B5" Tag="#F2A0B5" PointerPressed="Accent_Click" />
+                <Border Classes="swatch" Background="#E5B567" Tag="#E5B567" PointerPressed="Accent_Click" />
+                <Border Classes="swatch" Background="#7FB5F0" Tag="#7FB5F0" PointerPressed="Accent_Click" />
+                <Border Classes="swatch" Background="#B49BE8" Tag="#B49BE8" PointerPressed="Accent_Click" />
+                <Border Classes="swatch" Background="#EB6B6B" Tag="#EB6B6B" PointerPressed="Accent_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="自定义颜色" />
+                <TextBlock Classes="muted" Text="不想要预设就自己拉" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="6" Width="320">
+                <Grid ColumnDefinitions="16,*,34" RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+                  <TextBlock Text="R" Classes="micro" VerticalAlignment="Center" />
+                  <Slider Grid.Column="1" x:Name="RedSlider" Minimum="0" Maximum="255" ValueChanged="Color_Changed" />
+                  <TextBlock Grid.Column="2" x:Name="RedText" Classes="micro" VerticalAlignment="Center" />
+                  <TextBlock Grid.Row="1" Text="G" Classes="micro" VerticalAlignment="Center" />
+                  <Slider Grid.Row="1" Grid.Column="1" x:Name="GreenSlider" Minimum="0" Maximum="255" ValueChanged="Color_Changed" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" x:Name="GreenText" Classes="micro" VerticalAlignment="Center" />
+                  <TextBlock Grid.Row="2" Text="B" Classes="micro" VerticalAlignment="Center" />
+                  <Slider Grid.Row="2" Grid.Column="1" x:Name="BlueSlider" Minimum="0" Maximum="255" ValueChanged="Color_Changed" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" x:Name="BlueText" Classes="micro" VerticalAlignment="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBox x:Name="HexBox" Watermark="#8FD6B4" />
+                  <Border Grid.Column="1" x:Name="ColorPreview" Width="26" Height="26" CornerRadius="6"
+                          BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" />
+                  <Button Grid.Column="2" Classes="soft" Content="应用" Click="ApplyColor_Click" />
+                </Grid>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="字体" />
+                <TextBlock Classes="muted" Text="大字和正文一起换" />
+              </StackPanel>
+              <ComboBox Grid.Column="1" x:Name="FontBox" Width="240" VerticalAlignment="Center"
+                        SelectionChanged="Font_Changed" />
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="动画效果" />
+                <TextBlock Classes="muted" Text="关了就没过渡了" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <RadioButton Classes="seg" GroupName="AnimMode" Tag="off" Content="关" Checked="AnimationMode_Checked" />
+                <RadioButton Classes="seg" GroupName="AnimMode" Tag="smooth" Content="流畅" Checked="AnimationMode_Checked" />
+                <RadioButton Classes="seg" GroupName="AnimMode" Tag="fancy" Content="华丽" Checked="AnimationMode_Checked" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="高级视觉效果" />
+                <TextBlock Classes="muted" Text="就是模糊效果啦……" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" x:Name="EffectsSwitch" IsCheckedChanged="Effects_Toggled" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="动态壁纸帧率" />
+                <TextBlock Classes="muted" Text="这个功能不保证是否起效" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <RadioButton Classes="seg" GroupName="WallFps" Tag="15" Content="省电" Checked="WallFps_Checked" />
+                <RadioButton Classes="seg" GroupName="WallFps" Tag="30" Content="30" Checked="WallFps_Checked" />
+                <RadioButton Classes="seg" GroupName="WallFps" Tag="60" Content="60" Checked="WallFps_Checked" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row last">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="性能模式" />
+                <TextBlock Classes="muted" Text="关掉透明和圆角，这边其实没啥用" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" x:Name="PerformanceSwitch" IsCheckedChanged="Performance_Toggled" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- 启动 -->
+      <Border x:Name="PanelLaunch" Classes="panel" IsVisible="False">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="section" Text="内存分配" />
+              <TextBlock Classes="muted" Text="给游戏的内存，别超过物理内存" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Slider x:Name="MemorySlider" Width="220" Minimum="1024" Maximum="16384" TickFrequency="256"
+                      IsSnapToTickEnabled="True" ValueChanged="Memory_Changed" />
+              <TextBlock x:Name="MemoryText" Classes="mono" Width="72" VerticalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+
+          <Border Classes="row last">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="版本隔离" />
+                <TextBlock Classes="muted" Text="各存各的，互不干扰" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" x:Name="IsolationSwitch" IsCheckedChanged="Isolation_Toggled" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- 下载 -->
+      <Border x:Name="PanelDownload" Classes="panel" IsVisible="False">
+        <StackPanel>
+          <Border Classes="row last">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="下载源" />
+                <TextBlock Classes="muted" Text="官方慢就换镜像" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <RadioButton Classes="seg" GroupName="Source" Tag="auto" Content="自动" Checked="Source_Checked" />
+                <RadioButton Classes="seg" GroupName="Source" Tag="official" Content="官方" Checked="Source_Checked" />
+                <RadioButton Classes="seg" GroupName="Source" Tag="bmclapi" Content="镜像" Checked="Source_Checked" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- 数据 -->
+      <Border x:Name="PanelData" Classes="panel" IsVisible="False">
+        <StackPanel>
+          <Border Classes="row last">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="数据目录" />
+                <TextBlock x:Name="DataDirText" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="打开目录" Click="OpenDataDir_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- 高级 -->
+      <Border x:Name="PanelAdvanced" Classes="panel" IsVisible="False">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="section" Text="高级" />
+          <TextBlock Classes="muted" Text="调试面板什么的还在搬" />
+          <TextBlock Classes="mono" Text="两边功能得一致，细节看 README" />
+        </StackPanel>
+      </Border>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

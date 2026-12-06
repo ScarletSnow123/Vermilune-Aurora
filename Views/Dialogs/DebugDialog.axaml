@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.DebugDialog"
+        Width="600" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"
+          BoxShadow="0 18 40 0 #66000000">
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="14" Text="调试面板" />
+          <TextBlock Classes="muted" Text="随手造点东西出来看看，别当真" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Close_Click" />
+      </Grid>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" FontSize="12" Text="通知" />
+        <WrapPanel>
+          <Button Classes="soft" Content="单条通知" Click="Toast_Click" Margin="0,0,8,8" />
+          <Button Classes="soft" Content="长文本通知" Click="LongToast_Click" Margin="0,0,8,8" />
+          <Button Classes="soft" Content="连续 4 条" Click="FourToasts_Click" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" FontSize="12" Text="下载任务" />
+        <WrapPanel>
+          <Button Classes="soft" Content="模拟下载任务" Click="FakeTask_Click" Margin="0,0,8,8" />
+          <Button Classes="soft" Content="暂停下载" Click="Pause_Click" Margin="0,0,8,8" />
+          <Button Classes="soft" Content="打开任务列表" Click="OpenTasks_Click" Margin="0,0,8,8" />
+          <Button Classes="ghost" Content="取消模拟任务" Click="CancelSim_Click" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" FontSize="12" Text="界面动画 / 更新提示" />
+        <WrapPanel>
+          <Button Classes="soft" Content="重播页面动画" Click="Replay_Click" Margin="0,0,8,8" />
+          <Button Classes="soft" Content="测试更新提示" Click="FakeUpdate_Click" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" FontSize="12" Text="弹窗" />
+        <WrapPanel>
+          <Button Classes="soft" Content="普通提示" Click="Dialog_Click" Margin="0,0,8,8" />
+          <Button Classes="danger" Content="危险提示" Click="DangerDialog_Click" Margin="0,0,8,8" />
+          <Button Classes="soft" Content="输入框" Click="InputDialog_Click" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="section" FontSize="12" Text="性能" />
+        <TextBlock x:Name="StatsText" Classes="mono" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Classes="ghost" Content="测一下 UI 线程延迟" Click="Latency_Click" />
+          <TextBlock x:Name="LatencyText" Classes="mono" Text="" VerticalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>
