@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.MainWindow"
+        x:CompileBindings="False"
         Title="Vermilune · Aurora"
         Width="1200" Height="760"
         MinWidth="920" MinHeight="560"
@@ -134,17 +135,23 @@
       <StackPanel x:Name="TickRail" Grid.Column="2" VerticalAlignment="Center" Spacing="9" Margin="0,0,10,0" />
     </Grid>
 
-    <!-- 提示条 -->
-    <Border x:Name="Toast" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Top"
-            Margin="0,60,18,0" Background="{DynamicResource Surface2Brush}"
-            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="8"
-            Padding="14,10" IsVisible="False" BoxShadow="0 10 24 0 #66000000">
-      <StackPanel Spacing="3">
-        <TextBlock x:Name="ToastTitle" Classes="micro" />
-        <TextBlock x:Name="ToastBody" FontSize="12" Foreground="{DynamicResource TextBrush}"
-                   TextWrapping="Wrap" MaxWidth="320" />
-      </StackPanel>
-    </Border>
+    <!-- 提示条：最多同时叠 4 条，新来的在最上面 -->
+    <ItemsControl x:Name="ToastStack" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  Margin="0,60,18,0" IsHitTestVisible="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
+                  BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
+                  BoxShadow="0 10 24 0 #66000000">
+            <StackPanel Spacing="3">
+              <TextBlock Text="{Binding Title}" Classes="micro" />
+              <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource TextBrush}"
+                         TextWrapping="Wrap" MaxWidth="320" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
 
     <!-- 底部任务条 -->
     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Background="#0E1013">

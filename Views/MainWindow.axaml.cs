@@ -52,7 +52,6 @@ public partial class MainWindow : Window
         ShowPage("launch");
     }
 
-    private DispatcherTimer? _toastTimer;
 
     /// <summary>最近一次检查到的更新；没有就是 null。</summary>
     public UpdateInfo? LatestUpdate { get; private set; }
@@ -71,37 +70,37 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log.Warn("检查更新失败：" + ex.Message); }
     }
 
-    private readonly Queue<(string Title, string Body)> _toastQueue = new();
+    private readonly System.Collections.ObjectModel.ObservableCollection<ToastItem> _toasts = new();
+    private const int MaxToasts = 4;
 
-    /// <summary>右上角提示条，几秒后自己消失；同时来多条就排队。</summary>
+    /// <summary>右上角提示条：多条会叠在一起，每条几秒后自己消失。</summary>
     public void ShowToast(string title, string body)
     {
-        if (Toast.IsVisible)
+        if (ToastStack.ItemsSource is null) ToastStack.ItemsSource = _toasts;
+
+        var item = new ToastItem(title, body);
+        _toasts.Insert(0, item);
+        while (_toasts.Count > MaxToasts) _toasts.RemoveAt(_toasts.Count - 1);
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.4) };
+        timer.Tick += (_, _) =>
         {
-            _toastQueue.Enqueue((title, body));
-            return;
-        }
-        ShowToastNow(title, body);
+            timer.Stop();
+            _toasts.Remove(item);
+        };
+        timer.Start();
     }
 
-    private void ShowToastNow(string title, string body)
+    private sealed class ToastItem
     {
-        ToastTitle.Text = title;
-        ToastBody.Text = body;
-        Toast.IsVisible = true;
-        _toastTimer?.Stop();
-        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) };
-        _toastTimer.Tick += (_, _) =>
+        public ToastItem(string title, string body)
         {
-            _toastTimer?.Stop();
-            Toast.IsVisible = false;
-            if (_toastQueue.Count > 0)
-            {
-                var next = _toastQueue.Dequeue();
-                ShowToastNow(next.Title, next.Body);
-            }
-        };
-        _toastTimer.Start();
+            Title = title;
+            Body = body;
+        }
+
+        public string Title { get; }
+        public string Body { get; }
     }
 
     /// <summary>底部任务条：有下载任务时显示当前任务与进度。</summary>
@@ -743,6 +742,11 @@ public partial class MainWindow : Window
             return;
         }
         if (!args.Any(a => a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase))) return;
+        if (args.Contains("--toast-test"))
+        {
+            for (var i = 1; i <= 4; i++) ShowToast($"排队的第 {i} 条", "连续来四条，看看会不会叠在一起。");
+        }
+
         if (args.Contains("--bg-alpha-test"))
         {
             var alphaTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
