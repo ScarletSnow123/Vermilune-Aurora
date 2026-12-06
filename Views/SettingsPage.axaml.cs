@@ -18,6 +18,7 @@ public partial class SettingsPage : UserControl
 {
     private bool _loading;
     private bool _ready;
+    private bool _railPickerHooked;
 
     public SettingsPage()
     {
@@ -79,7 +80,18 @@ public partial class SettingsPage : UserControl
             RailBgBox.Text = Settings.RailBackground;
             RailTextBox.Text = Settings.RailTextColor;
             RailIconBox.Text = Settings.RailIconColor;
-            UpdateRailPreviews(true);
+            RailBgPicker.Color = TryColor(Settings.RailBackground, "#0E1013");
+            RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
+            RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
+
+            // 取色器在模板应用后可能再抛一次默认色，等加载完成后再挂事件并去重
+            if (!_railPickerHooked)
+            {
+                RailBgPicker.ColorChanged += RailColor_Changed;
+                RailTextPicker.ColorChanged += RailColor_Changed;
+                RailIconPicker.ColorChanged += RailColor_Changed;
+                _railPickerHooked = true;
+            }
 
             BgDefaultRadio.IsChecked = Settings.BackgroundMode == "default";
             BgCustomRadio.IsChecked = Settings.BackgroundMode == "custom";
@@ -159,23 +171,27 @@ public partial class SettingsPage : UserControl
         Save();
     }
 
-    private void UpdateRailPreviews(bool fromSettings = false)
-    {
-        Color Pick(TextBox box, Border preview, string fallback)
-        {
-            var text = fromSettings ? box.Text : box.Text;
-            var color = global::Avalonia.Media.Color.TryParse(string.IsNullOrWhiteSpace(text) ? fallback : text!, out var c)
-                ? c
-                : global::Avalonia.Media.Color.Parse(fallback);
-            preview.Background = new global::Avalonia.Media.SolidColorBrush(color);
-            return color;
-        }
+    private static global::Avalonia.Media.Color TryColor(string? text, string fallback)
+        => global::Avalonia.Media.Color.TryParse(string.IsNullOrWhiteSpace(text) ? fallback : text, out var c)
+            ? c
+            : global::Avalonia.Media.Color.Parse(fallback);
 
-        Pick(RailBgBox, RailBgPreview, "#0E1013");
-        Pick(RailTextBox, RailTextPreview, "#9AA8B0");
-        Pick(RailIconBox, RailIconPreview, "#9AA8B0");
+    /// <summary>取色器一改就即时上色，同时把十六进制框同步过去。</summary>
+    private void RailColor_Changed(object? sender, ColorChangedEventArgs e)
+    {
+        if (!_ready || _loading) return;
+
+        Settings.RailBackground = Hex(RailBgPicker.Color);
+        Settings.RailTextColor = Hex(RailTextPicker.Color);
+        Settings.RailIconColor = Hex(RailIconPicker.Color);
+        RailBgBox.Text = Settings.RailBackground;
+        RailTextBox.Text = Settings.RailTextColor;
+        RailIconBox.Text = Settings.RailIconColor;
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
+        Save();
     }
 
+    private static string Hex(global::Avalonia.Media.Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
     private void RailOpacity_Changed(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (!_ready || RailOpacitySlider is null) return;
@@ -193,7 +209,9 @@ public partial class SettingsPage : UserControl
         RailBgBox.Text = Settings.RailBackground;
         RailTextBox.Text = Settings.RailTextColor;
         RailIconBox.Text = Settings.RailIconColor;
-        UpdateRailPreviews(true);
+        RailBgPicker.Color = TryColor(Settings.RailBackground, "#0E1013");
+        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
+        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
         (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
         Save();
     }
@@ -288,6 +306,25 @@ public partial class SettingsPage : UserControl
         : bytes >= 1024 * 1024
             ? (bytes / 1024.0 / 1024).ToString("0.0") + " MB"
             : bytes >= 1024 ? (bytes / 1024.0).ToString("0") + " KB" : bytes + " B";
+
+    private void ResetRailColors_Click(object? sender, RoutedEventArgs e)
+    {
+        Settings.RailOpacity = 1;
+        Settings.RailBackground = "#0E1013";
+        Settings.RailTextColor = "#9AA8B0";
+        Settings.RailIconColor = "#9AA8B0";
+
+        RailOpacitySlider.Value = 100;
+        RailOpacityText.Text = "100%";
+        RailBgBox.Text = Settings.RailBackground;
+        RailTextBox.Text = Settings.RailTextColor;
+        RailIconBox.Text = Settings.RailIconColor;
+        RailBgPicker.Color = TryColor(Settings.RailBackground, "#0E1013");
+        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
+        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
+        Save();
+    }
 
     private void BackgroundMode_Checked(object? sender, RoutedEventArgs e)
     {
