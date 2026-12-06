@@ -42,8 +42,12 @@ public partial class MainWindow : Window
         KeyDown += OnKeyDown;
         Opened += (_, _) =>
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             ApplyRailTheme();
+            Log.Info($"TIMING 应用边栏主题 {sw.ElapsedMilliseconds} ms");
+            sw.Restart();
             ApplyBackdrop();
+            Log.Info($"TIMING 背景 {sw.ElapsedMilliseconds} ms");
         };
         Opened += (_, _) => CheckUpdatesAsync();
         TaskCenter.Changed += OnTasksChanged;
@@ -59,6 +63,9 @@ public partial class MainWindow : Window
     private Dialogs.UpdateDialog? _updateDialog;
 
     public void CheckUpdatesNow() => CheckUpdatesAsync();
+
+    /// <summary>首屏动画被压住时，由启动流程在窗口显示后手动补播。</summary>
+    public void RevealNow() => PageReveal.Play(PageHost.Content as Control);
 
     private async void CheckUpdatesAsync()
     {

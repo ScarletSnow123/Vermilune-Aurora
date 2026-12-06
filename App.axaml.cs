@@ -70,10 +70,25 @@ public partial class App : Application
 
         try
         {
+            splash.SetStatus("就快好了…");
+            await Task.Delay(1);
+
+            // 首屏动画先压住，等主窗口渲染出第一帧、关掉启动画面后再播
+            PageReveal.SuppressNext = true;
             var main = new MainWindow();
             desktop.MainWindow = main;
             main.Show();
+
+            // 等主窗口真正画出第一帧，避免“先卡住一帧再突然开始动画”
+            for (var i = 0; i < 2; i++)
+            {
+                var frame = new TaskCompletionSource<bool>();
+                main.RequestAnimationFrame(_ => frame.TrySetResult(true));
+                await Task.WhenAny(frame.Task, Task.Delay(500));
+            }
+
             splash.Close();
+            main.RevealNow();
         }
         catch (Exception ex)
         {

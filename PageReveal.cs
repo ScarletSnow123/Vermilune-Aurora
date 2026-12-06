@@ -24,6 +24,16 @@ public static class PageReveal
     private static DateTime _start;
     private static double _duration;
 
+    /// <summary>启动时先压住首屏动画，等主窗口真正显示出来再播。</summary>
+    public static bool SuppressNext { get; set; }
+
+    public static bool ConsumeSuppress()
+    {
+        if (!SuppressNext) return false;
+        SuppressNext = false;
+        return true;
+    }
+
     public static void Play(Control? content)
     {
         if (content is null) return;
