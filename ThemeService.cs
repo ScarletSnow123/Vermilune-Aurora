@@ -98,6 +98,20 @@ public static class ThemeService
         ApplyPalette(EffectivePalette);
         app.RequestedThemeVariant = IsLightVariant ? ThemeVariant.Light : ThemeVariant.Dark;
         if (Mode == "custom") SaveCustomBackup();
+        RefreshMainWindow();
+    }
+
+    private static void RefreshMainWindow()
+    {
+        try
+        {
+            if (Application.Current?.ApplicationLifetime is global::Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime
+                { MainWindow: global::Vermilune.Avalonia.Views.MainWindow window })
+            {
+                global::Avalonia.Threading.Dispatcher.UIThread.Post(window.RefreshThemeVisuals);
+            }
+        }
+        catch { }
     }
 
     /// <summary>第一次切到“自定义”时，用浅色那套颜色打底。</summary>

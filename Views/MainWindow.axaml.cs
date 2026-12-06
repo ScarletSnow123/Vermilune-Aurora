@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Media;
@@ -66,6 +67,17 @@ public partial class MainWindow : Window
 
     /// <summary>首屏动画被压住时，由启动流程在窗口显示后手动补播。</summary>
     public void RevealNow() => PageReveal.Play(_currentPage);
+
+    /// <summary>主题换色后强制重画整棵树（含缓存但隐藏的页面）。</summary>
+    public void RefreshThemeVisuals()
+    {
+        try
+        {
+            this.GetLogicalDescendants().OfType<Control>().ToList().ForEach(c => c.InvalidateVisual());
+            InvalidateVisual();
+        }
+        catch { }
+    }
 
     private async void CheckUpdatesAsync()
     {
