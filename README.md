@@ -2,8 +2,8 @@
 
 Avalonia 重写版启动器，代号 **Aurora**，是 Vermilune 现在的主线。
 
-> **旧版在哪？** 原来的 WPF 实现已独立成仓库：[Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Launcher-Legacy)
-> 两个版本功能保持一致：新功能先做，再互相同步。Aurora 现在按自己的版本号走（当前 `v1.0.1`）。
+> **旧版在哪？** [Vermilune-Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune-Launcher-Legacy)
+
 
 ## 构建
 
@@ -20,7 +20,7 @@ dotnet build Vermilune.Avalonia.csproj -c Release
 .\build-exe.ps1 -OutDir D:\somewhere
 ```
 
-默认产物约 26 MB，依赖 .NET 10 桌面运行时；想要不依赖运行时的便携版，给 `dotnet publish` 加 `--self-contained true -p:EnableCompressionInSingleFile=true`，约 60 MB。
+默认产物约 26 MB
 
 ## 运行
 
