@@ -42,6 +42,27 @@ internal static class Program
             SelfTest();
             return;
         }
+        if (args.Contains("--update-test"))
+        {
+            var idx = Array.IndexOf(args, "--update-test");
+            var overrideVersion = idx + 1 < args.Length && !args[idx + 1].StartsWith("--", StringComparison.Ordinal)
+                ? args[idx + 1]
+                : null;
+            AppPaths.EnsureInitialized();
+            try
+            {
+                var info = UpdateService.CheckAsync(default, overrideVersion).GetAwaiter().GetResult();
+                Console.WriteLine(info is null
+                    ? $"no update (current {overrideVersion ?? UpdateService.CurrentVersion})"
+                    : $"update: {info.Version} | {info.Title} | {info.Url}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("FAIL " + ex.GetType().Name + ": " + ex.Message);
+                Environment.Exit(2);
+            }
+            Environment.Exit(0);
+        }
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

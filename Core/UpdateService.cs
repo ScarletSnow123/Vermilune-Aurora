@@ -8,7 +8,7 @@ public sealed record UpdateInfo(string Version, string Title, string Url, string
 
 public static class UpdateService
 {
-    private const string Repo = "ScarletSnow123/Vermilune-Launcher-Aurora";
+    private const string Repo = "ScarletSnow123/Vermilune-Aurora-Minecraft-Launcher";
 
     public static string CurrentVersion
     {
@@ -19,9 +19,9 @@ public static class UpdateService
         }
     }
 
-    public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default)
+    public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default, string? currentOverride = null)
     {
-        var current = ParseVersion(CurrentVersion);
+        var current = ParseVersion(currentOverride ?? CurrentVersion);
         var releaseUrls = new[]
         {
             $"https://api.github.com/repos/{Repo}/releases/latest",
