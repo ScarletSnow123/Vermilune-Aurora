@@ -40,7 +40,11 @@ public partial class MainWindow : Window
         Opened += OnOpened;
         BuildTickRail();
         KeyDown += OnKeyDown;
-        Opened += (_, _) => ApplyBackdrop();
+        Opened += (_, _) =>
+        {
+            ApplyRailTheme();
+            ApplyBackdrop();
+        };
         Opened += (_, _) => CheckUpdatesAsync();
         TaskCenter.Changed += OnTasksChanged;
         Closed += (_, _) => TaskCenter.Changed -= OnTasksChanged;
@@ -163,6 +167,42 @@ public partial class MainWindow : Window
         _backdropAlpha = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
         Backdrop.Opacity = _backdropAlpha;
     }
+
+    /// <summary>按设置给左侧导航栏上色：背景不透明度、文字色、图标色。</summary>
+    public void ApplyRailTheme()
+    {
+        var settings = LauncherApp.I.Settings;
+
+        var bg = TryColor(settings.RailBackground, "#0E1013");
+        var alpha = (byte)Math.Round(Math.Clamp(settings.RailOpacity, 0.2, 1.0) * 255);
+        NavRail.Background = new SolidColorBrush(Color.FromArgb(alpha, bg.R, bg.G, bg.B));
+
+        var textBrush = new SolidColorBrush(TryColor(settings.RailTextColor, "#9AA8B0"));
+        var iconBrush = new SolidColorBrush(TryColor(settings.RailIconColor, "#9AA8B0"));
+
+        foreach (var child in NavItemsStack.Children)
+        {
+            if (child is not Button { Content: StackPanel row }) continue;
+            foreach (var element in row.Children)
+            {
+                switch (element)
+                {
+                    case TextBlock label:
+                        label.Foreground = textBrush;
+                        break;
+                    case global::Avalonia.Controls.Shapes.Path path:
+                        if (path.Fill is not null) path.Fill = iconBrush;
+                        else path.Stroke = iconBrush;
+                        break;
+                }
+            }
+        }
+
+        RailVersionLabel.Foreground = textBrush;
+    }
+
+    private static Color TryColor(string? text, string fallback)
+        => Color.TryParse(string.IsNullOrWhiteSpace(text) ? fallback : text, out var c) ? c : Color.Parse(fallback);
 
     /// <summary>设置页换背景时调这个，先把旧的清掉再按新设置加载。</summary>
     public void RefreshBackdrop()

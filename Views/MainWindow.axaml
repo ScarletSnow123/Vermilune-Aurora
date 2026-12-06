@@ -48,7 +48,7 @@
       <Border x:Name="NavRail" Grid.Column="0" Classes="rail"
               PointerEntered="Rail_PointerEntered" PointerExited="Rail_PointerExited">
         <Grid Width="200" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto">
-          <StackPanel Margin="8,12,0,0" Spacing="2">
+          <StackPanel x:Name="NavItemsStack" Margin="8,12,0,0" Spacing="2">
             <Button Classes="nav" Tag="launch" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
                 <Path Data="M8,5 L19,12 L8,19 Z" Fill="{DynamicResource AccentBrush}" />
@@ -117,7 +117,7 @@
             </Border.RenderTransform>
           </Border>
 
-          <TextBlock Grid.Row="2" Classes="micro navlabel" Text="v1.3.13" Margin="20,0,0,14" VerticalAlignment="Bottom" />
+          <TextBlock Grid.Row="2" x:Name="RailVersionLabel" Classes="micro navlabel" Text="v1.3.13" Margin="20,0,0,14" VerticalAlignment="Bottom" />
         </Grid>
       </Border>
 

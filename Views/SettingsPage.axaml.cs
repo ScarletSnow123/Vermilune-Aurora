@@ -71,6 +71,13 @@ public partial class SettingsPage : UserControl
                 ? "图片、GIF、WebP 或者 HTML 都行"
                 : System.IO.Path.GetFileName(Settings.BackgroundImage);
 
+            RailOpacitySlider.Value = Math.Clamp(Settings.RailOpacity * 100, 20, 100);
+            RailOpacityText.Text = ((int)Math.Round(Settings.RailOpacity * 100)) + "%";
+            RailBgBox.Text = Settings.RailBackground;
+            RailTextBox.Text = Settings.RailTextColor;
+            RailIconBox.Text = Settings.RailIconColor;
+            UpdateRailPreviews(true);
+
             BgDefaultRadio.IsChecked = Settings.BackgroundMode == "default";
             BgCustomRadio.IsChecked = Settings.BackgroundMode == "custom";
             BgWallpaperRadio.IsChecked = Settings.BackgroundMode == "wallpaper";
@@ -147,6 +154,52 @@ public partial class SettingsPage : UserControl
         Settings.UiFont = preset.Family;
         FontService.Apply(preset.Family);
         Save();
+    }
+
+    private void UpdateRailPreviews(bool fromSettings = false)
+    {
+        Color Pick(TextBox box, Border preview, string fallback)
+        {
+            var text = fromSettings ? box.Text : box.Text;
+            var color = global::Avalonia.Media.Color.TryParse(string.IsNullOrWhiteSpace(text) ? fallback : text!, out var c)
+                ? c
+                : global::Avalonia.Media.Color.Parse(fallback);
+            preview.Background = new global::Avalonia.Media.SolidColorBrush(color);
+            return color;
+        }
+
+        Pick(RailBgBox, RailBgPreview, "#0E1013");
+        Pick(RailTextBox, RailTextPreview, "#9AA8B0");
+        Pick(RailIconBox, RailIconPreview, "#9AA8B0");
+    }
+
+    private void RailOpacity_Changed(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (!_ready || RailOpacitySlider is null) return;
+        Settings.RailOpacity = Math.Clamp(RailOpacitySlider.Value / 100.0, 0.2, 1.0);
+        RailOpacityText.Text = ((int)Math.Round(RailOpacitySlider.Value)) + "%";
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
+        Save();
+    }
+
+    private void ApplyRailColors_Click(object? sender, RoutedEventArgs e)
+    {
+        Settings.RailBackground = NormalizeHex(RailBgBox.Text, Settings.RailBackground, "#0E1013");
+        Settings.RailTextColor = NormalizeHex(RailTextBox.Text, Settings.RailTextColor, "#9AA8B0");
+        Settings.RailIconColor = NormalizeHex(RailIconBox.Text, Settings.RailIconColor, "#9AA8B0");
+        RailBgBox.Text = Settings.RailBackground;
+        RailTextBox.Text = Settings.RailTextColor;
+        RailIconBox.Text = Settings.RailIconColor;
+        UpdateRailPreviews(true);
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
+        Save();
+    }
+
+    private static string NormalizeHex(string? text, string current, string fallback)
+    {
+        if (global::Avalonia.Media.Color.TryParse(text?.Trim(), out var color))
+            return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        return string.IsNullOrWhiteSpace(current) ? fallback : current;
     }
 
     private void BackgroundMode_Checked(object? sender, RoutedEventArgs e)

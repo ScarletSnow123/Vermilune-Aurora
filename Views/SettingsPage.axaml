@@ -67,6 +67,49 @@
           <Border Classes="row">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="边栏透明度" />
+                <TextBlock Classes="muted" Text="左侧导航栏要有多透" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Width="300" VerticalAlignment="Center">
+                <Slider x:Name="RailOpacitySlider" Minimum="20" Maximum="100" ValueChanged="RailOpacity_Changed" Width="200" />
+                <TextBlock x:Name="RailOpacityText" Classes="micro" VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="边栏配色" />
+                <TextBlock Classes="muted" Text="背景、文字和图标各一个色" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <StackPanel Spacing="4" Width="96">
+                  <TextBlock Classes="micro" Text="背景" />
+                  <Border x:Name="RailBgPreview" Height="24" CornerRadius="5" BorderThickness="1"
+                          BorderBrush="{DynamicResource StrokeBrush}" />
+                  <TextBox x:Name="RailBgBox" Watermark="#0E1013" />
+                </StackPanel>
+                <StackPanel Spacing="4" Width="96">
+                  <TextBlock Classes="micro" Text="文字" />
+                  <Border x:Name="RailTextPreview" Height="24" CornerRadius="5" BorderThickness="1"
+                          BorderBrush="{DynamicResource StrokeBrush}" />
+                  <TextBox x:Name="RailTextBox" Watermark="#9AA8B0" />
+                </StackPanel>
+                <StackPanel Spacing="4" Width="96">
+                  <TextBlock Classes="micro" Text="图标" />
+                  <Border x:Name="RailIconPreview" Height="24" CornerRadius="5" BorderThickness="1"
+                          BorderBrush="{DynamicResource StrokeBrush}" />
+                  <TextBox x:Name="RailIconBox" Watermark="#9AA8B0" />
+                </StackPanel>
+                <Button Classes="soft" Content="应用" VerticalAlignment="Bottom" Click="ApplyRailColors_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="场景壁纸动态预览" />
                 <TextBlock Classes="muted" Text="壁纸引擎的 scene 先只放静态帧" />
               </StackPanel>

@@ -75,6 +75,14 @@ public sealed class AppSettings
     public string Accent { get; set; } = "#8FD6B4";
     /// <summary>界面字体族；空表示用默认（Segoe UI Variable Display + 微软雅黑）。</summary>
     public string UiFont { get; set; } = "";
+    /// <summary>左侧导航栏的不透明度，0.2 - 1。</summary>
+    public double RailOpacity { get; set; } = 1;
+    /// <summary>导航栏背景色。</summary>
+    public string RailBackground { get; set; } = "#0E1013";
+    /// <summary>导航栏文字颜色。</summary>
+    public string RailTextColor { get; set; } = "#9AA8B0";
+    /// <summary>导航栏图标颜色。</summary>
+    public string RailIconColor { get; set; } = "#9AA8B0";
     /// <summary>头像渲染风格：minimal（正面）或 side（侧面）。</summary>
     public string AvatarStyle { get; set; } = "minimal";
     /// <summary>界面底色不透明度，0.25 - 1.0。</summary>
@@ -183,6 +191,10 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(MinecraftDir)) MinecraftDir = AppPaths.DefaultMinecraftDir();
         if (string.IsNullOrWhiteSpace(Accent) || !Accent.StartsWith('#')) Accent = "#8FD6B4";
         if (UiFont is null) UiFont = "";
+        RailOpacity = Math.Clamp(RailOpacity <= 0 ? 1 : RailOpacity, 0.2, 1.0);
+        if (string.IsNullOrWhiteSpace(RailBackground) || !RailBackground.StartsWith('#')) RailBackground = "#0E1013";
+        if (string.IsNullOrWhiteSpace(RailTextColor) || !RailTextColor.StartsWith('#')) RailTextColor = "#9AA8B0";
+        if (string.IsNullOrWhiteSpace(RailIconColor) || !RailIconColor.StartsWith('#')) RailIconColor = "#9AA8B0";
         if (FeaturedTitle == "Vermilune 1.2分支") FeaturedTitle = "Vermilune 1.3分支";
         if (AnimationMode is not ("off" or "smooth" or "fancy")) AnimationMode = "smooth";
         if (string.IsNullOrWhiteSpace(AvatarStyle)) AvatarStyle = "minimal";
