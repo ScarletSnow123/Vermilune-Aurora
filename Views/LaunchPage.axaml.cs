@@ -315,6 +315,31 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 LauncherVersion = UpdateService.CurrentVersion
             };
 
+            // 启动前自动同步：把源实例的数据覆盖到当前实例
+            if (app.Settings.AutoSyncData)
+            {
+                var source = app.Versions.Versions.FirstOrDefault(v => v.Id == app.Settings.SyncSourceVersionId)
+                             ?? app.Versions.Versions.FirstOrDefault(v => v.Id != version.Id);
+                if (source is not null && source.Id != version.Id)
+                {
+                    var selection = new DataSyncSelection(
+                        (GameSettingsScope)app.Settings.SyncOptionsScope,
+                        app.Settings.SyncXaero,
+                        app.Settings.SyncJourneyMap,
+                        app.Settings.SyncShaderpacks,
+                        app.Settings.SyncCustomPaths);
+                    try
+                    {
+                        Status = "先把源实例的数据同步过来…";
+                        await Task.Run(() => GameDataSyncService.Apply(source, new[] { version }, selection));
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warn("启动前自动同步失败：" + ex.Message);
+                    }
+                }
+            }
+
             await app.Launch.LaunchAsync(options, CancellationToken.None);
             app.Settings.LastVersion = version.Id;
             app.Save();

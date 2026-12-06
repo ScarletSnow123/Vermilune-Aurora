@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,149 +12,210 @@ namespace Vermilune.Avalonia.Views;
 
 public partial class SyncPage : UserControl
 {
+    private readonly ObservableCollection<string> _paths = new();
+    private List<VersionInfo> _versions = new();
     private string? _backupDir;
     private bool _running;
-    private bool _hasRun;
+    private bool _loading;
 
     public SyncPage()
     {
         InitializeComponent();
+        PathList.ItemsSource = _paths;
         Loaded += (_, _) => Load();
     }
 
     private void Load()
     {
-        var versions = LauncherApp.I.Initialized ? LauncherApp.I.Versions.Versions.ToList() : new();
-        SourceBox.ItemsSource = versions.Select(v => v.DisplayName).ToList();
-        if (versions.Count > 0)
-        {
-            var index = versions.FindIndex(v => v.Id == LauncherApp.I.Settings.SyncSourceVersionId);
-            SourceBox.SelectedIndex = index >= 0 ? index : 0;
-        }
-        if (!_running && !_hasRun)
-            StatusText.Text = versions.Count < 2 ? "就一个实例，同步给谁去？" : $"手头有 {versions.Count} 个实例。";
+        _loading = true;
+        var settings = LauncherApp.I.Settings;
+        _versions = LauncherApp.I.Initialized ? LauncherApp.I.Versions.Versions.ToList() : new();
+
+        AutoSyncSwitch.IsChecked = settings.AutoSyncData;
+        KeybindsCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.Keybinds);
+        GameCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.Game);
+        LanguageCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.Language);
+        ResourcePacksCheck.IsChecked = ((GameSettingsScope)settings.SyncOptionsScope).HasFlag(GameSettingsScope.ResourcePacks);
+        XaeroCheck.IsChecked = settings.SyncXaero;
+        JourneyMapCheck.IsChecked = settings.SyncJourneyMap;
+        ShaderCheck.IsChecked = settings.SyncShaderpacks;
+
+        _paths.Clear();
+        foreach (var path in settings.SyncCustomPaths) _paths.Add(path);
+
+        var names = _versions.Select(v => v.DisplayName).ToList();
+        SourceBox.ItemsSource = names;
+        TargetBox.ItemsSource = names;
+
+        var sourceIndex = _versions.FindIndex(v => v.Id == settings.SyncSourceVersionId);
+        SourceBox.SelectedIndex = sourceIndex >= 0 ? sourceIndex : (_versions.Count > 0 ? 0 : -1);
+        TargetBox.SelectedIndex = _versions.Count > 0 ? 0 : -1;
+
+        StatusText.Text = _versions.Count < 2
+            ? "就一个实例，没东西可同步。"
+            : $"源实例的数据会复制到目标实例，共 {_versions.Count} 个实例可选。";
+        _loading = false;
     }
 
-    private async void Run_Click(object? sender, RoutedEventArgs e)
+    private GameSettingsScope BuildScope()
     {
-        if (_running) return;
-
-        var app = LauncherApp.I;
-        if (!app.Initialized || SourceBox.SelectedIndex < 0)
-        {
-            StatusText.Text = "一个实例都没有，先装一个";
-            return;
-        }
-
-        var versions = app.Versions.Versions.ToList();
-        var source = versions[SourceBox.SelectedIndex];
-        var targets = versions.Where(v => v.Id != source.Id).ToList();
-        if (targets.Count == 0)
-        {
-            StatusText.Text = "得有个目标实例才行";
-            return;
-        }
-
         var scope = GameSettingsScope.None;
         if (KeybindsCheck.IsChecked == true) scope |= GameSettingsScope.Keybinds;
         if (GameCheck.IsChecked == true) scope |= GameSettingsScope.Game;
         if (LanguageCheck.IsChecked == true) scope |= GameSettingsScope.Language;
         if (ResourcePacksCheck.IsChecked == true) scope |= GameSettingsScope.ResourcePacks;
+        return scope;
+    }
 
-        var selection = new DataSyncSelection(scope, XaeroCheck.IsChecked == true,
-            JourneyMapCheck.IsChecked == true, ShaderCheck.IsChecked == true, Array.Empty<string>());
+    private DataSyncSelection BuildSelection() => new(
+        BuildScope(),
+        XaeroCheck.IsChecked == true,
+        JourneyMapCheck.IsChecked == true,
+        ShaderCheck.IsChecked == true,
+        _paths.ToList());
 
-        if (scope == GameSettingsScope.None && !selection.Xaero && !selection.JourneyMap && !selection.Shaderpacks)
+    private void SaveState()
+    {
+        if (_loading) return;
+
+        var settings = LauncherApp.I.Settings;
+        settings.AutoSyncData = AutoSyncSwitch.IsChecked == true;
+        settings.SyncOptionsScope = (int)BuildScope();
+        settings.SyncXaero = XaeroCheck.IsChecked == true;
+        settings.SyncJourneyMap = JourneyMapCheck.IsChecked == true;
+        settings.SyncShaderpacks = ShaderCheck.IsChecked == true;
+        settings.SyncCustomPaths = _paths.ToList();
+        if (SourceBox.SelectedIndex >= 0 && SourceBox.SelectedIndex < _versions.Count)
+            settings.SyncSourceVersionId = _versions[SourceBox.SelectedIndex].Id;
+        LauncherApp.I.Save();
+    }
+
+    private void AutoSync_Changed(object? sender, RoutedEventArgs e) => SaveState();
+
+    private void SyncItem_Changed(object? sender, RoutedEventArgs e) => SaveState();
+
+    private void Source_Changed(object? sender, SelectionChangedEventArgs e) => SaveState();
+
+    private void AddPath_Click(object? sender, RoutedEventArgs e)
+    {
+        var text = PathBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (_paths.Any(p => string.Equals(p, text, StringComparison.OrdinalIgnoreCase))) return;
+        _paths.Add(text);
+        PathBox.Text = "";
+        SaveState();
+    }
+
+    private void RemovePath_Click(object? sender, RoutedEventArgs e)
+    {
+        if (PathList.SelectedItem is not string path) return;
+        _paths.Remove(path);
+        SaveState();
+    }
+
+    private void Run_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SourceBox.SelectedIndex < 0 || TargetBox.SelectedIndex < 0) return;
+        var source = _versions[SourceBox.SelectedIndex];
+        var target = _versions[TargetBox.SelectedIndex];
+        if (source.Id == target.Id)
         {
-            StatusText.Text = "啥都没勾，搬空气啊？";
+            StatusText.Text = "源和目标是一个实例，换一个。";
+            return;
+        }
+        _ = RunSyncAsync(source, new[] { target });
+    }
+
+    private void RunAll_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SourceBox.SelectedIndex < 0) return;
+        var source = _versions[SourceBox.SelectedIndex];
+        var targets = _versions.Where(v => v.Id != source.Id).ToList();
+        if (targets.Count == 0)
+        {
+            StatusText.Text = "没有别的实例可同步。";
+            return;
+        }
+        _ = RunSyncAsync(source, targets);
+    }
+
+    private async Task RunSyncAsync(VersionInfo source, IReadOnlyList<VersionInfo> targets)
+    {
+        if (_running) return;
+
+        var selection = BuildSelection();
+        if (selection.OptionsScope == GameSettingsScope.None && !selection.Xaero && !selection.JourneyMap && !selection.Shaderpacks &&
+            selection.CustomPaths.Count == 0)
+        {
+            StatusText.Text = "什么都没勾，先挑点要同步的内容。";
             return;
         }
 
         _running = true;
-        _hasRun = true;
-        RunButton.IsEnabled = false;
         RunProgress.IsVisible = true;
         ErrorText.IsVisible = false;
         BackupText.IsVisible = false;
         OpenBackupButton.IsVisible = false;
         _backupDir = null;
-
         var stage = "备份";
+
         try
         {
-            // 先整份备份目标实例，搬砸了还能回去
+            // 先备份目标实例，搬砸了还能还原
             _backupDir = Path.Combine(InstanceBackupService.BackupRoot, "sync",
                 DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             Directory.CreateDirectory(_backupDir);
-            var backupProgressOpen = true;
-            var backedFiles = 0;
+
             foreach (var target in targets)
             {
-                var label = target.DisplayName;
                 var archive = Path.Combine(_backupDir, AppPaths.SafeKey(target.Id) + ".zip");
-                StatusText.Text = $"先把「{label}」卷一份，别问为什么…";
-                var progress = new Progress<string>(text =>
-                {
-                    if (backupProgressOpen) StatusText.Text = $"卷「{label}」…{text}";
-                });
-                var (path, files) = await InstanceBackupService.CreateAsync(target, archive, progress);
-                backedFiles += files;
-                Log.Info($"同步前备份「{label}」：{path}（{files} 个文件）");
+                StatusText.Text = $"先备份「{target.DisplayName}」…";
+                var (path, files) = await InstanceBackupService.CreateAsync(target, archive, null);
+                Log.Info($"同步前备份「{target.DisplayName}」：{path}（{files} 个文件）");
             }
-            backupProgressOpen = false;
 
-            StatusText.Text = $"备份好了（{backedFiles} 个文件），搬着呢…";
             BackupText.Text = "备份在 " + AppPaths.ToDisplayPath(_backupDir);
             BackupText.IsVisible = true;
             OpenBackupButton.IsVisible = true;
 
-            // Apply 是同步阻塞的，扔到线程池里跑，别把界面卡死
             stage = "同步";
+            StatusText.Text = $"正在从「{source.DisplayName}」同步…";
             var result = await Task.Run(() => GameDataSyncService.Apply(source, targets, selection));
             ShowResult(result);
         }
         catch (Exception ex) when (stage == "备份")
         {
-            StatusText.Text = "备份翻车了，目标实例一个没动";
-            ErrorText.Text = "· 备份失败：" + ex.Message;
+            StatusText.Text = "备份失败，目标实例没有改动。";
+            ErrorText.Text = "· " + ex.Message;
             ErrorText.IsVisible = true;
-            if (_backupDir is not null && Directory.Exists(_backupDir))
-            {
-                BackupText.Text = "半截备份在 " + AppPaths.ToDisplayPath(_backupDir);
-                BackupText.IsVisible = true;
-                OpenBackupButton.IsVisible = true;
-            }
             Log.Error(ex, "同步前备份失败");
         }
         catch (Exception ex)
         {
-            StatusText.Text = "搬砸了：" + ex.Message;
+            StatusText.Text = "同步失败：" + ex.Message;
             Log.Error(ex, "同步失败");
         }
         finally
         {
             RunProgress.IsVisible = false;
-            RunButton.IsEnabled = true;
             _running = false;
         }
     }
 
     private void ShowResult(DataSyncResult result)
     {
-        var summary = $"搬完了：{result.TargetsChanged} 个实例、{result.FilesCopied} 个文件";
-        if (result.Errors.Count == 0)
-            summary += result.TargetsChanged == 0 ? "，源实例好像没这些数据" : "，一个没落下";
-        else
-            summary += $"，有 {result.Errors.Count} 个没搬过去";
+        var summary = $"完成：{result.TargetsChanged} 个实例、{result.FilesCopied} 个文件";
+        summary += result.Errors.Count == 0
+            ? (result.TargetsChanged == 0 ? "，源实例没有这些数据" : "，没有遗漏")
+            : $"，{result.Errors.Count} 个文件没同步成功";
         StatusText.Text = summary;
 
         if (result.Errors.Count == 0) return;
 
         var shown = result.Errors.Take(5).ToList();
-        var text = string.Join("\n", shown.Select(error => "· " + error));
+        ErrorText.Text = string.Join("\n", shown.Select(error => "· " + error));
         if (result.Errors.Count > shown.Count)
-            text += $"\n…还有 {result.Errors.Count - shown.Count} 条，日志里翻";
-        ErrorText.Text = text;
+            ErrorText.Text += $"\n…还有 {result.Errors.Count - shown.Count} 条，详见日志";
         ErrorText.IsVisible = true;
         foreach (var error in result.Errors) Log.Warn("同步：" + error);
     }
@@ -161,7 +224,7 @@ public partial class SyncPage : UserControl
     {
         if (_backupDir is null || !Directory.Exists(_backupDir))
         {
-            StatusText.Text = "备份目录没了，可能被顺手清了";
+            StatusText.Text = "备份目录不存在，可能已被删除。";
             return;
         }
         Shell.OpenFolder(_backupDir);

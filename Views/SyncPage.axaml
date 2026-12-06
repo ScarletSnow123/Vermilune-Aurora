@@ -4,38 +4,76 @@
              x:CompileBindings="False">
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="34,22,34,18" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+    <StackPanel Margin="34,22,34,18" Spacing="14">
 
       <StackPanel Spacing="2">
         <TextBlock Classes="display" Text="同步" />
-        <TextBlock Classes="sub" Text="把按键、设置、地图复制给别的实例" />
+        <TextBlock Classes="sub" Text="把源实例的按键、设置和地图数据复制到别的实例" />
       </StackPanel>
 
       <Border Classes="panel">
-        <StackPanel Spacing="12">
-          <TextBlock Classes="micro" Text="从哪个实例搬" />
-          <ComboBox x:Name="SourceBox" HorizontalAlignment="Stretch" Height="40" CornerRadius="9"
-                    Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}" />
-          <TextBlock Classes="micro" Text="搬点啥" />
-          <WrapPanel>
-            <CheckBox x:Name="KeybindsCheck" Content="按键绑定" IsChecked="True" Margin="0,0,18,8" />
-            <CheckBox x:Name="GameCheck" Content="游戏设置" IsChecked="True" Margin="0,0,18,8" />
-            <CheckBox x:Name="LanguageCheck" Content="语言" Margin="0,0,18,8" />
-            <CheckBox x:Name="ResourcePacksCheck" Content="资源包" Margin="0,0,18,8" />
-            <CheckBox x:Name="XaeroCheck" Content="Xaero 地图" Margin="0,0,18,8" />
-            <CheckBox x:Name="JourneyMapCheck" Content="JourneyMap" Margin="0,0,18,8" />
-            <CheckBox x:Name="ShaderCheck" Content="光影" Margin="0,0,18,8" />
-          </WrapPanel>
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button x:Name="RunButton" Classes="primary" Content="开始搬过去" Click="Run_Click" HorizontalAlignment="Left" />
-            <Button x:Name="OpenBackupButton" Classes="ghost" Content="开备份目录" Click="OpenBackup_Click"
-                    IsVisible="False" VerticalAlignment="Center" />
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="section" Text="自动同步" />
+              <TextBlock Classes="muted" Text="勾上后，每次启动的目标实例都会先被源实例的数据覆盖" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" x:Name="AutoSyncSwitch" VerticalAlignment="Center"
+                          IsCheckedChanged="AutoSync_Changed" />
+          </Grid>
+          <StackPanel Spacing="6">
+            <TextBlock Classes="micro" Text="源实例（以它的数据为准）" />
+            <ComboBox x:Name="SourceBox" HorizontalAlignment="Stretch" SelectionChanged="Source_Changed" />
           </StackPanel>
-          <ProgressBar x:Name="RunProgress" IsIndeterminate="True" IsVisible="False" />
-          <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
-          <TextBlock x:Name="BackupText" Classes="mono" Text="" TextWrapping="Wrap" IsVisible="False" />
-          <TextBlock x:Name="ErrorText" Classes="muted" Foreground="{DynamicResource DangerBrush}"
-                     Text="" TextWrapping="Wrap" IsVisible="False" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="同步内容" />
+          <WrapPanel>
+            <CheckBox x:Name="KeybindsCheck" Content="按键设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="GameCheck" Content="游戏 / 画面设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="LanguageCheck" Content="语言" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="ResourcePacksCheck" Content="资源包" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="XaeroCheck" Content="Xaero 小地图 / 世界地图缓存" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="JourneyMapCheck" Content="JourneyMap 缓存" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="ShaderCheck" Content="光影包" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+          </WrapPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="地图缓存可能很大，第一次同步会慢一点；只按文件覆盖，不保证地图 Mod 版本完全兼容。" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="自定义路径" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="相对游戏目录的文件夹或文件，比如 XaeroWaypoints、config/xxx" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox x:Name="PathBox" Watermark="config/xxx" />
+            <Button Grid.Column="1" Classes="soft" Content="添加" Click="AddPath_Click" />
+          </Grid>
+          <ListBox x:Name="PathList" Height="120" />
+          <Button Classes="ghost" HorizontalAlignment="Left" Content="移除选中" Click="RemovePath_Click" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="section" Text="立即同步" />
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <ComboBox x:Name="TargetBox" />
+            <Button Grid.Column="1" Classes="primary" Content="同步到这个实例" Click="Run_Click" />
+            <Button Grid.Column="2" Classes="soft" Content="同步到全部" Click="RunAll_Click" />
+          </Grid>
+          <ProgressBar x:Name="RunProgress" IsIndeterminate="True" Height="3" IsVisible="False" />
+          <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" />
+          <TextBlock x:Name="ErrorText" FontSize="11.5" Foreground="{DynamicResource DangerBrush}"
+                     TextWrapping="Wrap" IsVisible="False" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock x:Name="BackupText" Classes="micro" VerticalAlignment="Center" IsVisible="False" />
+            <Button x:Name="OpenBackupButton" Classes="link" Content="打开备份目录" IsVisible="False" Click="OpenBackup_Click" />
+          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>
