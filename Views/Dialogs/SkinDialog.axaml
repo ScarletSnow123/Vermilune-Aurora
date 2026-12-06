@@ -66,10 +66,12 @@
 
           <StackPanel Spacing="6">
             <TextBlock x:Name="NameText" Classes="section" FontSize="14" Text="没选皮肤" TextTrimming="CharacterEllipsis" />
-            <ComboBox x:Name="SlimBox" HorizontalAlignment="Stretch" SelectionChanged="Slim_Changed">
-              <ComboBoxItem Content="经典（Steve）" Tag="classic" />
-              <ComboBoxItem Content="纤细（Alex）" Tag="slim" />
-            </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <RadioButton x:Name="ClassicRadio" Classes="seg" GroupName="SkinModel" Tag="classic"
+                           Content="经典（Steve）" Checked="Model_Changed" />
+              <RadioButton x:Name="SlimRadio" Classes="seg" GroupName="SkinModel" Tag="slim"
+                           Content="纤细（Alex）" Checked="Model_Changed" />
+            </StackPanel>
           </StackPanel>
 
           <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">

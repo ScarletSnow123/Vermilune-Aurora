@@ -100,15 +100,24 @@ public partial class SkinDialog : Window
         PreviewDoll.Skin = entry.Bitmap;
         var slim = LauncherApp.I.Skins.GetSlim(entry.Path);
         PreviewDoll.Slim = slim;
-        SlimBox.SelectedIndex = slim ? 1 : 0;
+        SetModelRadios(slim);
         NameText.Text = entry.Display;
         PreviewHint.Text = "预览";
         InfoText.Text = entry.Display + " · " + entry.Name;
         ApplyButton.IsEnabled = true;
     }
 
-    private void Slim_Changed(object? sender, SelectionChangedEventArgs e)
-        => PreviewDoll.Slim = SlimBox.SelectedIndex == 1;
+    private void SetModelRadios(bool slim)
+    {
+        ClassicRadio.IsChecked = !slim;
+        SlimRadio.IsChecked = slim;
+    }
+
+    private void Model_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: string tag }) return;
+        PreviewDoll.Slim = tag == "slim";
+    }
 
     private async void Import_Click(object? sender, RoutedEventArgs e)
     {
@@ -159,7 +168,7 @@ public partial class SkinDialog : Window
             return;
         }
 
-        LauncherApp.I.Skins.UseSkin(entry.Path, SlimBox.SelectedIndex == 1);
+        LauncherApp.I.Skins.UseSkin(entry.Path, SlimRadio.IsChecked == true);
         LauncherApp.I.Save();
         Close(true);
     }
