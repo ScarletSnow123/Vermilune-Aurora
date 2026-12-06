@@ -203,10 +203,11 @@ public partial class SettingsPage : UserControl
     private void BgOpacity_Changed(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (!_ready || BgOpacitySlider is null) return;
-        Settings.BackgroundImageOpacity = Math.Clamp(BgOpacitySlider.Value / 100.0, 0, 1);
+        var opacity = Math.Clamp(BgOpacitySlider.Value / 100.0, 0, 1);
+        Settings.BackgroundImageOpacity = opacity;
         BgOpacityText.Text = ((int)Math.Round(BgOpacitySlider.Value)) + "%";
+        (TopLevel.GetTopLevel(this) as MainWindow)?.SetBackdropOpacity(opacity);
         Save();
-        (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshBackdrop();
     }
 
     private void RandomBg_Changed(object? sender, RoutedEventArgs e)

@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private readonly List<Border> _ticks = new();
     private string _page = "launch";
     private string? _backdropPath;
+    private double _backdropAlpha = 0.34;
     private int _backdropGeneration;
 
     public MainWindow()
@@ -156,6 +157,13 @@ public partial class MainWindow : Window
         ShowPage(_page);
     }
 
+    /// <summary>拖亮度滑条时只改不透明度，不重新解码整张图。</summary>
+    public void SetBackdropOpacity(double opacity)
+    {
+        _backdropAlpha = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
+        Backdrop.Opacity = _backdropAlpha;
+    }
+
     /// <summary>设置页换背景时调这个，先把旧的清掉再按新设置加载。</summary>
     public void RefreshBackdrop()
     {
@@ -232,6 +240,7 @@ public partial class MainWindow : Window
                 return;
             }
 
+            _backdropAlpha = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
             if (AnimatedBackdrop.LooksAnimated(path))
             {
                 var animated = await Task.Run(() => AnimatedBackdrop.Load(path));
@@ -282,7 +291,7 @@ public partial class MainWindow : Window
                 {
                     Backdrop.Source = frame;
                     Backdrop.IsVisible = true;
-                    Backdrop.Opacity = alpha;
+                    Backdrop.Opacity = _backdropAlpha;
                 });
             }
             catch { }
@@ -690,6 +699,17 @@ public partial class MainWindow : Window
             return;
         }
         if (!args.Any(a => a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase))) return;
+        if (args.Contains("--bg-alpha-test"))
+        {
+            var alphaTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+            alphaTimer.Tick += (_, _) =>
+            {
+                alphaTimer.Stop();
+                SetBackdropOpacity(0.95);
+            };
+            alphaTimer.Start();
+        }
+
         if (args.Contains("--bg-switch-test"))
         {
             var ticker = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
