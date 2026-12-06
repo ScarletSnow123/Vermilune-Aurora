@@ -41,7 +41,12 @@ public partial class VersionsPage : UserControl
     public VersionsPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => Reload();
+        Loaded += (_, _) =>
+        {
+            Reload();
+            // 页面只挂载一次，之后靠事件在实例列表变化时刷新
+            LauncherApp.I.VersionsChanged += Reload;
+        };
     }
 
     private void Reload()

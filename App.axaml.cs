@@ -44,7 +44,8 @@ public partial class App : Application
             FontService.Apply(LauncherApp.I.Settings.UiFont);
 
             splash.SetStatus("正在找 Java…");
-            await Task.WhenAny(LauncherApp.I.EnsureJavaAsync(), Task.Delay(TimeSpan.FromSeconds(3)));
+            await Task.WhenAny(LauncherApp.I.EnsureJavaAsync(), Task.Delay(TimeSpan.FromSeconds(2)));
+
 
             splash.SetStatus("正在准备下载列表…");
             if (!quickStart)
@@ -53,9 +54,10 @@ public partial class App : Application
                 {
                     await Task.WhenAny(
                         LauncherApp.I.Downloads.GetVersionManifestAsync(false, default),
-                        Task.Delay(TimeSpan.FromSeconds(5)));
+                        Task.Delay(TimeSpan.FromSeconds(3)));
                 }
                 catch (Exception ex) { Log.Warn("预热下载列表失败：" + ex.Message); }
+
             }
         }
         catch (Exception ex)
@@ -64,7 +66,7 @@ public partial class App : Application
         }
 
         // 别让启动画面一闪而过，看着像闪屏
-        var minimum = TimeSpan.FromMilliseconds(quickStart ? 300 : 900);
+        var minimum = TimeSpan.FromMilliseconds(quickStart ? 300 : 700);
         var elapsed = DateTime.UtcNow - started;
         if (elapsed < minimum) await Task.Delay(minimum - elapsed);
 
@@ -77,7 +79,13 @@ public partial class App : Application
             PageReveal.SuppressNext = true;
             var main = new MainWindow();
             desktop.MainWindow = main;
+
             main.Show();
+
+
+            // 把所有页先建好、各挂一遍，页面数据加载也在这里完成
+            await main.PrewarmPagesAsync();
+
 
             // 等主窗口真正画出第一帧，避免“先卡住一帧再突然开始动画”
             for (var i = 0; i < 2; i++)

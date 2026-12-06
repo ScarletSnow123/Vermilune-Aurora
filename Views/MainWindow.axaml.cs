@@ -42,17 +42,14 @@ public partial class MainWindow : Window
         KeyDown += OnKeyDown;
         Opened += (_, _) =>
         {
-            var sw = System.Diagnostics.Stopwatch.StartNew();
             ApplyRailTheme();
-            Log.Info($"TIMING 应用边栏主题 {sw.ElapsedMilliseconds} ms");
-            sw.Restart();
             ApplyBackdrop();
-            Log.Info($"TIMING 背景 {sw.ElapsedMilliseconds} ms");
         };
         Opened += (_, _) => CheckUpdatesAsync();
         TaskCenter.Changed += OnTasksChanged;
         Closed += (_, _) => TaskCenter.Changed -= OnTasksChanged;
         Closed += (_, _) => StopWebWallpaper();
+        PageHost.Content = _pageLayer;
         ShowPage("launch");
     }
 
@@ -62,10 +59,13 @@ public partial class MainWindow : Window
 
     private Dialogs.UpdateDialog? _updateDialog;
 
+    private readonly Grid _pageLayer = new();
+    private Control? _currentPage;
+
     public void CheckUpdatesNow() => CheckUpdatesAsync();
 
     /// <summary>首屏动画被压住时，由启动流程在窗口显示后手动补播。</summary>
-    public void RevealNow() => PageReveal.Play(PageHost.Content as Control);
+    public void RevealNow() => PageReveal.Play(_currentPage);
 
     private async void CheckUpdatesAsync()
     {
@@ -721,34 +721,55 @@ public partial class MainWindow : Window
 
     public void ShowPage(string key)
     {
-        PageHost.Content = key switch
-        {
-            "launch" => _launchPage ??= new LaunchPage(),
-            "settings" => _settingsPage ??= new SettingsPage(),
-            "versions" => _versionsPage ??= new VersionsPage(),
-            "download" => _downloadPage ??= new DownloadPage(),
-            "multiplayer" => _multiplayerPage ??= new MultiplayerPage(),
-            "sync" => _syncPage ??= new SyncPage(),
-            "error" => _errorPage ??= new ErrorPage(),
-            "more" => _morePage ??= new MorePage(),
-            _ => _previewPage ??= new ThemePreviewPage()
-        };
+        var page = CreatePage(key);
+
+        // 页面只挂一次，之后靠 IsVisible 切换：避免每次切页都重跑 Loaded 里的加载逻辑
+        if (!ReferenceEquals(page.Parent, _pageLayer)) _pageLayer.Children.Add(page);
+        foreach (var child in _pageLayer.Children)
+            if (child is Control control) control.IsVisible = ReferenceEquals(control, page);
+
+        _currentPage = page;
         _page = key;
         UpdateTickRail();
         MoveNavIndicator(key);
-        if (PageHost.Content is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
+        if (page is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
             Dispatcher.UIThread.Post(sett.ShowAdvanced, DispatcherPriority.Loaded);
-        if (PageHost.Content is DownloadPage dl && Environment.GetCommandLineArgs().Contains("--community"))
+        if (page is DownloadPage dl && Environment.GetCommandLineArgs().Contains("--community"))
             Dispatcher.UIThread.Post(dl.ShowCommunityTab, DispatcherPriority.Loaded);
-        if (PageHost.Content is DownloadPage dlt && Environment.GetCommandLineArgs().Contains("--community-test"))
+        if (page is DownloadPage dlt && Environment.GetCommandLineArgs().Contains("--community-test"))
         {
             Dispatcher.UIThread.Post(dlt.ShowCommunityTab, DispatcherPriority.Loaded);
             dlt.RunCommunityTest();
         }
 
-        // 切页后整页内容逐块淡入，见 PageReveal
+        // 切页后整页内容逐块淡入，见 PageReveal；启动首屏等主窗口显示后再播
         PageHost.Opacity = 1;
-        Dispatcher.UIThread.Post(() => PageReveal.Play(PageHost.Content as Control), DispatcherPriority.Loaded);
+        if (PageReveal.ConsumeSuppress()) return;
+        Dispatcher.UIThread.Post(() => PageReveal.Play(_currentPage), DispatcherPriority.Loaded);
+    }
+
+    private Control CreatePage(string key) => key switch
+    {
+        "launch" => _launchPage ??= new LaunchPage(),
+        "settings" => _settingsPage ??= new SettingsPage(),
+        "versions" => _versionsPage ??= new VersionsPage(),
+        "download" => _downloadPage ??= new DownloadPage(),
+        "multiplayer" => _multiplayerPage ??= new MultiplayerPage(),
+        "sync" => _syncPage ??= new SyncPage(),
+        "error" => _errorPage ??= new ErrorPage(),
+        "more" => _morePage ??= new MorePage(),
+        _ => _previewPage ??= new ThemePreviewPage()
+    };
+
+    /// <summary>启动时先把各页的 XAML 建好（不挂载，避免触发 Loaded 里的数据加载），切页时省掉解析开销。</summary>
+    public Task PrewarmPagesAsync()
+    {
+        foreach (var key in new[] { "settings", "versions", "download", "multiplayer", "sync", "error", "more" })
+        {
+            try { CreatePage(key); }
+            catch (Exception ex) { Log.Warn("预热页面失败：" + key + "：" + ex.Message); }
+        }
+        return Task.CompletedTask;
     }
 
     /// <summary>右侧刻度导轨：每页一根，当前页那根变长并染成强调色。</summary>
