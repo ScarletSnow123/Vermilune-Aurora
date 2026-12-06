@@ -84,6 +84,12 @@ public partial class SettingsPage : UserControl
             RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
             RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
 
+            ThemeDarkRadio.IsChecked = Settings.UiThemeMode == "dark";
+            ThemeLightRadio.IsChecked = Settings.UiThemeMode == "light";
+            ThemeCustomRadio.IsChecked = Settings.UiThemeMode == "custom";
+            PanelThemeCustom.IsVisible = Settings.UiThemeMode == "custom";
+            SyncCustomPickers();
+
             // 取色器在模板应用后可能再抛一次默认色，等加载完成后再挂事件并去重
             if (!_railPickerHooked)
             {
@@ -108,6 +114,117 @@ public partial class SettingsPage : UserControl
     {
         if (_loading) return;
         LauncherApp.I.Save();
+    }
+
+    // ---------- 全局模式 / 自定义主题 ----------
+
+    private static string GetCustom(AppSettings s, string tag) => tag switch
+    {
+        "CustomWindowBg" => s.CustomWindowBg,
+        "CustomSurface" => s.CustomSurface,
+        "CustomSurface2" => s.CustomSurface2,
+        "CustomSurface3" => s.CustomSurface3,
+        "CustomStroke" => s.CustomStroke,
+        "CustomStrokeStrong" => s.CustomStrokeStrong,
+        "CustomBarBg" => s.CustomBarBg,
+        "CustomBackdropTint" => s.CustomBackdropTint,
+        "CustomTitleText" => s.CustomTitleText,
+        "CustomSubText" => s.CustomSubText,
+        "CustomBodyText" => s.CustomBodyText,
+        "CustomMutedText" => s.CustomMutedText,
+        "CustomLogBg" => s.CustomLogBg,
+        "CustomLogText" => s.CustomLogText,
+        "CustomSplashBg" => s.CustomSplashBg,
+        "CustomSplashTitle" => s.CustomSplashTitle,
+        "CustomSplashText" => s.CustomSplashText,
+        _ => "#000000"
+    };
+
+    private static void SetCustom(AppSettings s, string tag, string hex)
+    {
+        switch (tag)
+        {
+            case "CustomWindowBg": s.CustomWindowBg = hex; break;
+            case "CustomSurface": s.CustomSurface = hex; break;
+            case "CustomSurface2": s.CustomSurface2 = hex; break;
+            case "CustomSurface3": s.CustomSurface3 = hex; break;
+            case "CustomStroke": s.CustomStroke = hex; break;
+            case "CustomStrokeStrong": s.CustomStrokeStrong = hex; break;
+            case "CustomBarBg": s.CustomBarBg = hex; break;
+            case "CustomBackdropTint": s.CustomBackdropTint = hex; break;
+            case "CustomTitleText": s.CustomTitleText = hex; break;
+            case "CustomSubText": s.CustomSubText = hex; break;
+            case "CustomBodyText": s.CustomBodyText = hex; break;
+            case "CustomMutedText": s.CustomMutedText = hex; break;
+            case "CustomLogBg": s.CustomLogBg = hex; break;
+            case "CustomLogText": s.CustomLogText = hex; break;
+            case "CustomSplashBg": s.CustomSplashBg = hex; break;
+            case "CustomSplashTitle": s.CustomSplashTitle = hex; break;
+            case "CustomSplashText": s.CustomSplashText = hex; break;
+        }
+    }
+
+    private void SyncCustomPickers()
+    {
+        var s = Settings;
+        TCWindowBg.Color = TryColor(s.CustomWindowBg, "#F4F6F7");
+        TCSurface.Color = TryColor(s.CustomSurface, "#FFFFFF");
+        TCSurface2.Color = TryColor(s.CustomSurface2, "#EEF1F3");
+        TCSurface3.Color = TryColor(s.CustomSurface3, "#E3E8EB");
+        TCStroke.Color = TryColor(s.CustomStroke, "#22000000");
+        TCStrokeStrong.Color = TryColor(s.CustomStrokeStrong, "#3D000000");
+        TCBarBg.Color = TryColor(s.CustomBarBg, "#FFFFFF");
+        TCBackdrop.Color = TryColor(s.CustomBackdropTint, "#B3FFFFFF");
+        TCTitle.Color = TryColor(s.CustomTitleText, "#1B2126");
+        TCSub.Color = TryColor(s.CustomSubText, "#566269");
+        TCBody.Color = TryColor(s.CustomBodyText, "#24292D");
+        TCMuted.Color = TryColor(s.CustomMutedText, "#7C8991");
+        TCLogBg.Color = TryColor(s.CustomLogBg, "#F7F9FA");
+        TCLogText.Color = TryColor(s.CustomLogText, "#2C3438");
+        TCSplashBg.Color = TryColor(s.CustomSplashBg, "#FFFFFF");
+        TCSplashTitle.Color = TryColor(s.CustomSplashTitle, "#1B2126");
+        TCSplashText.Color = TryColor(s.CustomSplashText, "#5A666E");
+    }
+
+    private void ApplyGlobalTheme()
+    {
+        ThemeService.Apply();
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
+    }
+
+    private void ThemeMode_Checked(object? sender, RoutedEventArgs e)
+    {
+        if (_loading || !_ready || sender is not RadioButton { Tag: string mode }) return;
+        Settings.UiThemeMode = mode;
+        if (mode == "custom") ThemeService.EnsureCustomSeeded();
+        PanelThemeCustom.IsVisible = mode == "custom";
+        SyncCustomPickers();
+        ApplyGlobalTheme();
+        Save();
+    }
+
+    private void ThemeColor_Changed(object? sender, ColorChangedEventArgs e)
+    {
+        if (_loading || !_ready || sender is not ColorPicker { Tag: string tag } picker) return;
+        SetCustom(Settings, tag, Hex(picker.Color));
+        ApplyGlobalTheme();
+        Save();
+    }
+
+    private void ResetCustomTheme_Click(object? sender, RoutedEventArgs e)
+    {
+        ThemeService.ResetCustomToLight();
+        SyncCustomPickers();
+        RailOpacitySlider.Value = 100;
+        RailOpacityText.Text = "100%";
+        RailBgBox.Text = Settings.RailBackground;
+        RailTextBox.Text = Settings.RailTextColor;
+        RailIconBox.Text = Settings.RailIconColor;
+        RailBgPicker.Color = TryColor(Settings.RailBackground, "#F0F3F5");
+        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#46545C");
+        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#56636B");
+        ApplyGlobalTheme();
+        Save();
     }
 
     private void Tab_Checked(object? sender, RoutedEventArgs e)
@@ -310,9 +427,9 @@ public partial class SettingsPage : UserControl
     private void ResetRailColors_Click(object? sender, RoutedEventArgs e)
     {
         Settings.RailOpacity = 1;
-        Settings.RailBackground = "#0E1013";
-        Settings.RailTextColor = "#9AA8B0";
-        Settings.RailIconColor = "#9AA8B0";
+        Settings.RailBackground = "#F0F3F5";
+        Settings.RailTextColor = "#46545C";
+        Settings.RailIconColor = "#56636B";
 
         RailOpacitySlider.Value = 100;
         RailOpacityText.Text = "100%";

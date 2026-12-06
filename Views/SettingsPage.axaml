@@ -24,6 +24,20 @@
           <Border Classes="row">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="全局模式" />
+                <TextBlock Classes="muted" Text="深色、浅色，或者自己配一套" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <RadioButton x:Name="ThemeDarkRadio" Classes="seg" GroupName="ThemeMode" Tag="dark" Content="深色" Checked="ThemeMode_Checked" />
+                <RadioButton x:Name="ThemeLightRadio" Classes="seg" GroupName="ThemeMode" Tag="light" Content="浅色" Checked="ThemeMode_Checked" />
+                <RadioButton x:Name="ThemeCustomRadio" Classes="seg" GroupName="ThemeMode" Tag="custom" Content="自定义" Checked="ThemeMode_Checked" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="背景来源" />
                 <TextBlock Classes="muted" Text="默认、自己的图，或者壁纸引擎" />
               </StackPanel>
@@ -64,12 +78,137 @@
             </Grid>
           </Border>
 
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="2">
-                <TextBlock Classes="section" Text="边栏透明度" />
-                <TextBlock Classes="muted" Text="左侧导航栏要有多透" />
-              </StackPanel>
+          <!-- 只有“自定义”模式才展开这些 -->
+          <StackPanel x:Name="PanelThemeCustom" IsVisible="False">
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="基础配色" />
+                  <TextBlock Classes="muted" Text="窗口、面板、描边和底栏" />
+                </StackPanel>
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemWidth="96" ItemHeight="62" VerticalAlignment="Center">
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="窗口背景" />
+                    <ColorPicker x:Name="TCWindowBg" Tag="CustomWindowBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="面板" />
+                    <ColorPicker x:Name="TCSurface" Tag="CustomSurface" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="面板二级" />
+                    <ColorPicker x:Name="TCSurface2" Tag="CustomSurface2" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="面板三级" />
+                    <ColorPicker x:Name="TCSurface3" Tag="CustomSurface3" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="描边" />
+                    <ColorPicker x:Name="TCStroke" Tag="CustomStroke" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="粗描边" />
+                    <ColorPicker x:Name="TCStrokeStrong" Tag="CustomStrokeStrong" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="底栏背景" />
+                    <ColorPicker x:Name="TCBarBg" Tag="CustomBarBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="背景遮罩" />
+                    <ColorPicker x:Name="TCBackdrop" Tag="CustomBackdropTint" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                </WrapPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="文字颜色" />
+                  <TextBlock Classes="muted" Text="标题、简介、正文、弱化各一个色" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="标题" />
+                    <ColorPicker x:Name="TCTitle" Tag="CustomTitleText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="简介 / 副标题" />
+                    <ColorPicker x:Name="TCSub" Tag="CustomSubText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="正文" />
+                    <ColorPicker x:Name="TCBody" Tag="CustomBodyText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="弱化 / 小字" />
+                    <ColorPicker x:Name="TCMuted" Tag="CustomMutedText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="日志面板" />
+                  <TextBlock Classes="muted" Text="联机日志、任务日志那块" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="日志背景" />
+                    <ColorPicker x:Name="TCLogBg" Tag="CustomLogBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="日志文字" />
+                    <ColorPicker x:Name="TCLogText" Tag="CustomLogText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="初始化界面" />
+                  <TextBlock Classes="muted" Text="启动画面那张卡片的颜色" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="背景" />
+                    <ColorPicker x:Name="TCSplashBg" Tag="CustomSplashBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="标题" />
+                    <ColorPicker x:Name="TCSplashTitle" Tag="CustomSplashTitle" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                  <StackPanel Spacing="4" Width="96">
+                    <TextBlock Classes="micro" Text="正文 / 小字" />
+                    <ColorPicker x:Name="TCSplashText" Tag="CustomSplashText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="恢复浅色默认" />
+                  <TextBlock Classes="muted" Text="自定义配色会重新变成浅色那套，之前的会被覆盖" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="ghost" Content="恢复浅色默认" Click="ResetCustomTheme_Click" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="边栏透明度" />
+                  <TextBlock Classes="muted" Text="左侧导航栏要有多透" />
+                </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Width="300" VerticalAlignment="Center">
                 <Slider x:Name="RailOpacitySlider" Minimum="20" Maximum="100" ValueChanged="RailOpacity_Changed" Width="200" />
                 <TextBlock x:Name="RailOpacityText" Classes="micro" VerticalAlignment="Center" />
@@ -104,6 +243,8 @@
               </StackPanel>
             </Grid>
           </Border>
+
+          </StackPanel>
 
           <Border Classes="row">
             <Grid ColumnDefinitions="*,Auto">

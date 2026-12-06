@@ -178,6 +178,26 @@ public sealed class AppSettings
     public bool SkinSlim { get; set; }
     public bool? SkinModelOverride { get; set; }
     public string UiThemeMode { get; set; } = "dark";
+    public bool ThemeCustomSeeded { get; set; }
+
+    // 自定义主题：默认就是浅色模式那一套颜色，切到“自定义”时才生效
+    public string CustomWindowBg { get; set; } = "#F4F6F7";
+    public string CustomSurface { get; set; } = "#FFFFFF";
+    public string CustomSurface2 { get; set; } = "#EEF1F3";
+    public string CustomSurface3 { get; set; } = "#E3E8EB";
+    public string CustomStroke { get; set; } = "#22000000";
+    public string CustomStrokeStrong { get; set; } = "#3D000000";
+    public string CustomBarBg { get; set; } = "#FFFFFF";
+    public string CustomBackdropTint { get; set; } = "#B3FFFFFF";
+    public string CustomTitleText { get; set; } = "#1B2126";
+    public string CustomSubText { get; set; } = "#566269";
+    public string CustomBodyText { get; set; } = "#24292D";
+    public string CustomMutedText { get; set; } = "#7C8991";
+    public string CustomLogBg { get; set; } = "#F7F9FA";
+    public string CustomLogText { get; set; } = "#2C3438";
+    public string CustomSplashBg { get; set; } = "#FFFFFF";
+    public string CustomSplashTitle { get; set; } = "#1B2126";
+    public string CustomSplashText { get; set; } = "#5A666E";
     public bool AutoAnalyzeCrash { get; set; } = true;
     public double WindowWidth { get; set; } = 1280;
     public double WindowHeight { get; set; } = 800;
@@ -188,6 +208,9 @@ public sealed class AppSettings
     public List<AccountSettings> Accounts { get; set; } = new();
     public AccountSettings Account { get; set; } = new();
 
+    private static string ColorOr(string? value, string fallback)
+        => !string.IsNullOrWhiteSpace(value) && value.StartsWith('#') ? value : fallback;
+
     public void Normalize()
     {
         if (string.IsNullOrWhiteSpace(MinecraftDir)) MinecraftDir = AppPaths.DefaultMinecraftDir();
@@ -197,6 +220,25 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(RailBackground) || !RailBackground.StartsWith('#')) RailBackground = "#0E1013";
         if (string.IsNullOrWhiteSpace(RailTextColor) || !RailTextColor.StartsWith('#')) RailTextColor = "#9AA8B0";
         if (string.IsNullOrWhiteSpace(RailIconColor) || !RailIconColor.StartsWith('#')) RailIconColor = "#9AA8B0";
+
+        UiThemeMode = UiThemeMode is "light" or "custom" ? UiThemeMode : "dark";
+        CustomWindowBg = ColorOr(CustomWindowBg, "#F4F6F7");
+        CustomSurface = ColorOr(CustomSurface, "#FFFFFF");
+        CustomSurface2 = ColorOr(CustomSurface2, "#EEF1F3");
+        CustomSurface3 = ColorOr(CustomSurface3, "#E3E8EB");
+        CustomStroke = ColorOr(CustomStroke, "#22000000");
+        CustomStrokeStrong = ColorOr(CustomStrokeStrong, "#3D000000");
+        CustomBarBg = ColorOr(CustomBarBg, "#FFFFFF");
+        CustomBackdropTint = ColorOr(CustomBackdropTint, "#B3FFFFFF");
+        CustomTitleText = ColorOr(CustomTitleText, "#1B2126");
+        CustomSubText = ColorOr(CustomSubText, "#566269");
+        CustomBodyText = ColorOr(CustomBodyText, "#24292D");
+        CustomMutedText = ColorOr(CustomMutedText, "#7C8991");
+        CustomLogBg = ColorOr(CustomLogBg, "#F7F9FA");
+        CustomLogText = ColorOr(CustomLogText, "#2C3438");
+        CustomSplashBg = ColorOr(CustomSplashBg, "#FFFFFF");
+        CustomSplashTitle = ColorOr(CustomSplashTitle, "#1B2126");
+        CustomSplashText = ColorOr(CustomSplashText, "#5A666E");
         if (FeaturedTitle == "Vermilune 1.2分支") FeaturedTitle = "Vermilune 1.3分支";
         if (AnimationMode is not ("off" or "smooth" or "fancy")) AnimationMode = "smooth";
         if (string.IsNullOrWhiteSpace(AvatarStyle)) AvatarStyle = "minimal";

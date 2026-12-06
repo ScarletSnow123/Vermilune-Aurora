@@ -7,14 +7,14 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+  <Border Background="{DynamicResource SplashBgBrush}" BorderBrush="{DynamicResource StrokeBrush}"
           BorderThickness="1" CornerRadius="14" Margin="10">
     <Grid RowDefinitions="*,Auto,Auto,Auto">
 
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
         <Image Source="avares://Vermilune_Aurora/Assets/logo.png" Width="88" Height="88" />
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-          <TextBlock Text="VERMILUNE" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+          <TextBlock Text="VERMILUNE" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource SplashTitleBrush}" />
           <TextBlock Text="·" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
           <TextBlock Text="AURORA" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
         </StackPanel>
@@ -22,13 +22,15 @@
 
       <StackPanel Grid.Row="1" HorizontalAlignment="Center" Spacing="3" Margin="0,0,0,10">
         <TextBlock Text="你先别急，正在初始化" FontSize="13" HorizontalAlignment="Center"
-                   Foreground="{DynamicResource TextBrush}" />
-        <TextBlock x:Name="StatusText" Classes="micro" HorizontalAlignment="Center" Text="正在读设置…" />
+                   Foreground="{DynamicResource SplashTitleBrush}" />
+        <TextBlock x:Name="StatusText" Classes="micro" HorizontalAlignment="Center" Text="正在读设置…"
+                   Foreground="{DynamicResource SplashTextBrush}" />
       </StackPanel>
 
       <ProgressBar Grid.Row="2" IsIndeterminate="True" Height="3" Margin="46,0,46,14" />
 
-      <TextBlock Grid.Row="3" x:Name="VersionText" Classes="micro" HorizontalAlignment="Center" Margin="0,0,0,14" />
+      <TextBlock Grid.Row="3" x:Name="VersionText" Classes="micro" HorizontalAlignment="Center" Margin="0,0,0,14"
+                   Foreground="{DynamicResource SplashTextBrush}" />
     </Grid>
   </Border>
 </Window>

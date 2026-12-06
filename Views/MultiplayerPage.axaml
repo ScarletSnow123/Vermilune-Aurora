@@ -160,13 +160,14 @@
       </ScrollViewer>
     </Grid>
 
-    <Border Grid.Column="2" Classes="cardTight">
+    <Border Grid.Column="2" Classes="cardTight" Background="{DynamicResource LogBgBrush}">
       <Grid RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Grid.Column="1" Classes="micro" Text="最后 400 行" />
         </Grid>
         <ScrollViewer Grid.Row="1" Margin="0,8,0,0">
-          <TextBlock x:Name="LogText" Classes="mono" Text="服务端、中继、房间的日志都堆这儿。" TextWrapping="Wrap" />
+          <TextBlock x:Name="LogText" Classes="mono" Foreground="{DynamicResource LogTextBrush}"
+                         Text="服务端、中继、房间的日志都堆这儿。" TextWrapping="Wrap" />
         </ScrollViewer>
       </Grid>
     </Border>

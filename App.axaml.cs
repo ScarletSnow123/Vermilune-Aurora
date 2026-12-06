@@ -18,6 +18,15 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // 启动画面也要用当前主题的配色，所以先把设置读出来套一遍
+            try
+            {
+                var preview = SettingsStore.Load();
+                preview.Normalize();
+                ThemeService.Apply(preview);
+            }
+            catch (Exception ex) { Log.Warn("预读主题失败：" + ex.Message); }
+
             // 先上一张启动画面，把该预热的东西预热完再开主窗口
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
@@ -40,6 +49,8 @@ public partial class App : Application
             splash.SetStatus("正在读设置和实例…");
             AppPaths.EnsureInitialized();
             await LauncherApp.I.InitializeAsync();
+            ThemeService.RestoreCustomBackupIfNeeded();
+            ThemeService.Apply();
             AccentService.Apply(LauncherApp.I.Settings.Accent);
             FontService.Apply(LauncherApp.I.Settings.UiFont);
 

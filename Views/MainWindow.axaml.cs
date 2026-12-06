@@ -259,14 +259,14 @@ public partial class MainWindow : Window
     /// <summary>按设置给左侧导航栏上色：背景不透明度、文字色、图标色。</summary>
     public void ApplyRailTheme()
     {
-        var settings = LauncherApp.I.Settings;
+        var (railBg, railText, railIcon, railOpacity) = ThemeService.RailColors;
 
-        var bg = TryColor(settings.RailBackground, "#0E1013");
-        var alpha = (byte)Math.Round(Math.Clamp(settings.RailOpacity, 0.2, 1.0) * 255);
+        var bg = TryColor(railBg, "#0E1013");
+        var alpha = (byte)Math.Round(Math.Clamp(railOpacity, 0.2, 1.0) * 255);
         NavRail.Background = new SolidColorBrush(Color.FromArgb(alpha, bg.R, bg.G, bg.B));
 
-        var textBrush = new SolidColorBrush(TryColor(settings.RailTextColor, "#9AA8B0"));
-        var iconBrush = new SolidColorBrush(TryColor(settings.RailIconColor, "#9AA8B0"));
+        var textBrush = new SolidColorBrush(TryColor(railText, "#9AA8B0"));
+        var iconBrush = new SolidColorBrush(TryColor(railIcon, "#9AA8B0"));
 
         foreach (var child in NavItemsStack.Children)
         {

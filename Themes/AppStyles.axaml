@@ -19,7 +19,7 @@
     <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
     <Setter Property="FontSize" Value="44" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextTitleBrush}" />
   </Style>
 
   <Style Selector="TextBlock.section">

@@ -43,6 +43,14 @@
   <!-- 杂项 -->
   <SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
   <SolidColorBrush x:Key="TrackBrush" Color="#22FFFFFF" />
+  <SolidColorBrush x:Key="TextTitleBrush" Color="#E6EDF0" />
+  <SolidColorBrush x:Key="BarBgBrush" Color="#0E1013" />
+  <SolidColorBrush x:Key="BackdropTintBrush" Color="#99000000" />
+  <SolidColorBrush x:Key="LogBgBrush" Color="#0B0E10" />
+  <SolidColorBrush x:Key="LogTextBrush" Color="#C6D2D8" />
+  <SolidColorBrush x:Key="SplashBgBrush" Color="#111518" />
+  <SolidColorBrush x:Key="SplashTitleBrush" Color="#E6EDF0" />
+  <SolidColorBrush x:Key="SplashTextBrush" Color="#9AA8B0" />
   <SolidColorBrush x:Key="ScrollThumbBrush" Color="#40FFFFFF" />
 
   <BoxShadows x:Key="CardShadow">0 10 28 0 #55000000</BoxShadows>
