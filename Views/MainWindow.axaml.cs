@@ -71,28 +71,63 @@ public partial class MainWindow : Window
     }
 
     private readonly System.Collections.ObjectModel.ObservableCollection<ToastItem> _toasts = new();
+    private readonly Queue<ToastItem> _pendingToasts = new();
     private const int MaxToasts = 4;
 
-    /// <summary>右上角提示条：多条会叠在一起，每条几秒后自己消失。</summary>
+    /// <summary>右上角提示条：最多叠 4 条，多的排队并在下面显示 +N，每条底部有倒计时条。</summary>
     public void ShowToast(string title, string body)
     {
         if (ToastStack.ItemsSource is null) ToastStack.ItemsSource = _toasts;
 
         var item = new ToastItem(title, body);
-        _toasts.Insert(0, item);
-        while (_toasts.Count > MaxToasts) _toasts.RemoveAt(_toasts.Count - 1);
+        if (_toasts.Count < MaxToasts)
+        {
+            _toasts.Insert(0, item);
+            StartToastTimer(item);
+        }
+        else
+        {
+            _pendingToasts.Enqueue(item);
+            UpdateToastOverflow();
+        }
+    }
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.4) };
+    private void StartToastTimer(ToastItem item)
+    {
+        var started = DateTime.UtcNow;
+        var lifetime = TimeSpan.FromSeconds(3.4);
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         timer.Tick += (_, _) =>
         {
-            timer.Stop();
-            _toasts.Remove(item);
+            var left = 1 - (DateTime.UtcNow - started).TotalMilliseconds / lifetime.TotalMilliseconds;
+            if (left <= 0)
+            {
+                timer.Stop();
+                _toasts.Remove(item);
+                if (_pendingToasts.Count > 0)
+                {
+                    var next = _pendingToasts.Dequeue();
+                    _toasts.Add(next);
+                    StartToastTimer(next);
+                }
+                UpdateToastOverflow();
+                return;
+            }
+            item.Remaining = Math.Clamp(left * 100, 0, 100);
         };
         timer.Start();
     }
 
-    private sealed class ToastItem
+    private void UpdateToastOverflow()
     {
+        ToastOverflowChip.IsVisible = _pendingToasts.Count > 0;
+        ToastOverflowText.Text = "+" + _pendingToasts.Count;
+    }
+
+    private sealed class ToastItem : System.ComponentModel.INotifyPropertyChanged
+    {
+        private double _remaining = 100;
+
         public ToastItem(string title, string body)
         {
             Title = title;
@@ -101,6 +136,18 @@ public partial class MainWindow : Window
 
         public string Title { get; }
         public string Body { get; }
+
+        public double Remaining
+        {
+            get => _remaining;
+            set
+            {
+                _remaining = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Remaining)));
+            }
+        }
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
     }
 
     /// <summary>底部任务条：有下载任务时显示当前任务与进度。</summary>
@@ -775,7 +822,7 @@ public partial class MainWindow : Window
 
         if (args.Contains("--toast-test"))
         {
-            for (var i = 1; i <= 4; i++) ShowToast($"排队的第 {i} 条", "连续来四条，看看会不会叠在一起。");
+            for (var i = 1; i <= 6; i++) ShowToast($"排队的第 {i} 条", "连续来六条，看看会不会叠在一起。");
         }
 
         if (args.Contains("--bg-alpha-test"))

@@ -135,23 +135,32 @@
       <StackPanel x:Name="TickRail" Grid.Column="2" VerticalAlignment="Center" Spacing="9" Margin="0,0,10,0" />
     </Grid>
 
-    <!-- 提示条：最多同时叠 4 条，新来的在最上面 -->
-    <ItemsControl x:Name="ToastStack" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Top"
-                  Margin="0,60,18,0" IsHitTestVisible="False">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
-                  BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
-                  BoxShadow="0 10 24 0 #66000000">
-            <StackPanel Spacing="3">
-              <TextBlock Text="{Binding Title}" Classes="micro" />
-              <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource TextBrush}"
-                         TextWrapping="Wrap" MaxWidth="320" />
-            </StackPanel>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+    <!-- 提示条：最多同时叠 4 条，新来的在最上面，底下显示还有几条没轮上 -->
+    <StackPanel Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,60,18,0" Spacing="6" IsHitTestVisible="False">
+      <ItemsControl x:Name="ToastStack">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
+                    BoxShadow="0 10 24 0 #66000000">
+              <StackPanel Spacing="3">
+                <TextBlock Text="{Binding Title}" Classes="micro" />
+                <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource TextBrush}"
+                           TextWrapping="Wrap" MaxWidth="320" />
+                <ProgressBar Value="{Binding Remaining, Mode=OneWay}" Height="2" Margin="0,4,0,0"
+                             MinWidth="180" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border x:Name="ToastOverflowChip" HorizontalAlignment="Right" IsVisible="False"
+              Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
+              BorderThickness="1" CornerRadius="10" Padding="8,2">
+        <TextBlock x:Name="ToastOverflowText" Classes="micro" Text="" />
+      </Border>
+    </StackPanel>
 
     <!-- 底部任务条 -->
     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Background="#0E1013">
