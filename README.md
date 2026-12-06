@@ -1,4 +1,4 @@
-# Vermilune Aurora
+# Vermilune Aurora Minecraft Launcher
 
 一个由WPF转Avalonia的纯娱乐性质的个人minecraft启动器
 
