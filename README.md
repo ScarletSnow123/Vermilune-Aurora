@@ -50,7 +50,7 @@ dotnet build Vermilune.Avalonia.csproj -c Release
 
 ## 致谢
 
-- 中文 Mod 名数据来自 [MC百科](https://www.mcmod.cn/)（BY-NC-SA 3.0），通过 [PCL](https://github.com/Meloong-Git/PCL) 整理的 `WikiEntries` 快照在运行时下载并缓存到数据目录，本仓库不直接分发该数据。
+- 中文 Mod 名数据来自 [MC百科](https://www.mcmod.cn/)，已随 exe 内置（约 0.8 MB），中文搜索/中文名展示不需要联网；把 `WikiEntries.txt` 放进数据目录也可以手动更新这份数据。（BY-NC-SA 3.0），通过 [PCL](https://github.com/Meloong-Git/PCL) 整理的 `WikiEntries` 快照在运行时下载并缓存到数据目录，本仓库不直接分发该数据。
 - 图标来自各自 Mod / 整合包作者。
 
 ## 许可

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -106,7 +107,31 @@ public static class ChineseSearch
         {
             if (_wikiEntries is not null) return _wikiEntries;
 
-            // 先看本地缓存
+            // 0) 内置资源（随 exe 分发，连不上 GitHub 也能用）
+            try
+            {
+                var assembly = Assembly.GetExecutingAssembly();
+                var resourceName = assembly.GetManifestResourceNames()
+                    .FirstOrDefault(n => n.EndsWith("WikiEntries.txt", StringComparison.OrdinalIgnoreCase));
+                if (resourceName is not null)
+                {
+                    using var stream = assembly.GetManifestResourceStream(resourceName);
+                    if (stream is not null)
+                    {
+                        using var reader = new StreamReader(stream);
+                        var embedded = ParseWikiEntries(reader.ReadToEnd());
+                        if (embedded.Count > 1000)
+                        {
+                            _wikiEntries = embedded;
+                            Log.Info($"内置中文名库已加载：{embedded.Count} 条");
+                            return embedded;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Warn("读取内置中文名库失败：" + ex.Message); }
+
+            // 1) 本地缓存
             try
             {
                 if (File.Exists(WikiCachePath) && new FileInfo(WikiCachePath).Length > 100_000)

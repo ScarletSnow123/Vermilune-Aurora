@@ -45,9 +45,22 @@ public static class ChineseNames
             _loaded = true;
             try
             {
-                // 和中文搜索共用同一份运行时下载的 PCL WikiEntries 快照
-                if (!File.Exists(ChineseSearch.WikiCachePath)) return;
-                using var reader = new StreamReader(ChineseSearch.WikiCachePath, Encoding.UTF8);
+                TextReader reader;
+                if (File.Exists(ChineseSearch.WikiCachePath))
+                {
+                    reader = new StreamReader(ChineseSearch.WikiCachePath, Encoding.UTF8);
+                }
+                else
+                {
+                    var assembly = Assembly.GetExecutingAssembly();
+                    var name = assembly.GetManifestResourceNames()
+                        .FirstOrDefault(n => n.EndsWith("WikiEntries.txt", StringComparison.OrdinalIgnoreCase));
+                    if (name is null) return;
+                    var stream = assembly.GetManifestResourceStream(name);
+                    if (stream is null) return;
+                    reader = new StreamReader(stream, Encoding.UTF8);
+                }
+                using var _readerScope = reader;
                 while (reader.ReadLine() is { } line)
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;

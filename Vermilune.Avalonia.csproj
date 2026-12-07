@@ -28,6 +28,7 @@
     <EmbeddedResource Remove="WebHost\**" />
     <AvaloniaResource Remove="WebHost\**" />
     <AvaloniaResource Include="Assets\*.png" />
+    <EmbeddedResource Include="Assets\WikiEntries.txt" />
     <AvaloniaResource Include="Assets\icons\*.png" />
     <AvaloniaXaml Remove="WebHost\**" />
   </ItemGroup>
