@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -22,12 +23,15 @@ public partial class DownloadPage : UserControl
     private bool _busy;
     private bool _loadedManifest;
     private bool _ready;
-    private readonly List<CommunityEntry> _community = new();
+    private readonly System.Collections.ObjectModel.ObservableCollection<CommunityEntry> _community = new();
     private int _communityOffset;
+    private bool _communityLoading;
+    private bool _communityExhausted;
 
     public DownloadPage()
     {
         InitializeComponent();
+        CommunityList.ItemsSource = _community;
         TaskList.ItemsSource = TaskCenter.Tasks;
         TaskCenter.Changed += OnChanged;
         Loaded += (_, _) =>
@@ -291,8 +295,23 @@ public partial class DownloadPage : UserControl
 
     private void LoadMore_Click(object? sender, RoutedEventArgs e) => _ = CommunitySearchAsync(append: true);
 
+    /// <summary>滚到底自动接着拉，跟旧版一样一直往下滑。</summary>
+    private void Community_ScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (_communityLoading || _communityExhausted || _community.Count == 0) return;
+
+        var viewer = e.Source as ScrollViewer
+                     ?? CommunityList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (viewer is null) return;
+        if (viewer.Offset.Y + viewer.Viewport.Height < viewer.Extent.Height - 240) return;
+
+        _ = CommunitySearchAsync(append: true);
+    }
+
     private async Task CommunitySearchAsync(bool append = false)
     {
+        if (_communityLoading) return;
+        _communityLoading = true;
         var query = CommunitySearchBox.Text?.Trim() ?? "";
         var type = (CommunityTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "modpack";
         var offset = append ? _communityOffset : 0;
@@ -314,14 +333,14 @@ public partial class DownloadPage : UserControl
                 resourceType, query, mcVersion, loaderTag, offset, CancellationToken.None);
 
             var entries = results.Select(r => new CommunityEntry(r)).ToList();
-            if (!append) _community.Clear();
-            _community.AddRange(entries);
+            if (!append) { _community.Clear(); _communityExhausted = false; }
+            _communityExhausted = results.Count < 20;
+            foreach (var entry in entries) _community.Add(entry);
             _communityOffset = offset + results.Count;
-            CommunityList.ItemsSource = null;
-            CommunityList.ItemsSource = _community.ToList();
+
             CommunityCountText.Text = $"{_community.Count} 个";
             CommunityHint.Text = _community.Count == 0 ? "" : $"已显示 {_community.Count} 个";
-            LoadMoreButton.IsVisible = results.Count >= 20;
+            LoadMoreButton.IsVisible = false; // 滚到底自动加载，按钮不用露脸
             CommunityStatus.Text = _community.Count == 0 ? "啥也没找到，换个词试试。" : "挑一个，右边看详情。";
             if (!append && _community.Count > 0) CommunityList.SelectedIndex = 0;
 
@@ -335,6 +354,10 @@ public partial class DownloadPage : UserControl
         {
             CommunityStatus.Text = "搜索翻车了：" + ex.Message;
             Log.Error(ex, "社区资源搜索失败");
+        }
+        finally
+        {
+            _communityLoading = false;
         }
     }
 
