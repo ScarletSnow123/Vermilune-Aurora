@@ -269,17 +269,23 @@ public partial class VersionsPage : UserControl
 
                 if (kind == "mods")
                 {
-                    // 常见命名：assets/<modid>/icon.png；也有根目录 icon.png、logo.png；
+                    // 常见命名：assets/<modid>/icon.png、根目录 icon.png、xxx_logo.png；
                     // 最后才退回 pack.png（有些 Mod 自带示例资源包）
-                    int score = fileName switch
-                    {
-                        "icon.png" => name.Contains('/') ? 1 : 0,
-                        "logo.png" => 2,
-                        "pack.png" => 4,
-                        _ => -1
-                    };
-                    if (score < 0) continue;
-                    if (fileName != "icon.png" && fileName != "logo.png" && fileName != "pack.png") continue;
+                    var isImage = fileName.EndsWith(".png") || fileName.EndsWith(".webp")
+                                  || fileName.EndsWith(".jpg") || fileName.EndsWith(".jpeg");
+                    if (!isImage) continue;
+
+                    var isPack = fileName == "pack.png";
+                    var hasBrand = fileName.Contains("icon") || fileName.Contains("logo") || isPack;
+                    if (!hasBrand) continue;
+
+                    var score = isPack
+                        ? (name.Contains('/') ? 6 : 4)
+                        : fileName == "icon.png"
+                            ? (name.Contains('/') ? 1 : 0)
+                            : fileName == "logo.png"
+                                ? (name.Contains('/') ? 2 : 1)
+                                : (name.Contains('/') ? 3 : 2);
                     if (score > bestScore || (score == bestScore && name.Length >= bestLength)) continue;
                     best = name;
                     bestScore = score;
@@ -288,10 +294,12 @@ public partial class VersionsPage : UserControl
                 else
                 {
                     // 资源包 / 光影 / 存档：只认根目录那一张
-                    var isRootPack = name.Equals("pack.png", StringComparison.OrdinalIgnoreCase);
-                    var isRootIcon = name.Equals("icon.png", StringComparison.OrdinalIgnoreCase);
-                    if (!isRootPack && !isRootIcon) continue;
-                    var score = isRootIcon ? 0 : 1;
+                    var isRootPack = fileName == "pack.png";
+                    var isRootIcon = fileName == "icon.png";
+                    var isRootBrand = !name.Contains('/') && (fileName.Contains("icon") || fileName.Contains("logo"))
+                                      && (fileName.EndsWith(".png") || fileName.EndsWith(".jpg") || fileName.EndsWith(".jpeg"));
+                    if (!isRootPack && !isRootIcon && !isRootBrand) continue;
+                    var score = isRootIcon ? 0 : isRootBrand ? 1 : 2;
                     if (score > bestScore || (score == bestScore && name.Length >= bestLength)) continue;
                     best = name;
                     bestScore = score;
@@ -333,7 +341,24 @@ public partial class VersionsPage : UserControl
         }
         return null;
     }
-    /// <summary>实例封面：整合包安装时会往游戏目录写 icon.png，没有就留首字母占位。</summary>
+    private static Bitmap? _defaultInstanceIcon;
+    private static bool _defaultInstanceIconTried;
+
+    private static Bitmap? DefaultInstanceIcon()
+    {
+        if (_defaultInstanceIconTried) return _defaultInstanceIcon;
+        _defaultInstanceIconTried = true;
+        try
+        {
+            using var stream = global::Avalonia.Platform.AssetLoader.Open(
+                new Uri("avares://Vermilune_Aurora/Assets/instance-default.png"));
+            _defaultInstanceIcon = new Bitmap(stream);
+        }
+        catch { _defaultInstanceIcon = null; }
+        return _defaultInstanceIcon;
+    }
+
+    /// <summary>实例封面：整合包安装时会往游戏目录写 icon.png，没有就用默认草方块。</summary>
     private async Task LoadVersionIconsAsync(List<VersionInfo> versions)
     {
         foreach (var version in versions)
@@ -364,9 +389,7 @@ public partial class VersionsPage : UserControl
                     }
                     catch { return null; }
                 });
-                if (bytes is null) continue;
-
-                var bitmap = DecodeIcon(bytes);
+                var bitmap = bytes is null ? DefaultInstanceIcon() : DecodeIcon(bytes);
                 if (bitmap is null) continue;
                 _versionIcons[version.Id] = bitmap;
 
