@@ -27,8 +27,8 @@
     <None Remove="WebHost\**" />
     <EmbeddedResource Remove="WebHost\**" />
     <AvaloniaResource Remove="WebHost\**" />
-    <AvaloniaResource Include="Assets\logo.png" />
-    <AvaloniaResource Include="Assets\instance-default.png" />
+    <AvaloniaResource Include="Assets\*.png" />
+    <AvaloniaResource Include="Assets\icons\*.png" />
     <AvaloniaXaml Remove="WebHost\**" />
   </ItemGroup>
 

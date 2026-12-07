@@ -12,7 +12,8 @@
     <Grid RowDefinitions="*,Auto,Auto,Auto">
 
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
-        <Image Source="avares://Vermilune_Aurora/Assets/logo.png" Width="88" Height="88" />
+        <Image Source="avares://Vermilune_Aurora/Assets/logo.png" Width="88" Height="88"
+               Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
           <TextBlock Text="VERMILUNE" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource SplashTitleBrush}" />
           <TextBlock Text="·" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />

@@ -54,6 +54,8 @@
               <Button Classes="soft" Content="重命名" Click="Rename_Click" />
               <Button Classes="soft" Content="复制一份" Click="Copy_Click" />
               <Button Classes="soft" Content="刷新一下" Click="Refresh_Click" />
+              <Button Classes="soft" Content="换图标" Click="ChangeIcon_Click" />
+              <Button Classes="ghost" Content="恢复图标" Click="ResetIcon_Click" />
               <Button Classes="danger" Content="删掉" Click="Delete_Click" />
             </StackPanel>
             <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />

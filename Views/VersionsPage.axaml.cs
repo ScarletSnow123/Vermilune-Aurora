@@ -10,6 +10,7 @@ using System.ComponentModel;
 using System.IO.Compression;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -235,6 +236,91 @@ public partial class VersionsPage : UserControl
         }
     }
 
+    private static byte[]? ReadVersionIconBytes(VersionInfo version)
+    {
+        try
+        {
+            var candidates = new List<string>();
+            try { candidates.Add(Path.Combine(GameDataSyncService.GameDir(version), "icon.png")); } catch { }
+            try
+            {
+                var versionDir = Path.GetDirectoryName(version.JsonPath);
+                if (!string.IsNullOrWhiteSpace(versionDir)) candidates.Add(Path.Combine(versionDir, "icon.png"));
+            }
+            catch { }
+
+            var icon = candidates.FirstOrDefault(File.Exists);
+            if (icon is null) return null;
+            var info = new FileInfo(icon);
+            if (info.Length <= 0 || info.Length > 4 * 1024 * 1024) return null;
+            return File.ReadAllBytes(icon);
+        }
+        catch { return null; }
+    }
+
+    private async void ChangeIcon_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var top = TopLevel.GetTopLevel(this);
+        if (top?.StorageProvider is null)
+        {
+            StatusText.Text = "这边打不开文件选择器。";
+            return;
+        }
+
+        try
+        {
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "给「" + _selected.DisplayName + "」换张图标",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("图片")
+                    {
+                        Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp" }
+                    }
+                }
+            });
+            var file = files.FirstOrDefault();
+            if (file is null) return;
+
+            await using var stream = await file.OpenReadAsync();
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            if (!InstanceIconService.SaveCustom(_selected.Id, memory.ToArray(), out var error))
+            {
+                StatusText.Text = error;
+                return;
+            }
+
+            ReloadIcon(_selected);
+            StatusText.Text = "图标换好了，下次启动也还在。";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "换图标失败：" + ex.Message;
+        }
+    }
+
+    private void ResetIcon_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        InstanceIconService.ClearCustom(_selected.Id);
+        ReloadIcon(_selected);
+        StatusText.Text = "图标恢复成默认了。";
+    }
+
+    private void ReloadIcon(VersionInfo version)
+    {
+        _versionIcons.Remove(version.Id);
+        if (VersionList.ItemsSource is IEnumerable<VersionRow> rows)
+        {
+            var row = rows.FirstOrDefault(r => r.Version.Id == version.Id);
+            if (row is not null) row.Icon = null;
+        }
+        _ = LoadVersionIconsAsync(new List<VersionInfo> { version });
+    }
     /// <summary>图标可能是 webp / 特殊 png，先让 Skia 解一遍再转 Avalonia 位图。</summary>
     private static Bitmap? DecodeIcon(byte[] bytes)
     {
@@ -368,28 +454,15 @@ public partial class VersionsPage : UserControl
 
             try
             {
-                var bytes = await Task.Run(() =>
+                // 优先级：用户自定义 > 实例自带 icon.png > 加载器默认图 > 草方块兜底
+                var bitmap = InstanceIconService.LoadCustom(version.Id);
+                if (bitmap is null)
                 {
-                    try
-                    {
-                        var candidates = new List<string>();
-                        try { candidates.Add(Path.Combine(GameDataSyncService.GameDir(version), "icon.png")); } catch { }
-                        try
-                        {
-                            var versionDir = Path.GetDirectoryName(version.JsonPath);
-                            if (!string.IsNullOrWhiteSpace(versionDir)) candidates.Add(Path.Combine(versionDir, "icon.png"));
-                        }
-                        catch { }
-
-                        var icon = candidates.FirstOrDefault(File.Exists);
-                        if (icon is null) return null;
-                        var info = new FileInfo(icon);
-                        if (info.Length <= 0 || info.Length > 4 * 1024 * 1024) return null;
-                        return File.ReadAllBytes(icon);
-                    }
-                    catch { return null; }
-                });
-                var bitmap = bytes is null ? DefaultInstanceIcon() : DecodeIcon(bytes);
+                    var bytes = await Task.Run(() => ReadVersionIconBytes(version));
+                    if (bytes is not null) bitmap = DecodeIcon(bytes);
+                }
+                bitmap ??= InstanceIconService.LoadDefault(version.Loader);
+                bitmap ??= DefaultInstanceIcon();
                 if (bitmap is null) continue;
                 _versionIcons[version.Id] = bitmap;
 
