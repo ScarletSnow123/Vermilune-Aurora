@@ -104,10 +104,11 @@ public partial class MainWindow : Window
         if (ToastStack.ItemsSource is null) ToastStack.ItemsSource = _toasts;
 
         var item = new ToastItem(title, body);
-        if (_toasts.Count < MaxToasts)
+        if (_toasts.Count(x => !x.Leaving) < MaxToasts)
         {
             _toasts.Insert(0, item);
             StartToastTimer(item);
+            item.OpacityValue = 1;
         }
         else
         {
@@ -129,7 +130,7 @@ public partial class MainWindow : Window
             var left = 1 - (DateTime.UtcNow - started).TotalMilliseconds / lifetime.TotalMilliseconds;
             if (left <= 0)
             {
-                ExpireToast(item);
+                FadeOutToast(item);
                 return;
             }
 
@@ -140,21 +141,51 @@ public partial class MainWindow : Window
         RequestAnimationFrame(Frame);
     }
 
-    private void ExpireToast(ToastItem item)
+    /// <summary>先淡出，再把排队的那条补进来，避免“啪”一下换人。</summary>
+    private void FadeOutToast(ToastItem item)
     {
-        _toasts.Remove(item);
-        if (_pendingToasts.Count > 0)
+        if (item.Leaving) return;
+        item.Leaving = true;
+        item.OpacityValue = 0;
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+        timer.Tick += (_, _) =>
         {
-            var next = _pendingToasts.Dequeue();
-            _toasts.Add(next);
-            StartToastTimer(next);
-        }
-        UpdateToastOverflow();
+            timer.Stop();
+            _toasts.Remove(item);
+            if (_pendingToasts.Count > 0)
+            {
+                var next = _pendingToasts.Dequeue();
+                _toasts.Add(next);
+                StartToastTimer(next);
+                next.OpacityValue = 1;
+            }
+            UpdateToastOverflow();
+        };
+        timer.Start();
     }
+    private DispatcherTimer? _toastChipTimer;
+
     private void UpdateToastOverflow()
     {
-        ToastOverflowChip.IsVisible = _pendingToasts.Count > 0;
-        ToastOverflowText.Text = "+" + _pendingToasts.Count;
+        _toastChipTimer?.Stop();
+        if (_pendingToasts.Count > 0)
+        {
+            ToastOverflowText.Text = "+" + _pendingToasts.Count;
+            ToastOverflowChip.IsVisible = true;
+            ToastOverflowChip.Opacity = 1;
+            return;
+        }
+
+        // 队列空了：先淡出，再撤掉
+        ToastOverflowChip.Opacity = 0;
+        _toastChipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _toastChipTimer.Tick += (_, _) =>
+        {
+            _toastChipTimer?.Stop();
+            if (_pendingToasts.Count == 0) ToastOverflowChip.IsVisible = false;
+        };
+        _toastChipTimer.Start();
     }
 
     private sealed class ToastItem : System.ComponentModel.INotifyPropertyChanged
@@ -169,6 +200,19 @@ public partial class MainWindow : Window
 
         public string Title { get; }
         public string Body { get; }
+        public bool Leaving { get; set; }
+
+        private double _opacity;
+        public double OpacityValue
+        {
+            get => _opacity;
+            set
+            {
+                if (Math.Abs(_opacity - value) < 0.001) return;
+                _opacity = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(OpacityValue)));
+            }
+        }
 
         public double Remaining
         {

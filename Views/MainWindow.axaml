@@ -143,7 +143,12 @@
           <DataTemplate>
             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
-                    >
+                    Opacity="{Binding OpacityValue, Mode=OneWay}">
+              <Border.Transitions>
+                <Transitions>
+                  <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                </Transitions>
+              </Border.Transitions>
               <StackPanel Spacing="3">
                 <TextBlock Text="{Binding Title}" Classes="micro" />
                 <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource TextBrush}"
@@ -155,9 +160,14 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <Border x:Name="ToastOverflowChip" HorizontalAlignment="Right" IsVisible="False"
+      <Border x:Name="ToastOverflowChip" HorizontalAlignment="Right" IsVisible="False" Opacity="0"
               Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
               BorderThickness="1" CornerRadius="10" Padding="8,2">
+        <Border.Transitions>
+          <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+          </Transitions>
+        </Border.Transitions>
         <TextBlock x:Name="ToastOverflowText" Classes="micro" Text="" />
       </Border>
     </StackPanel>
