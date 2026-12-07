@@ -28,6 +28,7 @@ public partial class DownloadPage : UserControl
     private bool _communityLoading;
     private string _communityQuery = "";
     private string _communitySource = "modrinth";
+    private List<ResourceFileInfo> _communityFiles = new();
     private bool _communityExhausted;
 
     public DownloadPage()
@@ -306,6 +307,61 @@ public partial class DownloadPage : UserControl
         if (tag == "community" && _community.Count == 0 && _ready) _ = CommunitySearchAsync();
     }
 
+    private async Task LoadCommunityFilesAsync(ResourceProject project)
+    {
+        try
+        {
+            var app = LauncherApp.I;
+            var target = app.Versions.Versions.FirstOrDefault(v => v.Id == TargetBox.SelectedItem as string);
+            var mcVersion = project.Type == ResourceType.Mod ? target?.MinecraftVersion : null;
+            var loader = project.Type == ResourceType.Mod ? LoaderTag(target?.Loader) : null;
+
+            List<ResourceFileInfo> files;
+            if (project.Source == ResourceSource.CurseForge)
+                files = await app.CurseForge.GetFilesAsync(project, mcVersion, loader, CancellationToken.None);
+            else
+                files = await app.Modrinth.GetFilesAsync(project, mcVersion, loader, CancellationToken.None);
+
+            if (CommunityList.SelectedItem is not CommunityEntry current || current.Project.Id != project.Id) return;
+            _communityFiles = files;
+            CommunityVersionBox.ItemsSource = files.Select(f => f.Display).ToList();
+            CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
+            if (files.Count == 0) CommunityStatus.Text = "这个实例/加载器下没有可用文件。";
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("拉取可选版本失败：" + ex.Message);
+        }
+    }
+    private void CommunityOpenWebsite_Click(object? sender, RoutedEventArgs e)
+    {
+        if (CommunityList.SelectedItem is not CommunityEntry entry) return;
+        if (string.IsNullOrWhiteSpace(entry.Project.WebsiteUrl))
+        {
+            CommunityStatus.Text = "这个项目没给主页地址。";
+            return;
+        }
+        Shell.OpenUrl(entry.Project.WebsiteUrl);
+    }
+
+    private async void CommunityOpenMcmod_Click(object? sender, RoutedEventArgs e)
+    {
+        if (CommunityList.SelectedItem is not CommunityEntry entry) return;
+        var title = string.IsNullOrWhiteSpace(entry.Project.ChineseTitle)
+            ? entry.Project.Title
+            : entry.Project.ChineseTitle;
+        CommunityStatus.Text = "去 MC 百科找一下…";
+        try
+        {
+            var url = await McmodService.GetDetailOrSearchAsync(title);
+            Shell.OpenUrl(url);
+            CommunityStatus.Text = "已经在浏览器里打开了。";
+        }
+        catch (Exception ex)
+        {
+            CommunityStatus.Text = "MC 百科没找到：" + ex.Message;
+        }
+    }
     private void LoaderList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         InstallLoaderButton.IsEnabled = LoaderList.SelectedItem is ListBoxItem;
@@ -548,6 +604,8 @@ public partial class DownloadPage : UserControl
             DetailIcon.Source = null;
             DetailBranches.Text = "";
             DetailBranches.IsVisible = false;
+            CommunityVersionBox.ItemsSource = null;
+            _communityFiles = new();
             return;
         }
 
@@ -561,6 +619,7 @@ public partial class DownloadPage : UserControl
         DetailIcon.Source = entry.Icon;
         SetBranches(project.Loaders);
         if (project.Loaders.Count <= 1) _ = LoadBranchesAsync(project);
+        _ = LoadCommunityFilesAsync(project);
         CommunityInstallButton.IsEnabled = !_busy;
     }
 
@@ -708,7 +767,10 @@ public partial class DownloadPage : UserControl
                 files = await app.Modrinth.GetFilesAsync(project, target?.MinecraftVersion,
                     type == ResourceType.Mod ? LoaderTag(target?.Loader) : null, CancellationToken.None);
             }
-            var file = files.FirstOrDefault() ?? throw new InvalidOperationException("这个项目没有可下载的文件。");
+            var picked = CommunityVersionBox.SelectedIndex;
+            var file = (picked >= 0 && picked < files.Count ? files[picked] : null)
+                       ?? files.FirstOrDefault()
+                       ?? throw new InvalidOperationException("这个项目没有可下载的文件。");
 
             var result = type switch
             {

@@ -217,6 +217,23 @@ public partial class ModSearchDialog : Window
         }
     }
 
+    private async void OpenMcmod_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ResultList.SelectedItem is not ResourceProject project) return;
+        var title = string.IsNullOrWhiteSpace(project.ChineseTitle) ? project.Title : project.ChineseTitle;
+        StatusText.Text = "去 MC 百科找一下…";
+        try
+        {
+            var url = await McmodService.GetDetailOrSearchAsync(title);
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = url, UseShellExecute = true }); }
+            catch (Exception ex) { StatusText.Text = "浏览器没打开：" + ex.Message; return; }
+            StatusText.Text = "已经在浏览器里打开了。";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "MC 百科没找到：" + ex.Message;
+        }
+    }
     private void OpenPage_Click(object? sender, RoutedEventArgs e)
     {
         if (ResultList.SelectedItem is not ResourceProject project) return;
