@@ -518,6 +518,18 @@
           <Border Classes="row">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="中文名库" />
+                <TextBlock x:Name="AdvWikiStatusText" Classes="muted" Text="内置快照" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="soft" Content="更新" Click="AdvUpdateWiki_Click" />
+                <Button Classes="ghost" Content="恢复内置" Click="AdvResetWiki_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="缓存" />
                 <TextBlock x:Name="AdvCacheSizeText" Classes="muted" Text="算一下…" />
               </StackPanel>

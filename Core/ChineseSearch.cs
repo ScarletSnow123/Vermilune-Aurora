@@ -107,80 +107,28 @@ public static class ChineseSearch
         {
             if (_wikiEntries is not null) return _wikiEntries;
 
-            // 0) 内置资源（随 exe 分发，连不上 GitHub 也能用）
-            try
+            // 1) 数据目录里的更新版优先（用户手动更新/自动更新过）
+            var cached = LoadFromFile();
+            if (cached is not null)
             {
-                var assembly = Assembly.GetExecutingAssembly();
-                var resourceName = assembly.GetManifestResourceNames()
-                    .FirstOrDefault(n => n.EndsWith("WikiEntries.txt", StringComparison.OrdinalIgnoreCase));
-                if (resourceName is not null)
-                {
-                    using var stream = assembly.GetManifestResourceStream(resourceName);
-                    if (stream is not null)
-                    {
-                        using var reader = new StreamReader(stream);
-                        var embedded = ParseWikiEntries(reader.ReadToEnd());
-                        if (embedded.Count > 1000)
-                        {
-                            _wikiEntries = embedded;
-                            Log.Info($"内置中文名库已加载：{embedded.Count} 条");
-                            return embedded;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex) { Log.Warn("读取内置中文名库失败：" + ex.Message); }
-
-            // 1) 本地缓存
-            try
-            {
-                if (File.Exists(WikiCachePath) && new FileInfo(WikiCachePath).Length > 100_000)
-                {
-                    _wikiEntries = ParseWikiEntries(File.ReadAllText(WikiCachePath));
-                    if (_wikiEntries.Count > 1000) return _wikiEntries;
-                    _wikiEntries = null;
-                }
-            }
-            catch { }
-
-            var urls = new[]
-            {
-                WikiFileUrl,
-                "https://gh-proxy.com/" + WikiFileUrl,
-                "https://ghproxy.net/" + WikiFileUrl
-            };
-
-            foreach (var url in urls)
-            {
-                try
-                {
-                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    timeout.CancelAfter(TimeSpan.FromSeconds(12));
-                    var text = await HttpService.GetStringAsync(url, timeout.Token);
-                    if (string.IsNullOrWhiteSpace(text) || text.Length < 100_000) continue;
-
-                    var parsed = ParseWikiEntries(text);
-                    if (parsed.Count < 1000) continue;
-
-                    try
-                    {
-                        Directory.CreateDirectory(AppPaths.DataDir);
-                        await File.WriteAllTextAsync(WikiCachePath, text, timeout.Token);
-                    }
-                    catch { }
-
-                    _wikiEntries = parsed;
-                    Log.Info($"中文名库已加载：{parsed.Count} 条（来自 PCL WikiEntries）");
-                    return parsed;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-                {
-                    Log.Warn("加载中文名库失败（" + url + "）：" + ex.Message);
-                }
+                _wikiEntries = cached;
+                Log.Info($"中文名库已加载：{cached.Count} 条（数据目录）");
+                return cached;
             }
 
+            // 2) 内置快照（随 exe 分发，离线可用）
+            var embedded = LoadEmbedded();
+            if (embedded is not null)
+            {
+                _wikiEntries = embedded;
+                Log.Info($"内置中文名库已加载：{embedded.Count} 条");
+                return embedded;
+            }
+
+            // 3) 都没有才联网下载
+            var (ok, _) = await DownloadWikiAsync(ct);
             _wikiTried = true;
-            return null;
+            return ok ? _wikiEntries : null;
         }
         finally
         {
@@ -188,6 +136,122 @@ public static class ChineseSearch
         }
     }
 
+    private static Dictionary<string, string>? LoadFromFile()
+    {
+        try
+        {
+            if (!File.Exists(WikiCachePath) || new FileInfo(WikiCachePath).Length < 100_000) return null;
+            var parsed = ParseWikiEntries(File.ReadAllText(WikiCachePath));
+            return parsed.Count > 1000 ? parsed : null;
+        }
+        catch { return null; }
+    }
+
+    private static Dictionary<string, string>? LoadEmbedded()
+    {
+        try
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            var resourceName = assembly.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith("WikiEntries.txt", StringComparison.OrdinalIgnoreCase));
+            if (resourceName is null) return null;
+            using var stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream is null) return null;
+            using var reader = new StreamReader(stream);
+            var parsed = ParseWikiEntries(reader.ReadToEnd());
+            return parsed.Count > 1000 ? parsed : null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("读取内置中文名库失败：" + ex.Message);
+            return null;
+        }
+    }
+
+    private static IEnumerable<string> WikiSourceUrls()
+    {
+        const string main = "https://raw.githubusercontent.com/Meloong-Git/PCL/main/PCLCS/Resource/WikiEntries.txt";
+        yield return main;
+        yield return WikiFileUrl; // 固定版本，防止 main 结构变动
+        yield return "https://cdn.jsdelivr.net/gh/Meloong-Git/PCL@main/PCLCS/Resource/WikiEntries.txt";
+        yield return "https://ghfast.top/" + main;
+        yield return "https://gh-proxy.com/" + main;
+        yield return "https://ghproxy.net/" + main;
+        yield return "https://raw.gitmirror.com/Meloong-Git/PCL/main/PCLCS/Resource/WikiEntries.txt";
+    }
+
+    private static async Task<(bool Ok, string Message)> DownloadWikiAsync(CancellationToken ct)
+    {
+        foreach (var url in WikiSourceUrls())
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                var text = await HttpService.GetStringAsync(url, timeout.Token);
+                if (string.IsNullOrWhiteSpace(text) || text.Length < 100_000) continue;
+
+                var parsed = ParseWikiEntries(text);
+                if (parsed.Count < 1000) continue;
+
+                try
+                {
+                    Directory.CreateDirectory(AppPaths.DataDir);
+                    await File.WriteAllTextAsync(WikiCachePath, text, timeout.Token);
+                }
+                catch { }
+
+                _wikiEntries = parsed;
+                _wikiTried = false;
+                Log.Info($"中文名库已更新：{parsed.Count} 条（{url}）");
+                return (true, $"更新成功，共 {parsed.Count} 条");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                Log.Warn("下载中文名库失败（" + url + "）：" + ex.Message);
+            }
+        }
+
+        return (false, "所有下载源都不通；继续用当前数据（内置或上次更新的）");
+    }
+
+    /// <summary>手动/自动更新中文名库，成功后覆盖数据目录里的版本。</summary>
+    public static async Task<(bool Ok, string Message)> UpdateWikiDataAsync(CancellationToken ct = default)
+    {
+        await WikiLock.WaitAsync(ct);
+        try { return await DownloadWikiAsync(ct); }
+        finally { WikiLock.Release(); }
+    }
+
+    /// <summary>丢掉数据目录里的更新版，回到内置快照。</summary>
+    public static void ClearWikiCache()
+    {
+        try { if (File.Exists(WikiCachePath)) File.Delete(WikiCachePath); } catch { }
+        _wikiEntries = null;
+        _wikiTried = false;
+    }
+
+    public static bool HasUpdatedData => File.Exists(WikiCachePath);
+
+    public static string WikiSourceText => HasUpdatedData ? "数据目录（已更新）" : "内置快照";
+
+    public static int WikiEntryCount => _wikiEntries?.Count ?? 0;
+
+    /// <summary>启动时后台检查：30 天没更新过就悄悄试一次，失败无所谓。</summary>
+    public static async Task MaybeAutoUpdateAsync()
+    {
+        try
+        {
+            var need = !File.Exists(WikiCachePath) ||
+                       DateTime.UtcNow - File.GetLastWriteTimeUtc(WikiCachePath) > TimeSpan.FromDays(30);
+            if (!need) return;
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            var (ok, message) = await UpdateWikiDataAsync(cts.Token);
+            Log.Info("中文名库自动更新：" + (ok ? message : "跳过（" + message + "）"));
+        }
+        catch { }
+    }
     private static Dictionary<string, string> ParseWikiEntries(string text)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

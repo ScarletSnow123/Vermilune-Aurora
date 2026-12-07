@@ -52,6 +52,7 @@ public partial class App : Application
             ThemeService.RestoreCustomBackupIfNeeded();
             ThemeService.Apply();
             AccentService.Apply(LauncherApp.I.Settings.Accent);
+            _ = ChineseSearch.MaybeAutoUpdateAsync();
             FontService.Apply(LauncherApp.I.Settings.UiFont);
 
             splash.SetStatus("正在找 Java…");

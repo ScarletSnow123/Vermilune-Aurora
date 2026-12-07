@@ -74,6 +74,7 @@ public partial class SettingsPage : UserControl
 
             AdvDataDirText.Text = AppPaths.DataDir;
             AdvCacheSizeText.Text = "现在 " + FormatSize(DirSize(AppPaths.CacheDir));
+            UpdateWikiStatus();
 
             RailOpacitySlider.Value = Math.Clamp(Settings.RailOpacity * 100, 20, 100);
             RailOpacityText.Text = ((int)Math.Round(Settings.RailOpacity * 100)) + "%";
@@ -495,6 +496,24 @@ public partial class SettingsPage : UserControl
         else Shell.OpenFolder(AppPaths.DataDir);
     }
 
+    private void UpdateWikiStatus()
+    {
+        AdvWikiStatusText.Text = "来源：" + ChineseSearch.WikiSourceText +
+                                 (ChineseSearch.WikiEntryCount > 0 ? $" · 已加载 {ChineseSearch.WikiEntryCount} 条" : "");
+    }
+
+    private async void AdvUpdateWiki_Click(object? sender, RoutedEventArgs e)
+    {
+        AdvWikiStatusText.Text = "正在下载中文名库…（连不上会换镜像）";
+        var (ok, message) = await ChineseSearch.UpdateWikiDataAsync();
+        AdvWikiStatusText.Text = message + "；" + "来源：" + ChineseSearch.WikiSourceText;
+    }
+
+    private void AdvResetWiki_Click(object? sender, RoutedEventArgs e)
+    {
+        ChineseSearch.ClearWikiCache();
+        AdvWikiStatusText.Text = "已删掉更新版，下次搜索会用内置快照。";
+    }
     private void AdvClearCache_Click(object? sender, RoutedEventArgs e)
     {
         try
