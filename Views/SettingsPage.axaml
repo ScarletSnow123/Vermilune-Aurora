@@ -494,6 +494,15 @@
           <Border Classes="row">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="安装器页" />
+                <TextBlock Classes="muted" Text="默认藏起来；打开后下载页多出「安装器」页签" TextWrapping="Wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" x:Name="InstallerTabSwitch" VerticalAlignment="Center" IsCheckedChanged="InstallerTab_Toggled" />
+            </Grid>
+          </Border>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="调试面板" />
                 <TextBlock Classes="muted" Text="造通知、造任务、量延迟" />
               </StackPanel>

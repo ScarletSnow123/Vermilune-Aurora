@@ -136,6 +136,8 @@ public sealed class AppSettings
 
     /// <summary>性能模式：关闭窗口透明/圆角，让 WPF 走硬件合成，动画更顺；重启后生效。</summary>
     public bool PerformanceMode { get; set; }
+    /// <summary>调试设置：是否在下载页显示「安装器」页签，默认藏起来。</summary>
+    public bool ShowInstallerTab { get; set; }
     public string FeaturedImage { get; set; } = "";
     public string FeaturedTitle { get; set; } = "Vermilune 1.3分支";
     public string FeaturedSubtitle { get; set; } = "这个卡片可以自定义哦！";

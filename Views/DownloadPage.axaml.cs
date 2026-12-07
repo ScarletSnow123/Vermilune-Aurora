@@ -39,6 +39,8 @@ public partial class DownloadPage : UserControl
         TaskCenter.Changed += OnChanged;
         Loaded += (_, _) =>
         {
+            ApplyInstallerTabVisibility();
+            try { LauncherApp.I.SettingsChanged += () => Dispatcher.UIThread.Post(ApplyInstallerTabVisibility); } catch { }
             FillTargets();
             _ = EnsureManifestAsync();
         };
@@ -48,7 +50,19 @@ public partial class DownloadPage : UserControl
 
     public void ShowCommunityTab() => CommunityTab.IsChecked = true;
 
-    public void ShowInstallerTab() => InstallerTab.IsChecked = true;
+    public void ShowInstallerTab()
+    {
+        InstallerTab.IsVisible = true;
+        InstallerTab.IsChecked = true;
+    }
+
+    private void ApplyInstallerTabVisibility()
+    {
+        var show = LauncherApp.I.Settings.ShowInstallerTab ||
+                   Environment.GetCommandLineArgs().Contains("--installer-tab");
+        InstallerTab.IsVisible = show;
+        if (!show && InstallerTab.IsChecked == true) CommunityTab.IsChecked = true;
+    }
 
     private void OnChanged() => Dispatcher.UIThread.Post(Refresh);
 

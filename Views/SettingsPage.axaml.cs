@@ -50,6 +50,7 @@ public partial class SettingsPage : UserControl
             EffectsSwitch.IsChecked = Settings.EnableVisualEffects;
             PerformanceSwitch.IsChecked = Settings.PerformanceMode;
             IsolationSwitch.IsChecked = Settings.VersionIsolation;
+        InstallerTabSwitch.IsChecked = Settings.ShowInstallerTab;
 
             MemorySlider.Value = Math.Clamp(Settings.MemoryMb, (int)MemorySlider.Minimum, (int)MemorySlider.Maximum);
             MemoryText.Text = $"{Settings.MemoryMb} MB";
@@ -692,6 +693,13 @@ public partial class SettingsPage : UserControl
         Save();
     }
 
+    private void InstallerTab_Toggled(object? sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        Settings.ShowInstallerTab = InstallerTabSwitch.IsChecked == true;
+        Save();
+        LauncherApp.I.RaiseSettingsChanged();
+    }
     private void Performance_Toggled(object? sender, RoutedEventArgs e)
     {
         if (_loading) return;
