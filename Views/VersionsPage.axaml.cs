@@ -229,13 +229,26 @@ public partial class VersionsPage : UserControl
             {
                 var bytes = await Task.Run(() => ReadIconBytes(row, kind));
                 if (bytes is null) continue;
-                using var stream = new MemoryStream(bytes);
-                row.Icon = new Bitmap(stream);
+                row.Icon = DecodeIcon(bytes);
             }
             catch { /* 图标只是锦上添花，失败就算了 */ }
         }
     }
 
+    /// <summary>图标可能是 webp / 特殊 png，先让 Skia 解一遍再转 Avalonia 位图。</summary>
+    private static Bitmap? DecodeIcon(byte[] bytes)
+    {
+        try
+        {
+            using var skBitmap = SkiaSharp.SKBitmap.Decode(bytes);
+            if (skBitmap is null) return null;
+            using var image = SkiaSharp.SKImage.FromBitmap(skBitmap);
+            using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            using var ms = new MemoryStream(data.ToArray());
+            return new Bitmap(ms);
+        }
+        catch { return null; }
+    }
     private static byte[]? ReadIconBytes(EntryRow row, string kind)
     {
         const int maxBytes = 1024 * 1024;
@@ -244,17 +257,46 @@ public partial class VersionsPage : UserControl
         {
             using var zip = ZipFile.OpenRead(path);
             string? best = null;
+            var bestScore = int.MaxValue;
+            var bestLength = int.MaxValue;
+
             foreach (var entry in zip.Entries)
             {
                 if (entry.Length <= 0 || entry.Length > maxBytes) continue;
                 var name = entry.FullName.Replace('\\', '/');
-                bool match = kind == "mods"
-                    ? (name.StartsWith("assets/", StringComparison.OrdinalIgnoreCase) &&
-                       name.EndsWith("/icon.png", StringComparison.OrdinalIgnoreCase))
-                    : name.Equals("pack.png", StringComparison.OrdinalIgnoreCase) ||
-                      name.Equals("icon.png", StringComparison.OrdinalIgnoreCase);
-                if (!match) continue;
-                if (best is null || name.Length < best.Length) best = name;
+                var lower = name.ToLowerInvariant();
+                var fileName = lower[(lower.LastIndexOf('/') + 1)..];
+
+                if (kind == "mods")
+                {
+                    // 常见命名：assets/<modid>/icon.png；也有根目录 icon.png、logo.png；
+                    // 最后才退回 pack.png（有些 Mod 自带示例资源包）
+                    int score = fileName switch
+                    {
+                        "icon.png" => name.Contains('/') ? 1 : 0,
+                        "logo.png" => 2,
+                        "pack.png" => 4,
+                        _ => -1
+                    };
+                    if (score < 0) continue;
+                    if (fileName != "icon.png" && fileName != "logo.png" && fileName != "pack.png") continue;
+                    if (score > bestScore || (score == bestScore && name.Length >= bestLength)) continue;
+                    best = name;
+                    bestScore = score;
+                    bestLength = name.Length;
+                }
+                else
+                {
+                    // 资源包 / 光影 / 存档：只认根目录那一张
+                    var isRootPack = name.Equals("pack.png", StringComparison.OrdinalIgnoreCase);
+                    var isRootIcon = name.Equals("icon.png", StringComparison.OrdinalIgnoreCase);
+                    if (!isRootPack && !isRootIcon) continue;
+                    var score = isRootIcon ? 0 : 1;
+                    if (score > bestScore || (score == bestScore && name.Length >= bestLength)) continue;
+                    best = name;
+                    bestScore = score;
+                    bestLength = name.Length;
+                }
             }
             if (best is null) return null;
             using var entryStream = zip.GetEntry(best)!.Open();
@@ -305,9 +347,17 @@ public partial class VersionsPage : UserControl
                 {
                     try
                     {
-                        var dir = GameDataSyncService.GameDir(version);
-                        var icon = Path.Combine(dir, "icon.png");
-                        if (!File.Exists(icon)) return null;
+                        var candidates = new List<string>();
+                        try { candidates.Add(Path.Combine(GameDataSyncService.GameDir(version), "icon.png")); } catch { }
+                        try
+                        {
+                            var versionDir = Path.GetDirectoryName(version.JsonPath);
+                            if (!string.IsNullOrWhiteSpace(versionDir)) candidates.Add(Path.Combine(versionDir, "icon.png"));
+                        }
+                        catch { }
+
+                        var icon = candidates.FirstOrDefault(File.Exists);
+                        if (icon is null) return null;
                         var info = new FileInfo(icon);
                         if (info.Length <= 0 || info.Length > 4 * 1024 * 1024) return null;
                         return File.ReadAllBytes(icon);
@@ -316,8 +366,8 @@ public partial class VersionsPage : UserControl
                 });
                 if (bytes is null) continue;
 
-                using var stream = new MemoryStream(bytes);
-                var bitmap = new Bitmap(stream);
+                var bitmap = DecodeIcon(bytes);
+                if (bitmap is null) continue;
                 _versionIcons[version.Id] = bitmap;
 
                 if (VersionList.ItemsSource is IEnumerable<VersionRow> rows)
