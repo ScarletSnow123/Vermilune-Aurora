@@ -63,7 +63,7 @@ public partial class MainWindow : Window
 
     private bool _dropBusy;
 
-    private static readonly string[] LoaderSuffixesForDrop = { ".jar", ".zip", ".mrpack", ".rar" };
+    private static readonly string[] LoaderSuffixesForDrop = { ".jar", ".zip", ".mrpack", ".rar", ".mcpack", ".mcaddon", ".mcworld" };
 
     private void OnWindowDragOver(object? sender, DragEventArgs e)
     {
@@ -74,10 +74,18 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private static bool IsBedrockPackage(string path)
+        => path.EndsWith(".mcpack", StringComparison.OrdinalIgnoreCase)
+           || path.EndsWith(".mcaddon", StringComparison.OrdinalIgnoreCase)
+           || path.EndsWith(".mcworld", StringComparison.OrdinalIgnoreCase);
+
     private static (string Kind, string Label) InspectDropFile(string path)
     {
         if (path.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
             return ("mod", "Mod");
+        // 基岩版的包：Java 版用不了，单独提示
+        if (IsBedrockPackage(path))
+            return ("bedrock", "基岩版包");
 
         if (!ArchiveHelper.IsSupported(path))
             return ("unknown", "");
@@ -122,15 +130,20 @@ public partial class MainWindow : Window
 
         var items = paths.Select(p => (Path: p, Kind: InspectDropFile(p))).ToList();
         var recognized = items.Where(x => x.Kind.Kind != "unknown").ToList();
-        if (recognized.Count == 0)
+        var bedrock = recognized.Where(x => x.Kind.Kind == "bedrock").ToList();
+        recognized = recognized.Where(x => x.Kind.Kind != "bedrock").ToList();
+
+        if (bedrock.Count > 0)
         {
-            await Dialogs.MessageDialog.InfoAsync(this, "没认出来",
-                "拖进来的东西看起来不是 mod、光影、资源包、整合包或存档压缩包。");
-            return;
+            await Dialogs.MessageDialog.InfoAsync(this, "这是基岩版的东西",
+                "拖进来的有：\n" + string.Join("\n", bedrock.Select(x => Path.GetFileName(x.Path))) +
+                "\n\n这些是基岩版（手机/主机版）的资源包或存档，Java 版 Minecraft 装不了。");
         }
 
+        if (recognized.Count == 0) return;
+
         var target = LauncherApp.I.CurrentVersion;
-        var needGameDir = recognized.Any(x => x.Kind.Kind != "modpack");
+        var needGameDir = recognized.Any(x => x.Kind.Kind is not ("modpack" or "bedrock"));
         if (needGameDir && target is null)
         {
             await Dialogs.MessageDialog.InfoAsync(this, "先选个版本", "主页先挑一个版本，不然不知道装到哪儿。");
