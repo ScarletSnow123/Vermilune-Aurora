@@ -32,6 +32,7 @@ public partial class DownloadPage : UserControl
     {
         InitializeComponent();
         CommunityList.ItemsSource = _community;
+        CommunityList.AddHandler(ScrollViewer.ScrollChangedEvent, Community_ScrollChanged, RoutingStrategies.Bubble, handledEventsToo: true);
         TaskList.ItemsSource = TaskCenter.Tasks;
         TaskCenter.Changed += OnChanged;
         Loaded += (_, _) =>
