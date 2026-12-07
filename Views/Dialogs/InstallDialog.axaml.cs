@@ -68,6 +68,7 @@ public partial class InstallDialog : Window
         VersionList.ItemsSource = items;
         CountText.Text = $"{items.Count} 个版本";
         if (items.Count > 0 && (_selected is null || !items.Contains(_selected))) VersionList.SelectedIndex = 0;
+        InstallButton.IsEnabled = items.Count > 0 && !_busy;
     }
 
     private void Version_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -87,8 +88,18 @@ public partial class InstallDialog : Window
 
     private async void Install_Click(object? sender, RoutedEventArgs e)
     {
-        if (_selected is null || _busy) return;
+        if (_busy) return;
+
+        // 选择事件偶尔没赶上时兜底：直接看列表当前项/第一项
+        _selected ??= VersionList.SelectedItem as RemoteVersion ?? (VersionList.ItemsSource as System.Collections.IEnumerable)?.Cast<RemoteVersion>().FirstOrDefault();
+        if (_selected is null)
+        {
+            StatusText.Text = "先挑一个版本再装。";
+            return;
+        }
         var remote = _selected;
+        InstallButton.Content = "正在安装…";
+        HintText.Text = "正在下载，点「取消」可以停掉";
         var app = LauncherApp.I;
 
         _busy = true;
@@ -103,6 +114,7 @@ public partial class InstallDialog : Window
             {
                 InstallBar.Value = p.Fraction * 100;
                 StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail);
+                HintText.Text = $"正在安装 {(int)(p.Fraction * 100)}%，点「取消」可以停掉";
             });
         });
 
@@ -178,6 +190,8 @@ public partial class InstallDialog : Window
         {
             _busy = false;
             InstallButton.IsEnabled = true;
+            InstallButton.Content = "开始安装";
+            HintText.Text = "任务会写进下载页的任务列表";
         }
     }
 
