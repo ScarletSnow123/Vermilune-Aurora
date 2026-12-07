@@ -15,7 +15,7 @@
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
           <TextBlock Classes="section" FontSize="14" Text="安装游戏" />
-          <TextBlock Classes="muted" Text="从官方清单装游戏，可顺手加 Fabric / Forge / Quilt" />
+          <TextBlock Classes="muted" Text="从官方清单装游戏，可顺手加 Forge / NeoForge / Fabric / Legacy Fabric / Quilt" />
         </StackPanel>
         <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
       </Grid>
@@ -45,13 +45,19 @@
             <TextBlock x:Name="SelectedSub" Classes="muted" TextWrapping="Wrap" />
             <TextBlock Classes="micro" Text="装哪种" />
             <ComboBox x:Name="LoaderBox" HorizontalAlignment="Stretch" Height="34" SelectedIndex="0">
-              <ComboBoxItem Content="原版（Vanilla）" />
-              <ComboBoxItem Content="Fabric（稳定版 Loader）" />
-              <ComboBoxItem Content="Forge（推荐版）" />
-              <ComboBoxItem Content="Quilt（最新版）" />
+              <ComboBoxItem Tag="vanilla"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/vanilla.png" Width="18" Height="18" /><TextBlock Text="Minecraft（原版）" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="optifine"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/optifine.png" Width="18" Height="18" /><TextBlock Text="OptiFine" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="forge"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/forge.png" Width="18" Height="18" /><TextBlock Text="Forge" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="neoforge"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/neoforge.png" Width="18" Height="18" /><TextBlock Text="NeoForge" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="cleanroom"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/cleanroom.png" Width="18" Height="18" /><TextBlock Text="Cleanroom" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="fabric"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/fabric.png" Width="18" Height="18" /><TextBlock Text="Fabric" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="legacyfabric"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/legacyfabric.png" Width="18" Height="18" /><TextBlock Text="Legacy Fabric" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="quilt"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/quilt.png" Width="18" Height="18" /><TextBlock Text="Quilt" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="labymod"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/labymod.png" Width="18" Height="18" /><TextBlock Text="LabyMod" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="liteloader"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/liteloader.png" Width="18" Height="18" /><TextBlock Text="LiteLoader" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
             </ComboBox>
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="会下载该版本的 JSON、客户端 jar、依赖库与完整资源文件；任务会出现在下载页，可随时取消。" />
+                       Text="会下载该版本的 JSON、客户端 jar、依赖库与完整资源文件；任务会出现在下载页，可随时取消。OptiFine / Cleanroom / LabyMod / LiteLoader 暂时只列出来，还没接自动化安装。" />
             <ProgressBar x:Name="InstallBar" Height="4" Minimum="0" Maximum="100" Value="0" />
             <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" />
           </StackPanel>

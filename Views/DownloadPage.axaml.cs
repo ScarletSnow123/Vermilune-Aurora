@@ -267,6 +267,26 @@ public partial class DownloadPage : UserControl
         if (tag == "community" && _community.Count == 0 && _ready) _ = CommunitySearchAsync();
     }
 
+    private void LoaderList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        InstallLoaderButton.IsEnabled = LoaderList.SelectedItem is ListBoxItem;
+    }
+
+    private async void InstallLoader_Click(object? sender, RoutedEventArgs e)
+    {
+        if (LoaderList.SelectedItem is not ListBoxItem item) return;
+        if (!int.TryParse(item.Tag?.ToString(), out var index)) return;
+
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var installed = await Dialogs.InstallDialog.ShowAsync(owner, index);
+        if (installed)
+        {
+            LauncherApp.I.Versions.Refresh();
+            _loadedManifest = false;
+            await LoadManifestAsync();
+        }
+    }
+
     private void GoVersions_Click(object? sender, RoutedEventArgs e)
         => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowPage("versions");
 

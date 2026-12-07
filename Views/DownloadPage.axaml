@@ -122,11 +122,24 @@
         </Grid>
       </Grid>
 
-      <Grid x:Name="InstallerPanel" Grid.Row="2" RowDefinitions="Auto,Auto" IsVisible="False" Margin="0,12,0,0">
+      <Grid x:Name="InstallerPanel" Grid.Row="2" RowDefinitions="Auto,*,Auto" IsVisible="False" Margin="0,12,0,0">
         <TextBlock Classes="muted" TextWrapping="Wrap"
-                   Text="装原版、Fabric、Forge、Quilt 的向导；也能直接吃 CurseForge / Modrinth 整合包 zip。" />
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
-          <Button Classes="soft" Content="打开安装向导" Click="OpenWizard_Click" />
+                   Text="和 PCL 一样先选加载器，再挑 MC 版本装。OptiFine / Cleanroom / LabyMod / LiteLoader 先占位，自动安装还没接。" />
+        <ListBox Grid.Row="1" x:Name="LoaderList" Margin="0,10,0,0" SelectionChanged="LoaderList_SelectionChanged"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBoxItem Tag="0"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/vanilla.png" Width="22" Height="22" /><TextBlock Text="Minecraft" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="1"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/optifine.png" Width="22" Height="22" /><TextBlock Text="OptiFine" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="2"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/forge.png" Width="22" Height="22" /><TextBlock Text="Forge" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="3"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/neoforge.png" Width="22" Height="22" /><TextBlock Text="NeoForge" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="4"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/cleanroom.png" Width="22" Height="22" /><TextBlock Text="Cleanroom" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="5"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/fabric.png" Width="22" Height="22" /><TextBlock Text="Fabric" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="6"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/legacyfabric.png" Width="22" Height="22" /><TextBlock Text="Legacy Fabric" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="7"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/quilt.png" Width="22" Height="22" /><TextBlock Text="Quilt" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="8"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/labymod.png" Width="22" Height="22" /><TextBlock Text="LabyMod" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+          <ListBoxItem Tag="9"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="avares://Vermilune_Aurora/Assets/icons/liteloader.png" Width="22" Height="22" /><TextBlock Text="LiteLoader" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+        </ListBox>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" Margin="0,12,0,0">
+          <Button x:Name="InstallLoaderButton" Classes="primary" Content="下一步" IsEnabled="False" Click="InstallLoader_Click" />
           <Button Classes="ghost" Content="导入整合包" Click="ImportPack_Click" />
         </StackPanel>
       </Grid>

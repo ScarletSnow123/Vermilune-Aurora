@@ -29,12 +29,16 @@ public partial class InstallDialog : Window
         Closed += (_, _) => _cts?.Cancel();
     }
 
-    public static async Task<bool> ShowAsync(Window? owner)
+    public static async Task<bool> ShowAsync(Window? owner, int presetLoader = 0, string? presetMcVersion = null)
     {
         if (owner is null) return false;
         var dialog = new InstallDialog();
+        if (presetLoader >= 0 && presetLoader < dialog.LoaderBox.ItemCount) dialog.LoaderBox.SelectedIndex = presetLoader;
+        dialog._presetMcVersion = presetMcVersion;
         return await dialog.ShowDialog<bool>(owner);
     }
+
+    private string? _presetMcVersion;
 
     private async Task LoadManifestAsync()
     {
@@ -98,6 +102,17 @@ public partial class InstallDialog : Window
             return;
         }
         var remote = _selected;
+
+        // PCL 列表里这些先占位：还没接自动化安装
+        if (LoaderBox.SelectedIndex is 1 or 4 or 8 or 9)
+        {
+            var names = new[] { "OptiFine", "", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
+            var name = names[LoaderBox.SelectedIndex];
+            StatusText.Text = $"{name} 还没接自动化安装：去官网下安装器装好，版本会出现在左边列表里。";
+            HintText.Text = "只接入了原版 / Forge / NeoForge / Fabric / Legacy Fabric / Quilt";
+            return;
+        }
+
         InstallButton.Content = "正在安装…";
         HintText.Text = "正在下载，点「取消」可以停掉";
         var app = LauncherApp.I;
@@ -128,9 +143,13 @@ public partial class InstallDialog : Window
                 string installed;
                 switch (LoaderBox.SelectedIndex)
                 {
-                    case 1:
+                    case 5:
                         StatusText.Text = "加 Fabric Loader…";
                         installed = await app.Downloads.InstallFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
+                        break;
+                    case 6:
+                        StatusText.Text = "加 Legacy Fabric Loader…";
+                        installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
                         break;
                     case 2:
                     {
@@ -145,6 +164,18 @@ public partial class InstallDialog : Window
                         break;
                     }
                     case 3:
+                    {
+                        StatusText.Text = "找 NeoForge 版本…";
+                        var neo = await app.Forge.GetNeoForgeVersionsAsync(remote.Id, _cts.Token);
+                        var pick = neo.FirstOrDefault(v => v.Latest) ?? neo.FirstOrDefault();
+                        if (pick is null) throw new InvalidOperationException("这个版本没有可用的 NeoForge");
+                        await app.EnsureJavaAsync();
+                        var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
+                        if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
+                        installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
+                        break;
+                    }
+                    case 7:
                     {
                         StatusText.Text = "找 Quilt 版本…";
                         var quilt = await app.Quilt.GetVersionsAsync(remote.Id, _cts.Token);

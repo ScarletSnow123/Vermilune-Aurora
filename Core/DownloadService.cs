@@ -182,9 +182,12 @@ public sealed class DownloadService
         Log.Info($"安装原版完成：{remote.Id} -> {versionDir}");
     }
 
-    public async Task<List<FabricLoaderInfo>> GetFabricLoadersAsync(string mcVersion, CancellationToken ct)
+    public Task<List<FabricLoaderInfo>> GetFabricLoadersAsync(string mcVersion, CancellationToken ct)
+        => GetFabricLoadersFromAsync("https://meta.fabricmc.net", mcVersion, ct);
+
+    public async Task<List<FabricLoaderInfo>> GetFabricLoadersFromAsync(string metaBase, string mcVersion, CancellationToken ct)
     {
-        var json = await HttpService.GetStringAsync($"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(mcVersion)}", ct);
+        var json = await HttpService.GetStringAsync($"{metaBase}/v2/versions/loader/{Uri.EscapeDataString(mcVersion)}", ct);
         var parsed = JsonNode.Parse(json);
         var root = parsed as JsonArray ?? (parsed as JsonObject)?["value"] as JsonArray ?? new JsonArray();
         var list = new List<FabricLoaderInfo>();
@@ -204,11 +207,21 @@ public sealed class DownloadService
         return list;
     }
 
-    public async Task<string> InstallFabricAsync(string mcVersion, string? loaderVersion, string mcDir,
+    public Task<string> InstallFabricAsync(string mcVersion, string? loaderVersion, string mcDir,
         IProgress<DownloadProgress>? progress, CancellationToken ct)
+        => InstallFabricCoreAsync(mcVersion, loaderVersion, mcDir, "https://meta.fabricmc.net", "Fabric", progress, ct);
+
+    public Task<string> InstallLegacyFabricAsync(string mcVersion, string? loaderVersion, string mcDir,
+        IProgress<DownloadProgress>? progress, CancellationToken ct)
+        => InstallFabricCoreAsync(mcVersion, loaderVersion, mcDir, "https://meta.legacyfabric.net", "Legacy Fabric", progress, ct);
+
+    private async Task<string> InstallFabricCoreAsync(string mcVersion, string? loaderVersion, string mcDir,
+        string metaBase, string loaderName, IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
-        progress?.Report(new DownloadProgress { Stage = "拉取 Fabric 版本", Detail = mcVersion });
-        var loaders = await GetFabricLoadersAsync(mcVersion, ct);
+        progress?.Report(new DownloadProgress { Stage = $"拉取 {loaderName} 版本", Detail = mcVersion });
+        var loaders = metaBase.Contains("legacy")
+            ? await GetFabricLoadersFromAsync(metaBase, mcVersion, ct)
+            : await GetFabricLoadersAsync(mcVersion, ct);
         if (loaders.Count == 0) throw new InvalidOperationException("无法获取 Fabric Loader 列表。");
         var loader = string.IsNullOrWhiteSpace(loaderVersion)
             ? loaders.FirstOrDefault(l => l.Stable) ?? loaders[0]
@@ -231,7 +244,7 @@ public sealed class DownloadService
         }
 
         progress?.Report(new DownloadProgress { Stage = "生成 Fabric 配置", Detail = $"Loader {loader.Version}" });
-        var profileUrl = $"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(mcVersion)}/{Uri.EscapeDataString(loader.Version)}/profile/json";
+        var profileUrl = $"{metaBase}/v2/versions/loader/{Uri.EscapeDataString(mcVersion)}/{Uri.EscapeDataString(loader.Version)}/profile/json";
         var profileJson = await HttpService.GetStringAsync(profileUrl, ct);
         var root = JsonNode.Parse(profileJson) as JsonObject ?? throw new InvalidOperationException("Fabric 配置解析失败。");
         var id = root["id"]?.GetValue<string>() ?? $"fabric-loader-{loader.Version}-{mcVersion}";
@@ -247,7 +260,7 @@ public sealed class DownloadService
             await EnsureLibrariesAsync(resolved, mcDir, progress, ct);
 
         progress?.Report(new DownloadProgress { Stage = "安装完成", Current = 1, Total = 1, Detail = id });
-        Log.Info($"安装 Fabric 完成：{id}");
+        Log.Info($"安装 {loaderName} 完成：{id}");
         return id;
     }
 
