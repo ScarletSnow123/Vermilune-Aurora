@@ -14,10 +14,19 @@
       <ListBox Grid.Row="2" x:Name="VersionList" SelectionChanged="List_SelectionChanged">
         <ListBox.ItemTemplate>
           <DataTemplate>
-            <StackPanel Spacing="2">
-              <TextBlock Text="{Binding DisplayName}" FontSize="13" />
-              <TextBlock Text="{Binding SubLine}" Classes="micro" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*">
+              <Border Width="30" Height="30" CornerRadius="6" Background="{DynamicResource Surface2Brush}"
+                      ClipToBounds="True" Margin="0,0,10,0" VerticalAlignment="Center">
+                <Panel>
+                  <TextBlock Text="{Binding Initial}" Classes="micro" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                </Panel>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding SubLine}" Classes="micro" />
+              </StackPanel>
+            </Grid>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
@@ -79,12 +88,19 @@
             <ListBox x:Name="ModList" Height="230" SelectionChanged="Mod_SelectionChanged">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Spacing="1">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Width="30" Height="30" CornerRadius="6" Background="{DynamicResource Surface2Brush}"
+                            ClipToBounds="True" Margin="0,0,10,0" VerticalAlignment="Center">
+                      <Panel>
+                        <TextBlock Text="{Binding Initial}" Classes="micro" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
                       <TextBlock Classes="micro" Text="{Binding Sub}" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Classes="micro" Text="{Binding State}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="micro" Text="{Binding State}" VerticalAlignment="Center" />
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>

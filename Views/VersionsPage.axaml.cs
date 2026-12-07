@@ -6,14 +6,20 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using System.ComponentModel;
+using System.IO.Compression;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
 
 public partial class VersionsPage : UserControl
 {
-    private sealed class EntryRow
+    private sealed class EntryRow : INotifyPropertyChanged
     {
+        private Bitmap? _icon;
+
         public EntryRow(string name, string sub, string state, string path, bool isDir, ModInfo? mod)
         {
             Name = name;
@@ -30,9 +36,64 @@ public partial class VersionsPage : UserControl
         public string Path { get; }
         public bool IsDir { get; }
         public ModInfo? Mod { get; }
+
+        public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name[..1].ToUpperInvariant();
+
+        public Bitmap? Icon
+        {
+            get => _icon;
+            set
+            {
+                _icon = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    private sealed class VersionRow : INotifyPropertyChanged
+    {
+        private Bitmap? _icon;
+
+        public VersionRow(VersionInfo version) => Version = version;
+
+        public VersionInfo Version { get; }
+        public string DisplayName => Version.DisplayName;
+        public string SubLine => Version.SubLine;
+        public string Initial => Version.Loader switch
+        {
+            LoaderKind.Fabric => "F",
+            LoaderKind.Forge => "Fo",
+            LoaderKind.NeoForge => "N",
+            LoaderKind.Quilt => "Q",
+            _ => "V"
+        };
+
+        public IBrush TileBrush => Version.Loader switch
+        {
+            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#33E5B567")),
+            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#33EB6B6B")),
+            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#33F0C86A")),
+            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#337FB5F0")),
+            _ => new SolidColorBrush(Color.Parse("#337BD88F"))
+        };
+
+        public Bitmap? Icon
+        {
+            get => _icon;
+            set
+            {
+                _icon = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 
     private List<VersionInfo> _all = new();
+    private readonly Dictionary<string, Bitmap?> _versionIcons = new();
     private readonly System.Collections.ObjectModel.ObservableCollection<EntryRow> _mods = new();
     private VersionInfo? _selected;
     private string _modsDir = "";
@@ -65,15 +126,24 @@ public partial class VersionsPage : UserControl
                               || v.DisplayName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                               || v.MinecraftVersion.Contains(keyword, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        VersionList.ItemsSource = items;
+        var rows = items.Select(v => new VersionRow(v)
+        {
+            Icon = _versionIcons.TryGetValue(v.Id, out var icon) ? icon : null
+        }).ToList();
+        VersionList.ItemsSource = rows;
         CountText.Text = $"{items.Count} / {_all.Count} 个实例";
-        if (items.Count > 0 && (_selected is null || !items.Contains(_selected))) VersionList.SelectedIndex = 0;
-        else if (items.Count == 0) ShowDetail(null);
+        if (items.Count == 0) ShowDetail(null);
+        else
+        {
+            var current = _selected is null ? null : rows.FirstOrDefault(r => r.Version.Id == _selected.Id);
+            VersionList.SelectedItem = current ?? rows[0];
+        }
+        _ = LoadVersionIconsAsync(items);
     }
 
     private void Search_Changed(object? sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text ?? "");
 
-    private void List_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ShowDetail(VersionList.SelectedItem as VersionInfo);
+    private void List_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ShowDetail((VersionList.SelectedItem as VersionRow)?.Version);
 
     private void ShowDetail(VersionInfo? version)
     {
@@ -121,6 +191,7 @@ public partial class VersionsPage : UserControl
                         mod.FilePath, false, mod));
                 }
                 ModList.ItemsSource = _mods;
+                _ = LoadIconsAsync(_mods.ToList());
                 ModsText.Text = $"{report.EnabledCount} 启用 · {report.DisabledCount} 禁用";
                 ModStatus.Text = report.Issues.Count > 0 ? $"扫出 {report.Issues.Count} 个问题" : "";
                 return;
@@ -138,6 +209,7 @@ public partial class VersionsPage : UserControl
                 _mods.Add(new EntryRow(Path.GetFileName(dir), "文件夹", "", dir, true, null));
 
             ModList.ItemsSource = _mods;
+            _ = LoadIconsAsync(_mods.ToList());
             ModsText.Text = $"{_mods.Count} 个";
             ModStatus.Text = _mods.Count == 0 ? "空空如也。" : "";
         }
@@ -147,6 +219,116 @@ public partial class VersionsPage : UserControl
         }
     }
 
+    /// <summary>从 jar / zip / 文件夹里找封面图：Mod 找 assets 下的 icon.png，资源包/存档/光影找 pack.png / icon.png。</summary>
+    private async Task LoadIconsAsync(List<EntryRow> rows)
+    {
+        var kind = _resourceKind;
+        foreach (var row in rows)
+        {
+            try
+            {
+                var bytes = await Task.Run(() => ReadIconBytes(row, kind));
+                if (bytes is null) continue;
+                using var stream = new MemoryStream(bytes);
+                row.Icon = new Bitmap(stream);
+            }
+            catch { /* 图标只是锦上添花，失败就算了 */ }
+        }
+    }
+
+    private static byte[]? ReadIconBytes(EntryRow row, string kind)
+    {
+        const int maxBytes = 1024 * 1024;
+
+        static byte[]? FromZip(string path, string kind)
+        {
+            using var zip = ZipFile.OpenRead(path);
+            string? best = null;
+            foreach (var entry in zip.Entries)
+            {
+                if (entry.Length <= 0 || entry.Length > maxBytes) continue;
+                var name = entry.FullName.Replace('\\', '/');
+                bool match = kind == "mods"
+                    ? (name.StartsWith("assets/", StringComparison.OrdinalIgnoreCase) &&
+                       name.EndsWith("/icon.png", StringComparison.OrdinalIgnoreCase))
+                    : name.Equals("pack.png", StringComparison.OrdinalIgnoreCase) ||
+                      name.Equals("icon.png", StringComparison.OrdinalIgnoreCase);
+                if (!match) continue;
+                if (best is null || name.Length < best.Length) best = name;
+            }
+            if (best is null) return null;
+            using var entryStream = zip.GetEntry(best)!.Open();
+            using var memory = new MemoryStream();
+            entryStream.CopyTo(memory);
+            return memory.ToArray();
+        }
+
+        if (!row.IsDir)
+        {
+            if (!row.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+                !row.Path.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)) return null;
+            try { return FromZip(row.Path, kind); }
+            catch { return null; }
+        }
+
+        var candidates = kind switch
+        {
+            "saves" => new[] { "icon.png" },
+            "resourcepacks" or "shaderpacks" => new[] { "pack.png", "icon.png" },
+            _ => new[] { "icon.png", "pack.png" }
+        };
+        foreach (var candidate in candidates)
+        {
+            var file = Path.Combine(row.Path, candidate);
+            try
+            {
+                if (!File.Exists(file)) continue;
+                var info = new FileInfo(file);
+                if (info.Length <= 0 || info.Length > maxBytes) continue;
+                return File.ReadAllBytes(file);
+            }
+            catch { }
+        }
+        return null;
+    }
+    /// <summary>实例封面：整合包安装时会往游戏目录写 icon.png，没有就留首字母占位。</summary>
+    private async Task LoadVersionIconsAsync(List<VersionInfo> versions)
+    {
+        foreach (var version in versions)
+        {
+            if (_versionIcons.ContainsKey(version.Id)) continue;
+            _versionIcons[version.Id] = null; // 标记已尝试，避免反复读盘
+
+            try
+            {
+                var bytes = await Task.Run(() =>
+                {
+                    try
+                    {
+                        var dir = GameDataSyncService.GameDir(version);
+                        var icon = Path.Combine(dir, "icon.png");
+                        if (!File.Exists(icon)) return null;
+                        var info = new FileInfo(icon);
+                        if (info.Length <= 0 || info.Length > 4 * 1024 * 1024) return null;
+                        return File.ReadAllBytes(icon);
+                    }
+                    catch { return null; }
+                });
+                if (bytes is null) continue;
+
+                using var stream = new MemoryStream(bytes);
+                var bitmap = new Bitmap(stream);
+                _versionIcons[version.Id] = bitmap;
+
+                if (VersionList.ItemsSource is IEnumerable<VersionRow> rows)
+                {
+                    var row = rows.FirstOrDefault(r => r.Version.Id == version.Id);
+                    if (row is not null) row.Icon = bitmap;
+                }
+            }
+            catch { }
+        }
+    }
     private static string FormatSize(long bytes)
         => bytes > 1024 * 1024 ? $"{bytes / 1024.0 / 1024.0:0.0} MB" : $"{Math.Max(1, bytes / 1024)} KB";
 

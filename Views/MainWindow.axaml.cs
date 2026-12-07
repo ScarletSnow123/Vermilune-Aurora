@@ -805,7 +805,6 @@ public partial class MainWindow : Window
             if (i == index) _ticks[i].Classes.Add("active");
             else _ticks[i].Classes.Remove("active");
         }
-        PageCounter.Text = $"{index + 1:00} / {PageKeys.Length:00}";
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
