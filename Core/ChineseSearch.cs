@@ -346,6 +346,58 @@ public static class ChineseSearch
             .ToList();
         return candidates.Count > 0 ? candidates[0].Value : null;
     }
+    /// <summary>
+    /// 返回一组候选英文搜索词：精确别名、内置库的精确/包含匹配、mcmod 解析结果，最后附原词。
+    /// 调用方按顺序尝试，谁先搜到结果就用谁，解决“不打全名搜不到”的问题。
+    /// </summary>
+    public static async Task<List<string>> ResolveCandidatesAsync(string query, CancellationToken ct = default)
+    {
+        var result = new List<string>();
+        void Add(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            value = value.Trim();
+            if (value.Length < 2) return;
+            if (!result.Contains(value, StringComparer.OrdinalIgnoreCase)) result.Add(value);
+        }
+
+        var text = (query ?? "").Trim();
+        if (text.Length == 0) return result;
+
+        Add(Expand(text));
+
+        try
+        {
+            await EnsureWikiDataAsync(ct);
+            if (_wikiEntries is not null)
+            {
+                Add(LookupWiki(text));
+
+                var cleaned = CleanSuffix(text);
+                var matches = _wikiEntries
+                    .Where(kv => kv.Key.Length >= 2 &&
+                                 (kv.Key.Contains(cleaned, StringComparison.OrdinalIgnoreCase) ||
+                                  cleaned.Contains(kv.Key, StringComparison.OrdinalIgnoreCase)))
+                    .OrderBy(kv => Math.Abs(kv.Key.Length - cleaned.Length))
+                    .ThenBy(kv => kv.Key.Length)
+                    .Select(kv => kv.Value)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Take(8);
+                foreach (var match in matches) Add(match);
+            }
+        }
+        catch { }
+
+        // 本地库都没命中时才去 MC 百科解析，避免网络拖慢已有结果
+        if (result.Count <= 1)
+        {
+            try { Add(await ResolveAsync(text, ct)); }
+            catch { }
+        }
+
+        Add(text);
+        return result;
+    }
     public static string Expand(string query)
     {
         var text = (query ?? "").Trim();

@@ -83,11 +83,39 @@ public partial class ModSearchDialog : Window
         {
             _cts?.Cancel();
             _cts = new CancellationTokenSource();
-            _results = await LauncherApp.I.Modrinth.SearchAsync(_type, query,
-                _target.MinecraftVersion, LoaderName(_target.Loader), 0, _cts.Token);
+
+            var candidates = await ChineseSearch.ResolveCandidatesAsync(rawQuery, _cts.Token);
+            if (candidates.Count == 0) candidates.Add(query);
+
+            _results = new List<ResourceProject>();
+            foreach (var candidate in candidates.Take(5))
+            {
+                StatusText.Text = $"搜「{candidate}」…";
+                try
+                {
+                    _results = await LauncherApp.I.Modrinth.SearchAsync(_type, candidate,
+                        _target.MinecraftVersion, LoaderName(_target.Loader), 0, _cts.Token);
+                }
+                catch (Exception ex) { Log.Warn("Modrinth 搜索失败：" + ex.Message); }
+                if (_results.Count > 0) break;
+
+                if (LauncherApp.I.CurseForge.HasKey)
+                {
+                    try
+                    {
+                        _results = await LauncherApp.I.CurseForge.SearchAsync(_type, candidate,
+                            _target.MinecraftVersion, LoaderName(_target.Loader), 0, _cts.Token);
+                    }
+                    catch (Exception ex) { Log.Warn("CurseForge 搜索失败：" + ex.Message); }
+                    if (_results.Count > 0) break;
+                }
+            }
+
             ResultList.ItemsSource = _results;
             _ = FillChineseTitlesAsync(_results);
-            StatusText.Text = _results.Count == 0 ? "啥也没搜到。" : $"找到 {_results.Count} 个";
+            StatusText.Text = _results.Count == 0
+                ? "啥也没搜到。换英文名再试，或到 CurseForge 网页搜。"
+                : $"找到 {_results.Count} 个";
             FileList.ItemsSource = null;
             InstallButton.IsEnabled = false;
         }
@@ -128,8 +156,9 @@ public partial class ModSearchDialog : Window
         StatusText.Text = "找可选文件…";
         try
         {
-            var files = await LauncherApp.I.Modrinth.GetFilesAsync(project, _target.MinecraftVersion,
-                LoaderName(_target.Loader), CancellationToken.None);
+            var files = project.Source == ResourceSource.CurseForge
+                ? await LauncherApp.I.CurseForge.GetFilesAsync(project, _target.MinecraftVersion, LoaderName(_target.Loader), CancellationToken.None)
+                : await LauncherApp.I.Modrinth.GetFilesAsync(project, _target.MinecraftVersion, LoaderName(_target.Loader), CancellationToken.None);
             FileList.ItemsSource = files;
             FileList.SelectedIndex = files.Count > 0 ? 0 : -1;
             InstallButton.IsEnabled = files.Count > 0;
@@ -165,9 +194,14 @@ public partial class ModSearchDialog : Window
 
         try
         {
+            var isCurseForge = project.Source == ResourceSource.CurseForge;
             var result = _type == ResourceType.Mod
-                ? await LauncherApp.I.Modrinth.InstallModAsync(project, file, _target, progress, CancellationToken.None)
-                : await LauncherApp.I.Modrinth.InstallResourceAsync(project, file, _target, _type, progress, CancellationToken.None);
+                ? (isCurseForge
+                    ? await LauncherApp.I.CurseForge.InstallModAsync(project, file, _target, progress, CancellationToken.None)
+                    : await LauncherApp.I.Modrinth.InstallModAsync(project, file, _target, progress, CancellationToken.None))
+                : (isCurseForge
+                    ? await LauncherApp.I.CurseForge.InstallResourceAsync(project, file, _target, _type, progress, CancellationToken.None)
+                    : await LauncherApp.I.Modrinth.InstallResourceAsync(project, file, _target, _type, progress, CancellationToken.None));
             task.Done();
             StatusText.Text = $"装好了：{result.Name}";
             (Owner as MainWindow)?.ShowToast("Mod 装好了", $"{result.Name} 已经在 {_target.Id} 的 mods 里。");

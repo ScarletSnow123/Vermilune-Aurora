@@ -27,6 +27,7 @@ public partial class DownloadPage : UserControl
     private int _communityOffset;
     private bool _communityLoading;
     private string _communityQuery = "";
+    private string _communitySource = "modrinth";
     private bool _communityExhausted;
 
     public DownloadPage()
@@ -310,66 +311,111 @@ public partial class DownloadPage : UserControl
         _ = CommunitySearchAsync(append: true);
     }
 
+    private bool CanUseCurseForge => LauncherApp.I.CurseForge.HasKey;
+
+    private async Task<List<ResourceProject>> SearchCommunityAsync(string source, string query, ResourceType type,
+        string? mcVersion, string? loader, int offset)
+    {
+        if (source == "curseforge")
+        {
+            if (!CanUseCurseForge) return new List<ResourceProject>();
+            return await LauncherApp.I.CurseForge.SearchAsync(type, query, mcVersion, loader, offset, CancellationToken.None);
+        }
+        return await LauncherApp.I.Modrinth.SearchAsync(type, query, mcVersion, loader, offset, CancellationToken.None);
+    }
+
     private async Task CommunitySearchAsync(bool append = false)
     {
         if (_communityLoading) return;
         _communityLoading = true;
-        var rawQuery = CommunitySearchBox.Text?.Trim() ?? "";
-        var type = (CommunityTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "modpack";
-
-        // 中文关键词：先查本地别名（PCL 常用中文名），查不到再去 MC 百科解析一次
-        var query = rawQuery;
-        if (append)
-        {
-            // 翻页用上一次解析好的英文词，别又拿中文去搜
-            if (_communityQuery.Length > 0) query = _communityQuery;
-        }
-        else
-        {
-            _communityQuery = rawQuery;
-            if (rawQuery.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(rawQuery, @"[\u4e00-\u9fbb]"))
-            {
-                CommunityStatus.Text = "先把中文名翻一下…";
-                try { query = await ChineseSearch.ResolveAsync(rawQuery); }
-                catch { query = rawQuery; }
-                _communityQuery = query;
-            }
-        }
-        var offset = append ? _communityOffset : 0;
-        var resourceType = type switch
-        {
-            "resourcepack" => ResourceType.ResourcePack,
-            "shader" => ResourceType.Shader,
-            "mod" => ResourceType.Mod,
-            _ => ResourceType.Modpack
-        };
-        var targetVersion = LauncherApp.I.Versions.Versions.FirstOrDefault(v => v.Id == TargetBox.SelectedItem as string);
-        var mcVersion = resourceType is ResourceType.Mod ? targetVersion?.MinecraftVersion : null;
-        var loaderTag = resourceType is ResourceType.Mod ? LoaderTag(targetVersion?.Loader) : null;
-
-        CommunityStatus.Text = "找着呢…";
         try
         {
-            var results = await LauncherApp.I.Modrinth.SearchAsync(
-                resourceType, query, mcVersion, loaderTag, offset, CancellationToken.None);
+            var rawQuery = CommunitySearchBox.Text?.Trim() ?? "";
+            var type = (CommunityTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "modpack";
+            var resourceType = type switch
+            {
+                "resourcepack" => ResourceType.ResourcePack,
+                "shader" => ResourceType.Shader,
+                "mod" => ResourceType.Mod,
+                _ => ResourceType.Modpack
+            };
+            var targetVersion = LauncherApp.I.Versions.Versions.FirstOrDefault(v => v.Id == TargetBox.SelectedItem as string);
+            var mcVersion = resourceType is ResourceType.Mod ? targetVersion?.MinecraftVersion : null;
+            var loaderTag = resourceType is ResourceType.Mod ? LoaderTag(targetVersion?.Loader) : null;
+
+            List<ResourceProject> results;
+            if (append)
+            {
+                results = await SearchCommunityAsync(_communitySource, _communityQuery, resourceType, mcVersion, loaderTag, _communityOffset);
+            }
+            else
+            {
+                _community.Clear();
+                _communityExhausted = false;
+                _communityOffset = 0;
+                _communityQuery = "";
+                _communitySource = "modrinth";
+
+                // 逐个候选词试：中文别名、内置库的包含匹配、MC 百科解析结果、原词
+                var candidates = await ChineseSearch.ResolveCandidatesAsync(rawQuery);
+                if (candidates.Count == 0) candidates.Add(rawQuery);
+
+                results = new List<ResourceProject>();
+                var tried = 0;
+                foreach (var candidate in candidates.Take(5))
+                {
+                    tried++;
+                    CommunityStatus.Text = tried == 1 ? "找着呢…" : $"没找到，换「{candidate}」再试试…";
+
+                    try
+                    {
+                        results = await SearchCommunityAsync("modrinth", candidate, resourceType, mcVersion, loaderTag, 0);
+                        if (results.Count > 0)
+                        {
+                            _communitySource = "modrinth";
+                            _communityQuery = candidate;
+                            break;
+                        }
+                    }
+                    catch (Exception ex) { Log.Warn("Modrinth 搜索失败：" + ex.Message); }
+
+                    if (CanUseCurseForge)
+                    {
+                        try
+                        {
+                            results = await SearchCommunityAsync("curseforge", candidate, resourceType, mcVersion, loaderTag, 0);
+                            if (results.Count > 0)
+                            {
+                                _communitySource = "curseforge";
+                                _communityQuery = candidate;
+                                break;
+                            }
+                        }
+                        catch (Exception ex) { Log.Warn("CurseForge 搜索失败：" + ex.Message); }
+                    }
+
+                    results = new List<ResourceProject>();
+                }
+
+                if (string.IsNullOrWhiteSpace(_communityQuery)) _communityQuery = rawQuery;
+            }
 
             var entries = results.Select(r => new CommunityEntry(r)).ToList();
-            if (!append) { _community.Clear(); _communityExhausted = false; }
             _communityExhausted = results.Count < 20;
             foreach (var entry in entries) _community.Add(entry);
-            _communityOffset = offset + results.Count;
+            _communityOffset = _communitySource == "curseforge" ? _communityOffset + 1 : _communityOffset + results.Count;
 
             CommunityCountText.Text = $"{_community.Count} 个";
-            CommunityHint.Text = _community.Count == 0 ? "" : $"已显示 {_community.Count} 个";
-            LoadMoreButton.IsVisible = false; // 滚到底自动加载，按钮不用露脸
-            CommunityStatus.Text = _community.Count == 0 ? "啥也没找到，换个词试试。" : "挑一个，右边看详情。";
+            CommunityHint.Text = _community.Count == 0
+                ? ""
+                : $"已显示 {_community.Count} 个 · {( _communitySource == "curseforge" ? "CurseForge" : "Modrinth")}";
+            LoadMoreButton.IsVisible = false;
+            CommunityStatus.Text = _community.Count == 0
+                ? "没搜到。中文名可能不在库里，试试英文名；只上架 CurseForge 的模组请到 CurseForge 搜。"
+                : "挑一个，右边看详情。";
             if (!append && _community.Count > 0) CommunityList.SelectedIndex = 0;
 
-            // 图标、中文名单独拉，慢慢填，不挡列表
-            foreach (var entry in entries)
-            {
-                _ = LoadIconAsync(entry);
-            }
+            foreach (var entry in entries) _ = LoadIconAsync(entry);
             _ = FillChineseTitlesAsync(entries);
         }
         catch (Exception ex)
@@ -382,7 +428,6 @@ public partial class DownloadPage : UserControl
             _communityLoading = false;
         }
     }
-
     private async Task LoadIconAsync(CommunityEntry entry)
     {
         if (string.IsNullOrWhiteSpace(entry.Project.IconUrl)) return;
@@ -433,6 +478,7 @@ public partial class DownloadPage : UserControl
         var project = entry.Project;
         DetailTitle.Text = project.DisplayTitle;
         DetailMeta.Text = (entry.HasChinese ? project.Title + " · " : "") +
+                          (project.Source == ResourceSource.CurseForge ? "CurseForge · " : "") +
                           (string.IsNullOrWhiteSpace(project.Author) ? "作者不明" : project.Author) +
                           " · 下载 " + FormatDownloads(project.Downloads);
         DetailSummary.Text = project.Summary;
@@ -504,7 +550,9 @@ public partial class DownloadPage : UserControl
 
         try
         {
-            var files = await LauncherApp.I.Modrinth.GetFilesAsync(project, null, null, CancellationToken.None);
+            var files = project.Source == ResourceSource.CurseForge
+                ? await LauncherApp.I.CurseForge.GetFilesAsync(project, null, null, CancellationToken.None)
+                : await LauncherApp.I.Modrinth.GetFilesAsync(project, null, null, CancellationToken.None);
             var loaders = files.SelectMany(f => f.Loaders)
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Select(x => x.ToLowerInvariant())
@@ -572,15 +620,31 @@ public partial class DownloadPage : UserControl
         try
         {
             CommunityStatus.Text = "找文件…";
-            var files = await app.Modrinth.GetFilesAsync(project, target?.MinecraftVersion,
-                type == ResourceType.Mod ? LoaderTag(target?.Loader) : null, CancellationToken.None);
+            var isCurseForge = project.Source == ResourceSource.CurseForge;
+            List<ResourceFileInfo> files;
+            if (isCurseForge)
+            {
+                files = await app.CurseForge.GetFilesAsync(project, target?.MinecraftVersion,
+                    type == ResourceType.Mod ? LoaderTag(target?.Loader) : null, CancellationToken.None);
+            }
+            else
+            {
+                files = await app.Modrinth.GetFilesAsync(project, target?.MinecraftVersion,
+                    type == ResourceType.Mod ? LoaderTag(target?.Loader) : null, CancellationToken.None);
+            }
             var file = files.FirstOrDefault() ?? throw new InvalidOperationException("这个项目没有可下载的文件。");
 
             var result = type switch
             {
-                ResourceType.Modpack => await app.Modrinth.InstallModpackAsync(project, file, progress, CancellationToken.None),
-                ResourceType.Mod => await app.Modrinth.InstallModAsync(project, file, target!, progress, CancellationToken.None),
-                _ => await app.Modrinth.InstallResourceAsync(project, file, target!, type, progress, CancellationToken.None)
+                ResourceType.Modpack => isCurseForge
+                    ? await app.CurseForge.InstallModpackAsync(project, file, progress, CancellationToken.None)
+                    : await app.Modrinth.InstallModpackAsync(project, file, progress, CancellationToken.None),
+                ResourceType.Mod => isCurseForge
+                    ? await app.CurseForge.InstallModAsync(project, file, target!, progress, CancellationToken.None)
+                    : await app.Modrinth.InstallModAsync(project, file, target!, progress, CancellationToken.None),
+                _ => isCurseForge
+                    ? await app.CurseForge.InstallResourceAsync(project, file, target!, type, progress, CancellationToken.None)
+                    : await app.Modrinth.InstallResourceAsync(project, file, target!, type, progress, CancellationToken.None)
             };
 
             task.Done();
