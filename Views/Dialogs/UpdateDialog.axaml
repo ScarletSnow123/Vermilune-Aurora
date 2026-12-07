@@ -9,7 +9,10 @@
 
   <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
           BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="6"
-          BoxShadow="0 12 28 0 #66000000">
+          >
+            <Border.Effect>
+              <DropShadowEffect OffsetX="0" OffsetY="12" BlurRadius="28" Color="#66000000" />
+            </Border.Effect>
     <StackPanel Spacing="8">
 
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
