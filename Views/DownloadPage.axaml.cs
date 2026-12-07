@@ -194,7 +194,7 @@ public partial class DownloadPage : UserControl
             {
                 var names = new[] { "", "OptiFine", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
                 RefreshLoaderAvailability();
-                throw new InvalidOperationException($"{names[loader]} 还没接自动化安装，去官网下安装器装好后会自动出现在版本列表里。");
+                throw new InvalidOperationException($"{names[loader]} 没接自动装，自己去官网下安装器吧；装好了版本列表里就有。");
             }
 
             if (loader > 0)
@@ -339,7 +339,7 @@ public partial class DownloadPage : UserControl
         if (int.TryParse(item.Tag?.ToString(), out var index) && index is 1 or 4 or 8 or 9)
         {
             var names = new[] { "", "OptiFine", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
-            StatusText.Text = names[index] + " 还没接自动化安装；装好后把游戏目录导进来即可。";
+            StatusText.Text = names[index] + " 没接自动装，先自己装一下再说。";
         }
     }
     private void GoVersions_Click(object? sender, RoutedEventArgs e)

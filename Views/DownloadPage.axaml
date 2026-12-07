@@ -124,7 +124,7 @@
 
       <Grid x:Name="InstallerPanel" Grid.Row="2" RowDefinitions="Auto,*,Auto" IsVisible="False" Margin="0,12,0,0">
         <TextBlock Classes="muted" TextWrapping="Wrap"
-                   Text="和 PCL 一样先选加载器，再挑 MC 版本装。OptiFine / Cleanroom / LabyMod / LiteLoader 先占位，自动安装还没接。" />
+                   Text="这是废弃功能！你在哪看到的！" />
         <ListBox Grid.Row="1" x:Name="LoaderList" Margin="0,10,0,0" SelectionChanged="LoaderList_SelectionChanged"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBoxItem Tag="0"><StackPanel Orientation="Horizontal" Spacing="10"><Path Data="{StaticResource LoaderIconMinecraft}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" StrokeJoin="Round" Width="22" Height="22" Stretch="Uniform" /><TextBlock Text="Minecraft" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
@@ -139,8 +139,8 @@
           <ListBoxItem Tag="9"><StackPanel Orientation="Horizontal" Spacing="10"><Path Data="{StaticResource LoaderIconLiteLoader}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" StrokeJoin="Round" Width="22" Height="22" Stretch="Uniform" /><TextBlock Text="LiteLoader" FontSize="13" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
         </ListBox>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" Margin="0,12,0,0">
-          <Button x:Name="InstallLoaderButton" Classes="primary" Content="下一步" IsEnabled="False" Click="InstallLoader_Click" />
-          <Button Classes="ghost" Content="导入整合包" Click="ImportPack_Click" />
+          <Button x:Name="InstallLoaderButton" Classes="primary" Content="下一步吧" IsEnabled="False" Click="InstallLoader_Click" />
+          <Button Classes="ghost" Content="把整合包丢进来" Click="ImportPack_Click" />
         </StackPanel>
       </Grid>
 
@@ -158,7 +158,7 @@
           </StackPanel>
 
           <StackPanel Spacing="6">
-            <TextBlock Classes="micro" Text="顺便装个加载器" />
+            <TextBlock Classes="micro" Text="要顺便加个加载器吗" />
             <ComboBox x:Name="LoaderBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="LoaderBox_SelectionChanged">
               <ComboBoxItem Tag="vanilla"><StackPanel Orientation="Horizontal" Spacing="8"><Path Data="{StaticResource LoaderIconMinecraft}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" /><TextBlock Text="原版（只装本体）" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
               <ComboBoxItem Tag="optifine"><StackPanel Orientation="Horizontal" Spacing="8"><Path Data="{StaticResource LoaderIconOptiFine}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" /><TextBlock Text="OptiFine" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
@@ -174,7 +174,7 @@
           </StackPanel>
 
           <Button x:Name="InstallButton" Classes="primary" Height="38" IsEnabled="False"
-                  Content="装这个版本" Click="Install_Click" />
+                  Content="就装这个" Click="Install_Click" />
           <ProgressBar x:Name="InstallBar" IsVisible="False" />
           <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" Text="" />
         </StackPanel>

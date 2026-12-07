@@ -40,7 +40,7 @@ public partial class InstallDialog : Window
         dialog._loaderIndex = Math.Clamp(presetLoader, 0, 9);
         dialog._presetMcVersion = presetMcVersion;
         if (dialog._loaderIndex > 0)
-            dialog.DialogSubtitle.Text = $"要装 {LoaderNames[dialog._loaderIndex]}：挑个 Minecraft 版本和安装位置。";
+            dialog.DialogSubtitle.Text = $"要装 {LoaderNames[dialog._loaderIndex]}，挑个版本、再挑个装的地方。";
         return await dialog.ShowDialog<bool>(owner);
     }
 
@@ -61,7 +61,7 @@ public partial class InstallDialog : Window
 
     private async Task LoadManifestAsync()
     {
-        StatusText.Text = "正在拉版本清单…";
+        StatusText.Text = "等会儿，在拉版本清单…";
         try
         {
             _manifest = await LauncherApp.I.Downloads.GetVersionManifestAsync(false, CancellationToken.None);
@@ -72,12 +72,12 @@ public partial class InstallDialog : Window
                     .FirstOrDefault(v => v.Id == _presetMcVersion);
                 if (match is not null) VersionList.SelectedItem = match;
             }
-            StatusText.Text = $"一共 {_manifest.Count} 个版本，慢慢挑。";
+            StatusText.Text = $"一共 {_manifest.Count} 个版本，慢慢挑吧。";
         }
         catch (Exception ex)
         {
-            StatusText.Text = "获取版本清单失败：" + ex.Message;
-            HintText.Text = "网断了？重开这个窗口再试试";
+            StatusText.Text = "版本清单没拉到：" + ex.Message;
+            HintText.Text = "网不行？关掉重开一次试试";
         }
     }
 
@@ -105,7 +105,7 @@ public partial class InstallDialog : Window
         _selected = VersionList.SelectedItem as RemoteVersion;
         if (_selected is null)
         {
-            SelectedText.Text = "还没选版本";
+            SelectedText.Text = "还没挑版本";
             InstallButton.IsEnabled = false;
             return;
         }
@@ -124,7 +124,7 @@ public partial class InstallDialog : Window
         _selected ??= VersionList.SelectedItem as RemoteVersion ?? (VersionList.ItemsSource as System.Collections.IEnumerable)?.Cast<RemoteVersion>().FirstOrDefault();
         if (_selected is null)
         {
-            StatusText.Text = "先挑一个版本再装。";
+            StatusText.Text = "先挑个版本啊。";
             return;
         }
         var remote = _selected;
@@ -133,13 +133,13 @@ public partial class InstallDialog : Window
         if (_loaderIndex is 1 or 4 or 8 or 9)
         {
             var name = LoaderNames[_loaderIndex];
-            StatusText.Text = $"{name} 还没接自动化安装：去官网下安装器装好，版本会出现在左边列表里。";
-            HintText.Text = "只接入了原版 / Forge / NeoForge / Fabric / Legacy Fabric / Quilt";
+            StatusText.Text = $"{name} 没接自动装，自己去官网下安装器吧；装好了左边列表就有。";
+            HintText.Text = "现在能自动装的只有原版 / Forge / NeoForge / Fabric / Legacy Fabric / Quilt";
             return;
         }
 
-        InstallButton.Content = "正在安装…";
-        HintText.Text = "正在下载，点「取消」可以停掉";
+        InstallButton.Content = "装着…";
+        HintText.Text = "在下了，点「算了」能停";
         var app = LauncherApp.I;
 
         _busy = true;
@@ -154,7 +154,7 @@ public partial class InstallDialog : Window
             {
                 InstallBar.Value = p.Fraction * 100;
                 StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail);
-                HintText.Text = $"正在安装 {(int)(p.Fraction * 100)}%，点「取消」可以停掉";
+                HintText.Text = $"装到 {(int)(p.Fraction * 100)}% 了，点「算了」能停";
             });
         });
 
@@ -162,23 +162,23 @@ public partial class InstallDialog : Window
         {
             if (_loaderIndex > 0)
             {
-                StatusText.Text = "先把原版装上…";
+                StatusText.Text = "先把原版按上…";
                 await app.Downloads.EnsureVanillaAsync(remote.Id, _mcDir, progress, _cts.Token);
 
                 string installed;
                 switch (_loaderIndex)
                 {
                     case 5:
-                        StatusText.Text = "加 Fabric Loader…";
+                        StatusText.Text = "加 Fabric 呢…";
                         installed = await app.Downloads.InstallFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 6:
-                        StatusText.Text = "加 Legacy Fabric Loader…";
+                        StatusText.Text = "加 Legacy Fabric 呢…";
                         installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 2:
                     {
-                        StatusText.Text = "找 Forge 版本…";
+                        StatusText.Text = "翻 Forge 版本…";
                         var forge = await app.Forge.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = forge.FirstOrDefault(v => v.Recommended) ?? forge.FirstOrDefault();
                         if (pick is null) throw new InvalidOperationException("这个版本没有可用的 Forge");
@@ -190,7 +190,7 @@ public partial class InstallDialog : Window
                     }
                     case 3:
                     {
-                        StatusText.Text = "找 NeoForge 版本…";
+                        StatusText.Text = "翻 NeoForge 版本…";
                         var neo = await app.Forge.GetNeoForgeVersionsAsync(remote.Id, _cts.Token);
                         var pick = neo.FirstOrDefault(v => v.Latest) ?? neo.FirstOrDefault();
                         if (pick is null) throw new InvalidOperationException("这个版本没有可用的 NeoForge");
@@ -202,7 +202,7 @@ public partial class InstallDialog : Window
                     }
                     case 7:
                     {
-                        StatusText.Text = "找 Quilt 版本…";
+                        StatusText.Text = "翻 Quilt 版本…";
                         var quilt = await app.Quilt.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = quilt.FirstOrDefault(v => v.Latest) ?? quilt.FirstOrDefault();
                         if (pick is null) throw new InvalidOperationException("这个版本没有可用的 Quilt");
@@ -235,19 +235,19 @@ public partial class InstallDialog : Window
         catch (OperationCanceledException)
         {
             task.Cancelled();
-            StatusText.Text = "取消了，没装成。";
+            StatusText.Text = "算了算了，没装上。";
         }
         catch (Exception ex)
         {
             task.Fail(ex.Message);
-            StatusText.Text = "安装失败：" + ex.Message;
+            StatusText.Text = "没装成：" + ex.Message;
             Log.Error(ex, "安装原版失败");
         }
         finally
         {
             _busy = false;
             InstallButton.IsEnabled = true;
-            InstallButton.Content = "开始安装";
+            InstallButton.Content = "开装";
             HintText.Text = "任务会写进下载页的任务列表";
         }
     }
