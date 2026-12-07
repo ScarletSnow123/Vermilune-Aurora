@@ -25,7 +25,11 @@ public partial class InstallDialog : Window
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
         };
-        Opened += async (_, _) => await LoadManifestAsync();
+        Opened += async (_, _) =>
+        {
+            PathText.Text = _mcDir;
+            await LoadManifestAsync();
+        };
         Closed += (_, _) => _cts?.Cancel();
     }
 
@@ -33,12 +37,27 @@ public partial class InstallDialog : Window
     {
         if (owner is null) return false;
         var dialog = new InstallDialog();
-        if (presetLoader >= 0 && presetLoader < dialog.LoaderBox.ItemCount) dialog.LoaderBox.SelectedIndex = presetLoader;
+        dialog._loaderIndex = Math.Clamp(presetLoader, 0, 9);
         dialog._presetMcVersion = presetMcVersion;
+        if (dialog._loaderIndex > 0)
+            dialog.DialogSubtitle.Text = $"要装 {LoaderNames[dialog._loaderIndex]}：挑个 Minecraft 版本和安装位置。";
         return await dialog.ShowDialog<bool>(owner);
     }
 
     private string? _presetMcVersion;
+    private int _loaderIndex;
+    private string _mcDir = LauncherApp.I.MinecraftDir;
+    private bool _nameEdited;
+
+    private static readonly string[] LoaderNames =
+        { "Minecraft", "OptiFine", "Forge", "NeoForge", "Cleanroom", "Fabric", "Legacy Fabric", "Quilt", "LabyMod", "LiteLoader" };
+
+    private string BuildInstanceName(string mcVersion)
+    {
+        if (_loaderIndex <= 0) return mcVersion;
+        var suffix = LoaderNames[_loaderIndex].Replace(" ", "", StringComparison.Ordinal);
+        return mcVersion + "-" + suffix;
+    }
 
     private async Task LoadManifestAsync()
     {
@@ -47,6 +66,12 @@ public partial class InstallDialog : Window
         {
             _manifest = await LauncherApp.I.Downloads.GetVersionManifestAsync(false, CancellationToken.None);
             ApplyFilter();
+            if (!string.IsNullOrWhiteSpace(_presetMcVersion))
+            {
+                var match = (VersionList.ItemsSource as System.Collections.IEnumerable)?.Cast<RemoteVersion>()
+                    .FirstOrDefault(v => v.Id == _presetMcVersion);
+                if (match is not null) VersionList.SelectedItem = match;
+            }
             StatusText.Text = $"一共 {_manifest.Count} 个版本，慢慢挑。";
         }
         catch (Exception ex)
@@ -87,6 +112,7 @@ public partial class InstallDialog : Window
 
         SelectedText.Text = $"Minecraft {_selected.Id}";
         SelectedSub.Text = $"{_selected.DisplayType} · 发布于 {_selected.ReleaseTime.ToLocalTime():yyyy-MM-dd}";
+        if (!_nameEdited) InstanceNameBox.Text = BuildInstanceName(_selected.Id);
         InstallButton.IsEnabled = !_busy;
     }
 
@@ -104,10 +130,9 @@ public partial class InstallDialog : Window
         var remote = _selected;
 
         // PCL 列表里这些先占位：还没接自动化安装
-        if (LoaderBox.SelectedIndex is 1 or 4 or 8 or 9)
+        if (_loaderIndex is 1 or 4 or 8 or 9)
         {
-            var names = new[] { "OptiFine", "", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
-            var name = names[LoaderBox.SelectedIndex];
+            var name = LoaderNames[_loaderIndex];
             StatusText.Text = $"{name} 还没接自动化安装：去官网下安装器装好，版本会出现在左边列表里。";
             HintText.Text = "只接入了原版 / Forge / NeoForge / Fabric / Legacy Fabric / Quilt";
             return;
@@ -135,21 +160,21 @@ public partial class InstallDialog : Window
 
         try
         {
-            if (LoaderBox.SelectedIndex > 0)
+            if (_loaderIndex > 0)
             {
                 StatusText.Text = "先把原版装上…";
-                await app.Downloads.EnsureVanillaAsync(remote.Id, app.MinecraftDir, progress, _cts.Token);
+                await app.Downloads.EnsureVanillaAsync(remote.Id, _mcDir, progress, _cts.Token);
 
                 string installed;
-                switch (LoaderBox.SelectedIndex)
+                switch (_loaderIndex)
                 {
                     case 5:
                         StatusText.Text = "加 Fabric Loader…";
-                        installed = await app.Downloads.InstallFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
+                        installed = await app.Downloads.InstallFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 6:
                         StatusText.Text = "加 Legacy Fabric Loader…";
-                        installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
+                        installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 2:
                     {
@@ -160,7 +185,7 @@ public partial class InstallDialog : Window
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
                         if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
-                        installed = await app.Forge.InstallAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
+                        installed = await app.Forge.InstallAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     case 3:
@@ -172,7 +197,7 @@ public partial class InstallDialog : Window
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
                         if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
-                        installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
+                        installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     case 7:
@@ -184,13 +209,14 @@ public partial class InstallDialog : Window
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
                         if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
-                        installed = await app.Quilt.InstallAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
+                        installed = await app.Quilt.InstallAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     default:
                         throw new InvalidOperationException("未知的加载器");
                 }
 
+                installed = ApplyInstanceName(installed);
                 task.Done();
                 app.Versions.Refresh();
                 StatusText.Text = $"装好了：{installed}";
@@ -199,7 +225,7 @@ public partial class InstallDialog : Window
                 return;
             }
 
-            await app.Downloads.InstallVanillaAsync(remote, app.MinecraftDir, progress, _cts.Token);
+            await app.Downloads.InstallVanillaAsync(remote, _mcDir, progress, _cts.Token);
             task.Done();
             app.Versions.Refresh();
             StatusText.Text = $"装好了：Minecraft {remote.Id}";
@@ -226,6 +252,63 @@ public partial class InstallDialog : Window
         }
     }
 
+    private async void BrowseDir_Click(object? sender, RoutedEventArgs e)
+    {
+        var owner = TopLevel.GetTopLevel(this);
+        if (owner is null) return;
+        var folders = await owner.StorageProvider.OpenFolderPickerAsync(new global::Avalonia.Platform.Storage.FolderPickerOpenOptions
+        {
+            Title = "选一个 Minecraft 游戏目录",
+            AllowMultiple = false
+        });
+        var folder = folders.FirstOrDefault()?.Path.LocalPath;
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        _mcDir = folder!;
+        PathText.Text = _mcDir;
+    }
+
+    private void InstanceName_Changed(object? sender, TextChangedEventArgs e)
+    {
+        if (InstanceNameBox.IsFocused) _nameEdited = true;
+    }
+
+    private string ApplyInstanceName(string installedId)
+    {
+        var desired = (InstanceNameBox.Text ?? "").Trim();
+        if (desired.Length == 0 || string.Equals(desired, installedId, StringComparison.OrdinalIgnoreCase))
+            return installedId;
+
+        try
+        {
+            var versionsDir = Path.Combine(_mcDir, "versions");
+            var from = Path.Combine(versionsDir, installedId);
+            var target = Path.Combine(versionsDir, SanitizeName(desired));
+            if (!Directory.Exists(from) || Directory.Exists(target)) return installedId;
+
+            Directory.Move(from, target);
+            var oldJson = Path.Combine(target, installedId + ".json");
+            var newJson = Path.Combine(target, Path.GetFileName(target) + ".json");
+            if (!File.Exists(oldJson)) return Path.GetFileName(target);
+
+            var text = File.ReadAllText(oldJson)
+                .Replace($"\"id\": \"{installedId}\"", $"\"id\": \"{Path.GetFileName(target)}\"");
+            File.WriteAllText(newJson, text);
+            if (!string.Equals(newJson, oldJson, StringComparison.OrdinalIgnoreCase)) File.Delete(oldJson);
+            return Path.GetFileName(target);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("改实例名失败：" + ex.Message);
+            return installedId;
+        }
+    }
+
+    private static string SanitizeName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(name.Where(c => !invalid.Contains(c)).ToArray()).Trim();
+        return cleaned.Length == 0 ? "instance" : cleaned;
+    }
     private void Cancel_Click(object? sender, RoutedEventArgs e)
     {
         _cts?.Cancel();

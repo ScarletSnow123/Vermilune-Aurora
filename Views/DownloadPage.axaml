@@ -159,11 +159,17 @@
 
           <StackPanel Spacing="6">
             <TextBlock Classes="micro" Text="顺便装个加载器" />
-            <ComboBox x:Name="LoaderBox" HorizontalAlignment="Stretch" SelectedIndex="0">
-              <ComboBoxItem Content="原版（只装本体）" />
-              <ComboBoxItem Content="Fabric" />
-              <ComboBoxItem Content="Forge" />
-              <ComboBoxItem Content="Quilt" />
+            <ComboBox x:Name="LoaderBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="LoaderBox_SelectionChanged">
+              <ComboBoxItem Tag="vanilla"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/vanilla.png" Width="18" Height="18" /><TextBlock Text="原版（只装本体）" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="optifine"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/optifine.png" Width="18" Height="18" /><TextBlock Text="OptiFine" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="forge"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/forge.png" Width="18" Height="18" /><TextBlock Text="Forge" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="neoforge"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/neoforge.png" Width="18" Height="18" /><TextBlock Text="NeoForge" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="cleanroom"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/cleanroom.png" Width="18" Height="18" /><TextBlock Text="Cleanroom" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="fabric"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/fabric.png" Width="18" Height="18" /><TextBlock Text="Fabric" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="legacyfabric"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/legacyfabric.png" Width="18" Height="18" /><TextBlock Text="Legacy Fabric" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="quilt"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/quilt.png" Width="18" Height="18" /><TextBlock Text="Quilt" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="labymod"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/labymod.png" Width="18" Height="18" /><TextBlock Text="LabyMod" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
+              <ComboBoxItem Tag="liteloader"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="avares://Vermilune_Aurora/Assets/icons/liteloader.png" Width="18" Height="18" /><TextBlock Text="LiteLoader" VerticalAlignment="Center" /></StackPanel></ComboBoxItem>
             </ComboBox>
           </StackPanel>
 

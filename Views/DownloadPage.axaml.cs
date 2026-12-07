@@ -176,6 +176,13 @@ public partial class DownloadPage : UserControl
         try
         {
             var loader = LoaderBox.SelectedIndex;
+            if (loader is 1 or 4 or 8 or 9)
+            {
+                var names = new[] { "", "OptiFine", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
+                RefreshLoaderAvailability();
+                throw new InvalidOperationException($"{names[loader]} 还没接自动化安装，去官网下安装器装好后会自动出现在版本列表里。");
+            }
+
             if (loader > 0)
             {
                 StatusText.Text = "先把原版装上…";
@@ -184,9 +191,13 @@ public partial class DownloadPage : UserControl
                 string installed;
                 switch (loader)
                 {
-                    case 1:
+                    case 5:
                         StatusText.Text = "加 Fabric Loader…";
                         installed = await app.Downloads.InstallFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
+                        break;
+                    case 6:
+                        StatusText.Text = "加 Legacy Fabric Loader…";
+                        installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
                         break;
                     case 2:
                     {
@@ -201,6 +212,18 @@ public partial class DownloadPage : UserControl
                         break;
                     }
                     case 3:
+                    {
+                        StatusText.Text = "找 NeoForge 版本…";
+                        var neo = await app.Forge.GetNeoForgeVersionsAsync(remote.Id, _cts.Token);
+                        var pick = neo.FirstOrDefault(v => v.Latest) ?? neo.FirstOrDefault();
+                        if (pick is null) throw new InvalidOperationException("这个版本没有可用的 NeoForge");
+                        await app.EnsureJavaAsync();
+                        var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
+                        if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
+                        installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
+                        break;
+                    }
+                    case 7:
                     {
                         StatusText.Text = "找 Quilt 版本…";
                         var quilt = await app.Quilt.GetVersionsAsync(remote.Id, _cts.Token);
@@ -289,6 +312,22 @@ public partial class DownloadPage : UserControl
         }
     }
 
+    private void RefreshLoaderAvailability()
+    {
+        if (LoaderBox.SelectedItem is not ComboBoxItem item) return;
+        if (!int.TryParse(item.Tag?.ToString(), out _)) return;
+    }
+
+    private void LoaderBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready) return;
+        if (LoaderBox.SelectedItem is not ComboBoxItem item) return;
+        if (int.TryParse(item.Tag?.ToString(), out var index) && index is 1 or 4 or 8 or 9)
+        {
+            var names = new[] { "", "OptiFine", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
+            StatusText.Text = names[index] + " 还没接自动化安装；装好后把游戏目录导进来即可。";
+        }
+    }
     private void GoVersions_Click(object? sender, RoutedEventArgs e)
         => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowPage("versions");
 
