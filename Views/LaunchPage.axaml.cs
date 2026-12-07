@@ -51,8 +51,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
         if (customImage)
         {
-            CustomAvatarImage.Source ??= AvatarImageService.Load();
-            if (CustomAvatarImage.Source is null) customImage = false;
+            // 每次都重新读图：换第二张头像时不能用 ??= 留旧图
+            var bitmap = AvatarImageService.Load();
+            if (bitmap is null) customImage = false;
+            else CustomAvatarImage.Source = bitmap;
+        }
+        else
+        {
+            CustomAvatarImage.Source = null;
         }
 
         DollPreview.IsVisible = !customImage;
