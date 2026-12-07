@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
@@ -52,9 +53,248 @@ public partial class MainWindow : Window
         Closed += (_, _) => StopWebWallpaper();
         PageHost.Content = _pageLayer;
         ShowPage("launch");
+
+        // 拖文件进窗口：自动识别 mod / 光影 / 资源包 / 整合包 / 存档
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnWindowDragOver, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(DragDrop.DropEvent, OnWindowDrop, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
 
+    private bool _dropBusy;
+
+    private static readonly string[] LoaderSuffixesForDrop = { ".jar", ".zip", ".mrpack" };
+
+    private void OnWindowDragOver(object? sender, DragEventArgs e)
+    {
+        var files = e.Data.GetFiles()?.Select(f => f.Path.LocalPath).Where(File.Exists).ToList();
+        var supported = files is not null && files.Any(f =>
+            LoaderSuffixesForDrop.Any(ext => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase)));
+        e.DragEffects = supported && !_dropBusy ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private static string? CommonTopFolder(IReadOnlyList<string> entries)
+    {
+        if (entries.Count == 0) return null;
+        var first = entries[0].Split('/')[0];
+        if (entries.Any(e => !e.StartsWith(first + "/", StringComparison.OrdinalIgnoreCase))) return null;
+        return first;
+    }
+
+    private static (string Kind, string Label) InspectDropFile(string path)
+    {
+        if (path.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+            return ("mod", "Mod");
+
+        if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+            !path.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase))
+            return ("unknown", "");
+
+        try
+        {
+            using var zip = ZipFile.OpenRead(path);
+            var entries = zip.Entries.Select(e => e.FullName.Replace('\\', '/')).Where(e => e.Length > 0).ToList();
+            if (entries.Count == 0) return ("unknown", "");
+
+            var top = CommonTopFolder(entries);
+            string? Root(string name) => entries.FirstOrDefault(e =>
+                string.Equals(e, name, StringComparison.OrdinalIgnoreCase) ||
+                (top is not null && string.Equals(e, top + "/" + name, StringComparison.OrdinalIgnoreCase)));
+
+            if (Root("manifest.json") is not null || Root("modrinth.index.json") is not null)
+                return ("modpack", "整合包");
+            if (Root("level.dat") is not null)
+                return ("save", "存档");
+            if (Root("pack.mcmeta") is not null)
+                return ("resourcepack", "资源包");
+            if (entries.Any(e => e.StartsWith("shaders/", StringComparison.OrdinalIgnoreCase) ||
+                                 (top is not null && e.StartsWith(top + "/shaders/", StringComparison.OrdinalIgnoreCase))))
+                return ("shader", "光影");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("识别拖入文件失败：" + ex.Message);
+        }
+        return ("unknown", "");
+    }
+
+    private async void OnWindowDrop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (_dropBusy) return;
+
+        var paths = e.Data.GetFiles()?.Select(f => f.Path.LocalPath)
+            .Where(File.Exists).ToList();
+        if (paths is null || paths.Count == 0) return;
+
+        var items = paths.Select(p => (Path: p, Kind: InspectDropFile(p))).ToList();
+        var recognized = items.Where(x => x.Kind.Kind != "unknown").ToList();
+        if (recognized.Count == 0)
+        {
+            await Dialogs.MessageDialog.InfoAsync(this, "没认出来",
+                "拖进来的东西看起来不是 mod、光影、资源包、整合包或存档压缩包。");
+            return;
+        }
+
+        var target = LauncherApp.I.CurrentVersion;
+        var needGameDir = recognized.Any(x => x.Kind.Kind != "modpack");
+        if (needGameDir && target is null)
+        {
+            await Dialogs.MessageDialog.InfoAsync(this, "先选个版本", "主页先挑一个版本，不然不知道装到哪儿。");
+            return;
+        }
+
+        var summary = string.Join("\n", recognized
+            .GroupBy(x => x.Kind.Label)
+            .Select(g => $"{g.Key} × {g.Count()}"));
+        var where = target is null ? "" : $"\n\n装到实例「{target.DisplayName}」里。";
+        if (!await Dialogs.MessageDialog.ShowAsync(this, "拖了点东西进来",
+                summary + where + "\n\n开装吗？", "装吧", "算了"))
+            return;
+
+        _dropBusy = true;
+        try
+        {
+            var count = 0;
+            foreach (var item in recognized)
+            {
+                switch (item.Kind.Kind)
+                {
+                    case "modpack":
+                        await InstallDroppedModpackAsync(item.Path);
+                        count++;
+                        break;
+                    case "mod":
+                    case "resourcepack":
+                    case "shader":
+                    case "save":
+                        InstallDroppedSmallFile(item.Path, item.Kind.Kind, target!);
+                        count++;
+                        break;
+                }
+            }
+
+            if (count > 0 && !recognized.Any(x => x.Kind.Kind == "modpack"))
+                ShowToast("装好了", $"{count} 个文件都丢进实例「{target!.DisplayName}」了。");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "拖入文件安装失败");
+            await Dialogs.MessageDialog.ShowAsync(this, "装失败了", ex.Message, "知道了", "", danger: true);
+        }
+        finally
+        {
+            _dropBusy = false;
+        }
+    }
+
+    private void InstallDroppedSmallFile(string path, string kind, VersionInfo target)
+    {
+        var app = LauncherApp.I;
+        var gameDir = app.Versions.GetGameDir(target.Id, app.Versions.GetInstance(target.Id), app.Settings.VersionIsolation);
+        var fileName = Path.GetFileName(path);
+
+        switch (kind)
+        {
+            case "mod":
+            {
+                var dir = Path.Combine(gameDir, "mods");
+                Directory.CreateDirectory(dir);
+                File.Copy(path, Path.Combine(dir, fileName), true);
+                break;
+            }
+            case "resourcepack":
+            {
+                var dir = Path.Combine(gameDir, "resourcepacks");
+                Directory.CreateDirectory(dir);
+                var hasRootMeta = HasRootEntry(path, "pack.mcmeta");
+                if (hasRootMeta) File.Copy(path, Path.Combine(dir, fileName), true);
+                else ExtractArchive(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                break;
+            }
+            case "shader":
+            {
+                var dir = Path.Combine(gameDir, "shaderpacks");
+                Directory.CreateDirectory(dir);
+                var hasRootShaders = HasRootEntry(path, "shaders/");
+                if (hasRootShaders) File.Copy(path, Path.Combine(dir, fileName), true);
+                else ExtractArchive(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                break;
+            }
+            case "save":
+            {
+                var dir = Path.Combine(gameDir, "saves");
+                Directory.CreateDirectory(dir);
+                ExtractArchive(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                break;
+            }
+        }
+
+        Log.Info($"拖入安装：{kind} {fileName} -> {target.Id}");
+        app.Versions.Refresh();
+    }
+
+    private static bool HasRootEntry(string archive, string entry)
+    {
+        using var zip = ZipFile.OpenRead(archive);
+        return zip.Entries.Any(e => string.Equals(e.FullName, entry.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
+                                    || e.FullName.StartsWith(entry, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void ExtractArchive(string archive, string targetDir, bool stripSingleTopFolder)
+    {
+        using var zip = ZipFile.OpenRead(archive);
+        var entries = zip.Entries.Where(e => e.Length > 0 || e.FullName.EndsWith("/")).ToList();
+        var top = stripSingleTopFolder
+            ? CommonTopFolder(entries.Select(e => e.FullName.Replace('\\', '/')).ToList())
+            : null;
+
+        Directory.CreateDirectory(targetDir);
+        foreach (var entry in entries)
+        {
+            var name = entry.FullName.Replace('\\', '/');
+            if (top is not null)
+            {
+                if (name.StartsWith(top + "/", StringComparison.OrdinalIgnoreCase)) name = name[(top.Length + 1)..];
+                else if (string.Equals(name.TrimEnd('/'), top, StringComparison.OrdinalIgnoreCase)) continue;
+                else name = name; // 混合结构就按原样
+            }
+            if (string.IsNullOrWhiteSpace(name)) continue;
+
+            var destination = Path.GetFullPath(Path.Combine(targetDir, name));
+            if (!destination.StartsWith(Path.GetFullPath(targetDir) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                continue; // 防目录穿越
+            if (entry.FullName.EndsWith("/")) { Directory.CreateDirectory(destination); continue; }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            entry.ExtractToFile(destination, true);
+        }
+    }
+
+    private async Task InstallDroppedModpackAsync(string archive)
+    {
+        var name = Path.GetFileNameWithoutExtension(archive);
+        var task = TaskCenter.Begin("安装整合包 " + name);
+        var progress = new Progress<DownloadProgress>(p =>
+        {
+            task.Report(p);
+        });
+
+        try
+        {
+            var result = await LocalModpackService.InstallAsync(archive, name, progress, CancellationToken.None);
+            task.Done();
+            LauncherApp.I.Versions.Refresh();
+            ShowToast("整合包装好了", $"「{result.Name}」建好了，共 {result.Files} 个文件。");
+            Log.Info($"拖入整合包安装完成：{result.Name}（{result.Files} 个文件）");
+        }
+        catch (Exception ex)
+        {
+            task.Fail(ex.Message);
+            throw;
+        }
+    }
     /// <summary>最近一次检查到的更新；没有就是 null。</summary>
     public UpdateInfo? LatestUpdate { get; private set; }
 
