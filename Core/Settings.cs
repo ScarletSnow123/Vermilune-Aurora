@@ -185,6 +185,8 @@ public sealed class AppSettings
     public double HomeAvatarRadius { get; set; } = 20;
     /// <summary>自定义头像图片的文件名（数据目录 avatars 下），空表示还没选。</summary>
     public string HomeAvatarImage { get; set; } = "";
+    /// <summary>自定义头像的 base64 备份，文件丢了也能恢复。</summary>
+    public string HomeAvatarImageData { get; set; } = "";
     /// <summary>自定义头像的框形：circle / square。</summary>
     public string HomeAvatarCustomShape { get; set; } = "square";
 

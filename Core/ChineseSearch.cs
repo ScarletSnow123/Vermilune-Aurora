@@ -86,7 +86,14 @@ public static class ChineseSearch
     private static readonly SemaphoreSlim WikiLock = new(1, 1);
     private static bool _wikiTried;
 
-    private static string WikiCachePath => Path.Combine(AppPaths.DataDir, "wiki-entries.txt");
+    public static string WikiCachePath => Path.Combine(AppPaths.DataDir, "wiki-entries.txt");
+
+    /// <summary>确保 WikiEntries 已经在本地（供中文名展示等场景预热）。</summary>
+    public static async Task EnsureWikiDataAsync(CancellationToken ct = default)
+    {
+        try { await GetWikiEntriesAsync(ct); }
+        catch (Exception ex) { Log.Warn("预热中文名库失败：" + ex.Message); }
+    }
 
     /// <summary>中文名（去后缀）→ 英文搜索词。</summary>
     private static async Task<Dictionary<string, string>?> GetWikiEntriesAsync(CancellationToken ct)

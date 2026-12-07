@@ -86,6 +86,7 @@ public partial class ModSearchDialog : Window
             _results = await LauncherApp.I.Modrinth.SearchAsync(_type, query,
                 _target.MinecraftVersion, LoaderName(_target.Loader), 0, _cts.Token);
             ResultList.ItemsSource = _results;
+            _ = FillChineseTitlesAsync(_results);
             StatusText.Text = _results.Count == 0 ? "啥也没搜到。" : $"找到 {_results.Count} 个";
             FileList.ItemsSource = null;
             InstallButton.IsEnabled = false;
@@ -96,6 +97,30 @@ public partial class ModSearchDialog : Window
         }
     }
 
+    private async Task FillChineseTitlesAsync(List<ResourceProject> projects)
+    {
+        try { await ChineseNames.EnsureLoadedAsync(); }
+        catch { return; }
+
+        var changed = false;
+        foreach (var project in projects)
+        {
+            if (!string.IsNullOrWhiteSpace(project.ChineseTitle)) continue;
+            var chinese = ChineseNames.Find(project.Title, project.Slug);
+            if (string.IsNullOrWhiteSpace(chinese)) continue;
+            project.ChineseTitle = chinese!;
+            changed = true;
+        }
+
+        if (!changed) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            var selected = ResultList.SelectedItem;
+            ResultList.ItemsSource = null;
+            ResultList.ItemsSource = projects;
+            ResultList.SelectedItem = selected;
+        });
+    }
     private async void Result_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (ResultList.SelectedItem is not ResourceProject project) return;
@@ -109,6 +134,15 @@ public partial class ModSearchDialog : Window
             FileList.SelectedIndex = files.Count > 0 ? 0 : -1;
             InstallButton.IsEnabled = files.Count > 0;
             StatusText.Text = files.Count == 0 ? "这个版本没有匹配的文件。" : $"{files.Count} 个文件";
+
+            SelectedText.Text = (string.IsNullOrWhiteSpace(project.Summary) ? project.DisplayTitle : project.Summary);
+            var branches = files.SelectMany(f => f.Loaders)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.ToUpperInvariant())
+                .Distinct()
+                .ToList();
+            if (branches.Count > 1)
+                SelectedText.Text += "\n分支：" + string.Join(" / ", branches);
         }
         catch (Exception ex)
         {

@@ -280,6 +280,7 @@ public partial class SettingsPage : UserControl
             }
 
             Settings.HomeAvatarImage = AvatarImageService.FileName;
+            Settings.HomeAvatarImageData = Convert.ToBase64String(cropped);
             Settings.HomeAvatarShape = "custom";
             (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
             SyncAvatarRadios();
@@ -296,6 +297,7 @@ public partial class SettingsPage : UserControl
     {
         AvatarImageService.Clear();
         Settings.HomeAvatarImage = "";
+        Settings.HomeAvatarImageData = "";
         if (Settings.HomeAvatarShape == "custom") Settings.HomeAvatarShape = "circle";
         (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
         SyncAvatarRadios();

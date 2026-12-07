@@ -8,6 +8,21 @@ public sealed class ModrinthService
 {
     private const string Base = "https://api.modrinth.com/v2";
 
+    private static readonly string[] KnownLoaders = { "fabric", "forge", "neoforge", "quilt", "liteloader", "rift" };
+
+    private static List<string> ReadLoaders(JsonObject project)
+    {
+        var result = new List<string>();
+        if (project["categories"] is not JsonArray categories) return result;
+        foreach (var node in categories)
+        {
+            var value = node?.GetValue<string>() ?? "";
+            if (!KnownLoaders.Contains(value, StringComparer.OrdinalIgnoreCase)) continue;
+            if (!result.Contains(value, StringComparer.OrdinalIgnoreCase)) result.Add(value);
+        }
+        return result;
+    }
+
     public async Task<List<ResourceProject>> SearchAsync(ResourceType type, string query, string? mcVersion,
         string? loader, int offset, CancellationToken ct)
     {
@@ -39,7 +54,8 @@ public sealed class ModrinthService
                     IconUrl = o["icon_url"]?.GetValue<string>() ?? "",
                     Downloads = o["downloads"]?.GetValue<long>() ?? 0,
                     Type = type,
-                    WebsiteUrl = "https://modrinth.com/" + TypeName(type) + "/" + (o["slug"]?.GetValue<string>() ?? id)
+                    WebsiteUrl = "https://modrinth.com/" + TypeName(type) + "/" + (o["slug"]?.GetValue<string>() ?? id),
+                    Loaders = ReadLoaders(o)
                 });
             }
         }

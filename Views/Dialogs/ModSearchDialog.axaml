@@ -31,6 +31,7 @@
             <DataTemplate>
               <StackPanel Spacing="2">
                 <TextBlock Text="{Binding DisplayTitle}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="micro" Text="{Binding EnglishTitle}" IsVisible="{Binding HasChinese}" TextTrimming="CharacterEllipsis" />
                 <TextBlock Classes="micro" Text="{Binding DownloadsText}" />
                 <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" MaxLines="2" />
               </StackPanel>

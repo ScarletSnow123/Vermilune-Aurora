@@ -1,4 +1,6 @@
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -25,6 +27,15 @@ public static class ChineseNames
         return null;
     }
 
+    /// <summary>第一次用之前先等 WikiEntries 下载完（已经下过就是本地文件）。</summary>
+    public static async Task EnsureLoadedAsync(CancellationToken ct = default)
+    {
+        if (_loaded) return;
+        try { await ChineseSearch.EnsureWikiDataAsync(ct); }
+        catch { }
+        EnsureLoaded();
+    }
+
     private static void EnsureLoaded()
     {
         if (_loaded) return;
@@ -34,13 +45,9 @@ public static class ChineseNames
             _loaded = true;
             try
             {
-                var assembly = Assembly.GetExecutingAssembly();
-                var name = assembly.GetManifestResourceNames()
-                    .FirstOrDefault(n => n.EndsWith("WikiEntries.txt", StringComparison.OrdinalIgnoreCase));
-                if (name is null) return;
-                using var stream = assembly.GetManifestResourceStream(name);
-                if (stream is null) return;
-                using var reader = new StreamReader(stream, Encoding.UTF8);
+                // 和中文搜索共用同一份运行时下载的 PCL WikiEntries 快照
+                if (!File.Exists(ChineseSearch.WikiCachePath)) return;
+                using var reader = new StreamReader(ChineseSearch.WikiCachePath, Encoding.UTF8);
                 while (reader.ReadLine() is { } line)
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;

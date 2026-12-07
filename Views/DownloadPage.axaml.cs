@@ -365,11 +365,12 @@ public partial class DownloadPage : UserControl
             CommunityStatus.Text = _community.Count == 0 ? "啥也没找到，换个词试试。" : "挑一个，右边看详情。";
             if (!append && _community.Count > 0) CommunityList.SelectedIndex = 0;
 
-            // 图标单独拉，慢慢填，不挡列表
+            // 图标、中文名单独拉，慢慢填，不挡列表
             foreach (var entry in entries)
             {
                 _ = LoadIconAsync(entry);
             }
+            _ = FillChineseTitlesAsync(entries);
         }
         catch (Exception ex)
         {
@@ -424,18 +425,107 @@ public partial class DownloadPage : UserControl
             DetailMeta.Text = "左边挑一个";
             DetailSummary.Text = "";
             DetailIcon.Source = null;
+            DetailBranches.Text = "";
+            DetailBranches.IsVisible = false;
             return;
         }
 
         var project = entry.Project;
         DetailTitle.Text = project.DisplayTitle;
-        DetailMeta.Text = (string.IsNullOrWhiteSpace(project.Author) ? "作者不明" : project.Author) +
+        DetailMeta.Text = (entry.HasChinese ? project.Title + " · " : "") +
+                          (string.IsNullOrWhiteSpace(project.Author) ? "作者不明" : project.Author) +
                           " · 下载 " + FormatDownloads(project.Downloads);
         DetailSummary.Text = project.Summary;
         DetailIcon.Source = entry.Icon;
+        SetBranches(project.Loaders);
+        if (project.Loaders.Count <= 1) _ = LoadBranchesAsync(project);
         CommunityInstallButton.IsEnabled = !_busy;
     }
 
+    private readonly Dictionary<string, List<string>> _loaderCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task FillChineseTitlesAsync(List<CommunityEntry> entries)
+    {
+        try { await ChineseNames.EnsureLoadedAsync(); }
+        catch { return; }
+
+        foreach (var entry in entries)
+        {
+            try
+            {
+                if (entry.HasChinese) continue;
+                var chinese = ChineseNames.Find(entry.Project.Title, entry.Project.Slug);
+                if (string.IsNullOrWhiteSpace(chinese)) continue;
+                entry.Project.ChineseTitle = chinese!;
+                entry.RaiseChanged(nameof(CommunityEntry.Title));
+                entry.RaiseChanged(nameof(CommunityEntry.EnglishTitle));
+                entry.RaiseChanged(nameof(CommunityEntry.HasChinese));
+            }
+            catch { }
+        }
+
+        // 当前选中的那条也要跟着刷
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (CommunityList.SelectedItem is CommunityEntry selected)
+            {
+                DetailTitle.Text = selected.Project.DisplayTitle;
+                DetailMeta.Text = (selected.HasChinese ? selected.Project.Title + " · " : "") +
+                                  (string.IsNullOrWhiteSpace(selected.Project.Author) ? "作者不明" : selected.Project.Author) +
+                                  " · 下载 " + FormatDownloads(selected.Project.Downloads);
+            }
+        });
+    }
+
+    private void SetBranches(List<string> loaders)
+    {
+        if (loaders.Count > 1)
+        {
+            DetailBranches.Text = "分支：" + string.Join(" / ", loaders.Select(x => x.ToUpperInvariant()));
+            DetailBranches.IsVisible = true;
+        }
+        else
+        {
+            DetailBranches.Text = "";
+            DetailBranches.IsVisible = false;
+        }
+    }
+
+    /// <summary>从该项目的文件列表里统计实际支持的分支。</summary>
+    private async Task LoadBranchesAsync(ResourceProject project)
+    {
+        var key = project.Id + "|" + project.Type;
+        if (_loaderCache.TryGetValue(key, out var cached))
+        {
+            if (CommunityList.SelectedItem is CommunityEntry current && current.Project.Id == project.Id)
+                SetBranches(cached);
+            return;
+        }
+
+        try
+        {
+            var files = await LauncherApp.I.Modrinth.GetFilesAsync(project, null, null, CancellationToken.None);
+            var loaders = files.SelectMany(f => f.Loaders)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.ToLowerInvariant())
+                .Distinct()
+                .ToList();
+            _loaderCache[key] = loaders;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (CommunityList.SelectedItem is CommunityEntry current && current.Project.Id == project.Id)
+                    SetBranches(loaders);
+            });
+        }
+        catch { }
+    }
+
+    private async void CommunitySearch_KeyDown(object? sender, global::Avalonia.Input.KeyEventArgs e)
+    {
+        if (e.Key != global::Avalonia.Input.Key.Enter) return;
+        e.Handled = true;
+        await CommunitySearchAsync();
+    }
     private static string? LoaderTag(LoaderKind? loader) => loader switch
     {
         LoaderKind.Fabric => "fabric",
@@ -563,6 +653,8 @@ public partial class DownloadPage : UserControl
 
         public ResourceProject Project { get; }
         public string Title => Project.DisplayTitle;
+        public string EnglishTitle => HasChinese ? Project.Title : "";
+        public bool HasChinese => !string.IsNullOrWhiteSpace(Project.ChineseTitle);
         public string Summary => Project.Summary;
         private Bitmap? _icon;
         public Bitmap? Icon

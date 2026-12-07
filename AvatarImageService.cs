@@ -16,7 +16,39 @@ public static class AvatarImageService
 
     public static bool Exists()
     {
-        try { return File.Exists(FullPath); }
+        try
+        {
+            if (File.Exists(FullPath)) return true;
+            return !string.IsNullOrWhiteSpace(BackupData());
+        }
+        catch { return false; }
+    }
+
+    /// <summary>设置里的 base64 备份（防止更新/搬迁时头像文件丢失）。</summary>
+    public static string BackupData()
+    {
+        try { return LauncherApp.I.Settings.HomeAvatarImageData ?? ""; }
+        catch { return ""; }
+    }
+
+    public static void SetBackup(byte[] image)
+    {
+        try { LauncherApp.I.Settings.HomeAvatarImageData = Convert.ToBase64String(image); }
+        catch { }
+    }
+
+    private static bool RestoreFromBackup()
+    {
+        try
+        {
+            var data = BackupData();
+            if (string.IsNullOrWhiteSpace(data)) return false;
+            var bytes = Convert.FromBase64String(data);
+            if (bytes.Length < 8) return false;
+            Directory.CreateDirectory(Dir);
+            File.WriteAllBytes(FullPath, bytes);
+            return true;
+        }
         catch { return false; }
     }
 
@@ -24,7 +56,7 @@ public static class AvatarImageService
     {
         try
         {
-            if (!File.Exists(FullPath)) return null;
+            if (!File.Exists(FullPath) && !RestoreFromBackup()) return null;
             using var sk = SKBitmap.Decode(File.ReadAllBytes(FullPath));
             if (sk is null) return null;
             return ToAvalonia(sk);
