@@ -144,9 +144,6 @@
             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
                     >
-                      <Border.Effect>
-                        <DropShadowEffect OffsetX="0" OffsetY="10" BlurRadius="24" Color="#66000000" />
-                      </Border.Effect>
               <StackPanel Spacing="3">
                 <TextBlock Text="{Binding Title}" Classes="micro" />
                 <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource TextBrush}"

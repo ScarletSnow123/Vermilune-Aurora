@@ -53,6 +53,5 @@
   <SolidColorBrush x:Key="SplashTextBrush" Color="#9AA8B0" />
   <SolidColorBrush x:Key="ScrollThumbBrush" Color="#40FFFFFF" />
 
-  <BoxShadows x:Key="CardShadow">0 10 28 0 #55000000</BoxShadows>
 
 </ResourceDictionary>
