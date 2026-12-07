@@ -48,6 +48,11 @@ dotnet build Vermilune.Avalonia.csproj -c Release
 - 都没有才在 exe 同级创建 `Vermilune/`；
 - 数据目录里放 `launcher.json`、`instances/`、`cache/`、`logs/`、`reports/`，游戏本体默认找 exe 同级或上级的 `.minecraft`。
 
+## 致谢
+
+- 中文 Mod 名数据来自 [MC百科](https://www.mcmod.cn/)（BY-NC-SA 3.0），通过 [PCL](https://github.com/Meloong-Git/PCL) 整理的 `WikiEntries` 快照在运行时下载并缓存到数据目录，本仓库不直接分发该数据。
+- 图标来自各自 Mod / 整合包作者。
+
 ## 许可
 
 见 [LICENSE](LICENSE)。
