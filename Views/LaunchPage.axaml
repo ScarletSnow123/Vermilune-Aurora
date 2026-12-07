@@ -10,7 +10,7 @@
     <Grid x:Name="TopBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="34,0,34,0" Opacity="0">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Classes="micro" Foreground="{DynamicResource TextSubBrush}"
-                   Text="感谢使用Vermilune·Aurora！非常希望收到您的反馈" />
+                   Text="感谢使用Vermilune Aurora！非常希望收到您的反馈" />
       </StackPanel>
       <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource StrokeBrush}"
               VerticalAlignment="Bottom" />

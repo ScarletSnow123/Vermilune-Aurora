@@ -16,7 +16,6 @@
                Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
           <TextBlock Text="VERMILUNE" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource SplashTitleBrush}" />
-          <TextBlock Text="·" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
           <TextBlock Text="AURORA" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
         </StackPanel>
       </StackPanel>

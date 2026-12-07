@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.MainWindow"
         x:CompileBindings="False"
-        Title="Vermilune · Aurora"
+        Title="Vermilune Aurora"
         Width="1200" Height="760"
         MinWidth="920" MinHeight="560"
         Background="{StaticResource WindowBgBrush}"
@@ -21,7 +21,7 @@
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Background="Transparent"
           PointerPressed="TitleBar_PointerPressed">
       <StackPanel Orientation="Horizontal" Margin="18,0,0,0" Spacing="10" VerticalAlignment="Center">
-        <TextBlock Text="VERMILUNE·AURORA" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
+        <TextBlock Text="VERMILUNE AURORA" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
         <Border Background="{StaticResource Surface2Brush}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
           <TextBlock Text="1.0.2" Classes="micro" Foreground="{DynamicResource AccentBrush}" />
         </Border>
