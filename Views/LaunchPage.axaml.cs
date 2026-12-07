@@ -37,10 +37,27 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         InitializeComponent();
         DataContext = this;
-        Loaded += async (_, _) => await LoadAsync();
+        Loaded += async (_, _) => { ApplyAvatarShape(); await LoadAsync(); };
     }
 
     public ObservableCollection<VersionInfo> Versions { get; } = new();
+
+    /// <summary>主页皮肤预览框的圆角样式，设置里一改就跟着变。</summary>
+    public void ApplyAvatarShape()
+    {
+        if (DollFrame is null) return;
+        var settings = LauncherApp.I.Settings;
+        const double size = 148;
+        var radius = settings.HomeAvatarShape switch
+        {
+            "square" => 0,
+            "rounded" => size * 0.18,
+            "custom" => size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
+            _ => size / 2
+        };
+        DollFrame.CornerRadius = new global::Avalonia.CornerRadius(radius);
+        DollFrame.ClipToBounds = radius > 0;
+    }
 
     public VersionInfo? Selected
     {

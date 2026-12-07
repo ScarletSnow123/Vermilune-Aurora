@@ -65,6 +65,9 @@ public partial class MainWindow : Window
 
     public void CheckUpdatesNow() => CheckUpdatesAsync();
 
+    /// <summary>设置里改了头像样式，通知缓存的首页刷新。</summary>
+    public void RefreshAvatarShape() => _launchPage?.ApplyAvatarShape();
+
     /// <summary>首屏动画被压住时，由启动流程在窗口显示后手动补播。</summary>
     public void RevealNow() => PageReveal.Play(_currentPage);
 

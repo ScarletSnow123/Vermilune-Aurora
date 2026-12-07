@@ -89,6 +89,7 @@ public partial class SettingsPage : UserControl
             ThemeCustomRadio.IsChecked = Settings.UiThemeMode == "custom";
             PanelThemeCustom.IsVisible = Settings.UiThemeMode == "custom";
             SyncCustomPickers();
+            SyncAvatarRadios();
 
             // 取色器在模板应用后可能再抛一次默认色，等加载完成后再挂事件并去重
             if (!_railPickerHooked)
@@ -186,6 +187,41 @@ public partial class SettingsPage : UserControl
         TCSplashText.Color = TryColor(s.CustomSplashText, "#5A666E");
     }
 
+    // ---------- 主页头像框样式 ----------
+
+    private void SyncAvatarRadios()
+    {
+        var shape = Settings.HomeAvatarShape;
+        foreach (var radio in this.GetLogicalDescendants().OfType<RadioButton>())
+        {
+            if (radio.GroupName is "AvatarShape" or "AvatarShapeCustom" && radio.Tag is string tag)
+                radio.IsChecked = string.Equals(tag, shape, StringComparison.OrdinalIgnoreCase);
+        }
+
+        AvatarRadiusRow.IsVisible = shape == "custom";
+        AvatarRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
+        AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
+    }
+
+    private void AvatarShape_Checked(object? sender, RoutedEventArgs e)
+    {
+        if (_loading || !_ready || sender is not RadioButton { Tag: string shape }) return;
+        Settings.HomeAvatarShape = shape;
+        AvatarRadiusRow.IsVisible = shape == "custom";
+        SyncAvatarRadios();
+        (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+        Save();
+    }
+
+    private void AvatarRadius_Changed(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_loading || !_ready || AvatarRadiusSlider is null) return;
+        Settings.HomeAvatarRadius = Math.Clamp(AvatarRadiusSlider.Value, 0, 50);
+        AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
+        if (Settings.HomeAvatarShape == "custom")
+            (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+        Save();
+    }
     private void ApplyGlobalTheme()
     {
         ThemeService.Apply();

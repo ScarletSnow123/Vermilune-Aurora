@@ -78,6 +78,30 @@
             </Grid>
           </Border>
 
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="头像样式" />
+                <TextBlock Classes="muted" Text="主页右下角那只皮肤预览的边框" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                  <RadioButton Classes="seg" GroupName="AvatarShape" Tag="circle" Content="圆" Checked="AvatarShape_Checked" />
+                  <RadioButton Classes="seg" GroupName="AvatarShape" Tag="square" Content="正方形" Checked="AvatarShape_Checked" />
+                  <RadioButton Classes="seg" GroupName="AvatarShape" Tag="rounded" Content="圆角" Checked="AvatarShape_Checked" />
+                  <RadioButton Classes="seg" GroupName="AvatarShape" Tag="custom" Content="自定义" Checked="AvatarShape_Checked" />
+                </StackPanel>
+                <StackPanel x:Name="AvatarRadiusRow" Orientation="Horizontal" Spacing="10"
+                            HorizontalAlignment="Right" IsVisible="False">
+                  <TextBlock Classes="micro" Text="圆角半径" VerticalAlignment="Center" />
+                  <Slider x:Name="AvatarRadiusSlider" Minimum="0" Maximum="50" Width="160"
+                          ValueChanged="AvatarRadius_Changed" />
+                  <TextBlock x:Name="AvatarRadiusText" Classes="micro" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+
           <!-- 只有“自定义”模式才展开这些 -->
           <StackPanel x:Name="PanelThemeCustom" IsVisible="False">
 
@@ -189,6 +213,20 @@
                     <TextBlock Classes="micro" Text="正文 / 小字" />
                     <ColorPicker x:Name="TCSplashText" Tag="CustomSplashText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="section" Text="头像样式（自定义主题）" />
+                  <TextBlock Classes="muted" Text="只影响主页头像框，和配色一起存" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <RadioButton Classes="seg" GroupName="AvatarShapeCustom" Tag="circle" Content="圆" Checked="AvatarShape_Checked" />
+                  <RadioButton Classes="seg" GroupName="AvatarShapeCustom" Tag="square" Content="正方形" Checked="AvatarShape_Checked" />
+                  <RadioButton Classes="seg" GroupName="AvatarShapeCustom" Tag="custom" Content="自定义" Checked="AvatarShape_Checked" />
                 </StackPanel>
               </Grid>
             </Border>

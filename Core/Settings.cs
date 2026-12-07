@@ -179,6 +179,10 @@ public sealed class AppSettings
     public bool? SkinModelOverride { get; set; }
     public string UiThemeMode { get; set; } = "dark";
     public bool ThemeCustomSeeded { get; set; }
+    /// <summary>主页头像框样式：circle / square / rounded / custom。</summary>
+    public string HomeAvatarShape { get; set; } = "circle";
+    /// <summary>custom 时的圆角半径，按头像尺寸的百分比 0-50。</summary>
+    public double HomeAvatarRadius { get; set; } = 20;
 
     // 自定义主题：默认就是浅色模式那一套颜色，切到“自定义”时才生效
     public string CustomWindowBg { get; set; } = "#F4F6F7";
@@ -222,6 +226,8 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(RailIconColor) || !RailIconColor.StartsWith('#')) RailIconColor = "#9AA8B0";
 
         UiThemeMode = UiThemeMode is "light" or "custom" ? UiThemeMode : "dark";
+        HomeAvatarShape = HomeAvatarShape is "square" or "rounded" or "custom" ? HomeAvatarShape : "circle";
+        HomeAvatarRadius = Math.Clamp(HomeAvatarRadius, 0, 50);
         CustomWindowBg = ColorOr(CustomWindowBg, "#F4F6F7");
         CustomSurface = ColorOr(CustomSurface, "#FFFFFF");
         CustomSurface2 = ColorOr(CustomSurface2, "#EEF1F3");
