@@ -14,7 +14,7 @@
       <StackPanel Orientation="Horizontal" Spacing="4" Grid.Row="1">
         <RadioButton Classes="seg" GroupName="DlTab" Tag="mc" Content="MC 本体" IsChecked="True" Checked="Tab_Checked" />
         <RadioButton x:Name="CommunityTab" Classes="seg" GroupName="DlTab" Tag="community" Content="社区资源" Checked="Tab_Checked" />
-        <RadioButton Classes="seg" GroupName="DlTab" Tag="installer" Content="安装器" Checked="Tab_Checked" />
+        <RadioButton x:Name="InstallerTab" Classes="seg" GroupName="DlTab" Tag="installer" Content="安装器" Checked="Tab_Checked" />
       </StackPanel>
 
       <!-- 版本浏览器 -->

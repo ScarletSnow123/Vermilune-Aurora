@@ -48,6 +48,8 @@ public partial class DownloadPage : UserControl
 
     public void ShowCommunityTab() => CommunityTab.IsChecked = true;
 
+    public void ShowInstallerTab() => InstallerTab.IsChecked = true;
+
     private void OnChanged() => Dispatcher.UIThread.Post(Refresh);
 
     public void RunCommunityTest()

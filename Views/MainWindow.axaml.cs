@@ -793,6 +793,8 @@ public partial class MainWindow : Window
         MoveNavIndicator(key);
         if (page is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
             Dispatcher.UIThread.Post(sett.ShowAdvanced, DispatcherPriority.Loaded);
+        if (page is DownloadPage di && Environment.GetCommandLineArgs().Contains("--installer-tab"))
+            Dispatcher.UIThread.Post(di.ShowInstallerTab, DispatcherPriority.Loaded);
         if (page is DownloadPage dl && Environment.GetCommandLineArgs().Contains("--community"))
             Dispatcher.UIThread.Post(dl.ShowCommunityTab, DispatcherPriority.Loaded);
         if (page is DownloadPage dlt && Environment.GetCommandLineArgs().Contains("--community-test"))
