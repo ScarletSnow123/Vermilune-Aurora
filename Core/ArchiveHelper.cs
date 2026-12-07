@@ -110,26 +110,109 @@ public static class ArchiveHelper
         }
     }
 
-    /// <summary>整合包装载器只认 zip：rar 先解到缓存再打成一个临时 zip。</summary>
+    /// <summary>找某个文件（如 pack.mcmeta）所在的目录前缀（含结尾 /）；顶层就是 ""，没找到 null。</summary>
+    public static string? FindFilePrefix(string archivePath, string fileName)
+    {
+        var entries = ListEntries(archivePath);
+        return FindFilePrefixFromEntries(entries, fileName);
+    }
+
+    public static string? FindFilePrefixFromEntries(IReadOnlyList<string> entries, string fileName)
+    {
+        var match = entries
+            .Where(e => string.Equals(e, fileName, StringComparison.OrdinalIgnoreCase) ||
+                        e.EndsWith("/" + fileName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(e => e.Count(c => c == '/'))
+            .FirstOrDefault();
+        if (match is null) return null;
+        var index = match.LastIndexOf('/');
+        return index < 0 ? "" : match[..(index + 1)];
+    }
+
+    /// <summary>找 shaders 文件夹所在目录前缀；返回 "" 表示在压缩包根目录。</summary>
+    public static string? FindShadersPrefix(string archivePath)
+    {
+        var entries = ListEntries(archivePath);
+        var match = entries.FirstOrDefault(e =>
+            e.StartsWith("shaders/", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("/shaders/", StringComparison.OrdinalIgnoreCase));
+        if (match is null) return null;
+        var index = match.IndexOf("/shaders/", StringComparison.OrdinalIgnoreCase);
+        if (index < 0) return "";
+        return match[..(index + 1)];
+    }
+
+    /// <summary>只解出指定前缀下的内容，并去掉这段前缀。</summary>
+    public static void ExtractUnderPrefix(string archivePath, string targetDir, string prefix)
+    {
+        var entries = ListEntries(archivePath);
+        Directory.CreateDirectory(targetDir);
+        var root = Path.GetFullPath(targetDir) + Path.DirectorySeparatorChar;
+
+        if (IsRar(archivePath))
+        {
+            using var archive = SharpCompress.Archives.ArchiveFactory.Open(archivePath);
+            foreach (var entry in archive.Entries)
+            {
+                if (entry.IsDirectory) continue;
+                var name = (entry.Key ?? "").Replace('\\', '/').TrimStart('/');
+                if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                name = name[prefix.Length..];
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                var destination = Path.GetFullPath(Path.Combine(targetDir, name));
+                if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                using var input = entry.OpenEntryStream();
+                using var output = File.Create(destination);
+                input.CopyTo(output);
+            }
+            return;
+        }
+
+        using var zip = ZipFile.OpenRead(archivePath);
+        foreach (var entry in zip.Entries)
+        {
+            var name = entry.FullName.Replace('\\', '/').TrimStart('/');
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            name = name[prefix.Length..];
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            if (entry.FullName.EndsWith("/")) continue;
+
+            var destination = Path.GetFullPath(Path.Combine(targetDir, name));
+            if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            entry.ExtractToFile(destination, true);
+        }
+    }
+    /// <summary>整合包装载器只认根目录的清单：嵌套一层也归一化，rar 顺带转成临时 zip。</summary>
     public static string EnsureZip(string archivePath)
     {
-        if (!IsRar(archivePath)) return archivePath;
+        var entries = ListEntries(archivePath);
+        var manifestPrefix = FindFilePrefixFromEntries(entries, "manifest.json")
+                             ?? FindFilePrefixFromEntries(entries, "modrinth.index.json");
+
+        // 普通 zip 且清单就在根目录：原样给它
+        if (!IsRar(archivePath) && manifestPrefix == "") return archivePath;
 
         var tempDir = Path.Combine(AppPaths.CacheDir, "dropped",
             AppPaths.SafeKey(Path.GetFileNameWithoutExtension(archivePath) + "-" + Guid.NewGuid().ToString("N")[..8]));
-        Extract(archivePath, tempDir, false);
-
-        var zipPath = tempDir + ".zip";
         try
         {
+            if (manifestPrefix is null)
+                Extract(archivePath, tempDir, true);
+            else
+                ExtractUnderPrefix(archivePath, tempDir, manifestPrefix);
+
+            var zipPath = tempDir + ".zip";
             Directory.CreateDirectory(Path.GetDirectoryName(zipPath)!);
             if (File.Exists(zipPath)) File.Delete(zipPath);
             ZipFile.CreateFromDirectory(tempDir, zipPath, CompressionLevel.Fastest, false);
+            return zipPath;
         }
         catch
         {
             return archivePath;
         }
-        return zipPath;
     }
 }

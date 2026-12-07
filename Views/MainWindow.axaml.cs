@@ -87,17 +87,21 @@ public partial class MainWindow : Window
             var entries = ArchiveHelper.ListEntries(path);
             if (entries.Count == 0) return ("unknown", "");
 
-            var top = ArchiveHelper.CommonTopFolder(entries);
-            bool Has(string name) => HasEntry(entries, top, name);
-            bool HasDir(string name) => HasDirEntry(entries, top, name);
+            // 允许外面套任意层文件夹
+            bool HasFile(string name) => entries.Any(e =>
+                string.Equals(e, name, StringComparison.OrdinalIgnoreCase) ||
+                e.EndsWith("/" + name, StringComparison.OrdinalIgnoreCase));
+            bool HasShaders() => entries.Any(e =>
+                e.StartsWith("shaders/", StringComparison.OrdinalIgnoreCase) ||
+                e.Contains("/shaders/", StringComparison.OrdinalIgnoreCase));
 
-            if (Has("manifest.json") || Has("modrinth.index.json"))
+            if (HasFile("manifest.json") || HasFile("modrinth.index.json"))
                 return ("modpack", "整合包");
-            if (Has("level.dat"))
+            if (HasFile("level.dat"))
                 return ("save", "存档");
-            if (Has("pack.mcmeta"))
+            if (HasFile("pack.mcmeta"))
                 return ("resourcepack", "资源包");
-            if (HasDir("shaders"))
+            if (HasShaders())
                 return ("shader", "光影");
         }
         catch (Exception ex)
@@ -107,13 +111,6 @@ public partial class MainWindow : Window
         return ("unknown", "");
     }
 
-    private static bool HasEntry(List<string> entries, string? top, string name)
-        => entries.Any(e => string.Equals(e, name, StringComparison.OrdinalIgnoreCase) ||
-                            (top is not null && string.Equals(e, top + "/" + name, StringComparison.OrdinalIgnoreCase)));
-
-    private static bool HasDirEntry(List<string> entries, string? top, string name)
-        => entries.Any(e => e.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase) ||
-                            (top is not null && e.StartsWith(top + "/" + name + "/", StringComparison.OrdinalIgnoreCase)));
     private async void OnWindowDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
@@ -203,30 +200,36 @@ public partial class MainWindow : Window
             {
                 var dir = Path.Combine(gameDir, "resourcepacks");
                 Directory.CreateDirectory(dir);
-                // rar 游戏读不了：统一解包成文件夹
-                if (path.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) ||
-                    !ArchiveHelper.HasRootEntry(path, "pack.mcmeta"))
-                    ArchiveHelper.Extract(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
-                else
+                var prefix = ArchiveHelper.FindFilePrefix(path, "pack.mcmeta");
+                // 根目录的 zip 游戏能直接读；嵌套/rar 就解成文件夹
+                if ((prefix is null || prefix.Length == 0) &&
+                    !path.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
                     File.Copy(path, Path.Combine(dir, fileName), true);
+                else
+                    ArchiveHelper.ExtractUnderPrefix(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), prefix ?? "");
                 break;
             }
             case "shader":
             {
                 var dir = Path.Combine(gameDir, "shaderpacks");
                 Directory.CreateDirectory(dir);
-                if (path.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) ||
-                    !ArchiveHelper.HasRootEntry(path, "shaders/"))
-                    ArchiveHelper.Extract(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
-                else
+                var prefix = ArchiveHelper.FindShadersPrefix(path);
+                if ((prefix is null || prefix.Length == 0) &&
+                    !path.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
                     File.Copy(path, Path.Combine(dir, fileName), true);
+                else
+                    ArchiveHelper.ExtractUnderPrefix(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), prefix ?? "");
                 break;
             }
             case "save":
             {
                 var dir = Path.Combine(gameDir, "saves");
                 Directory.CreateDirectory(dir);
-                ArchiveHelper.Extract(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                var prefix = ArchiveHelper.FindFilePrefix(path, "level.dat") ?? "";
+                var folderName = prefix.Length > 0
+                    ? prefix.TrimEnd('/').Split('/')[^1]
+                    : Path.GetFileNameWithoutExtension(path);
+                ArchiveHelper.ExtractUnderPrefix(path, Path.Combine(dir, folderName), prefix);
                 break;
             }
         }
