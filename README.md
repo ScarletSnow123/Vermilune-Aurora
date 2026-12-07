@@ -2,28 +2,12 @@
 
 一个由WPF转Avalonia的纯娱乐性质的个人minecraft启动器
 
-> **旧版在哪？** [Vermilune Minecraft Launcher-Legacy](https://github.com/ScarletSnow123/Vermilune)
+> **旧版在哪？** [Vermilune Legacy（旧版）](https://github.com/ScarletSnow123/Vermilune)
 
 
 ## 截图
 
 ![主页](screenshots/01-home.png)
-
-| 版本管理 | 下载 |
-|---|---|
-| ![版本](screenshots/02-versions.png) | ![下载](screenshots/03-download.png) |
-
-| 社区资源 | 设置 |
-|---|---|
-| ![社区](screenshots/04-community.png) | ![设置](screenshots/05-settings.png) |
-
-| 实例同步 | 联机 |
-|---|---|
-| ![同步](screenshots/06-sync.png) | ![联机](screenshots/07-multiplayer.png) |
-
-| 报错分析 | 更多 |
-|---|---|
-| ![报错](screenshots/08-error.png) | ![更多](screenshots/09-more.png) |
 
 ## 构建
 
