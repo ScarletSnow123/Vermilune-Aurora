@@ -3,7 +3,7 @@
              x:Class="Vermilune.Avalonia.Views.DownloadPage"
              x:CompileBindings="False">
 
-  <Grid ColumnDefinitions="*,360" Margin="34,22,34,18">
+  <Grid ColumnDefinitions="*,Auto" Margin="34,22,34,18">
 
     <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto" Margin="0,0,20,0">
       <StackPanel Spacing="2" Margin="0,0,0,14">
@@ -135,8 +135,8 @@
                  TextWrapping="Wrap" Text="古明地觉世界最可爱！" />
     </Grid>
 
-    <!-- 右侧：安装 + 任务 -->
-    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*">
+    <!-- 右侧：安装 + 任务（只在“MC 本体”页显示） -->
+    <Grid x:Name="McSidePanel" Grid.Column="1" Width="360" RowDefinitions="Auto,Auto,Auto,*">
       <Border Classes="panel" Padding="0,0,0,12">
         <StackPanel Spacing="10">
           <StackPanel Spacing="2">

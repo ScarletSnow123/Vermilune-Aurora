@@ -263,6 +263,7 @@ public partial class DownloadPage : UserControl
         VersionPanel.IsVisible = tag == "mc";
         CommunityPanel.IsVisible = tag == "community";
         InstallerPanel.IsVisible = tag == "installer";
+        McSidePanel.IsVisible = tag == "mc";
         if (tag == "community" && _community.Count == 0 && _ready) _ = CommunitySearchAsync();
     }
 
