@@ -17,6 +17,7 @@ public partial class CropAvatarDialog : Window
 {
     private readonly ScaleTransform _scale = new();
     private readonly TranslateTransform _translate = new();
+    private const double StageSize = 384;
     private double _zoom = 1;
     private double _offsetX;
     private double _offsetY;
@@ -42,7 +43,16 @@ public partial class CropAvatarDialog : Window
         try
         {
             using var stream = new MemoryStream(image);
-            dialog.Preview.Source = new Bitmap(stream);
+            var bitmap = new Bitmap(stream);
+            dialog.Preview.Source = bitmap;
+
+            // 先完整显示整张图，缩放滑条从 1（适应方框）开始
+            var w = bitmap.PixelSize.Width;
+            var h = bitmap.PixelSize.Height;
+            if (w <= 0 || h <= 0) return null;
+            var fit = Math.Min(StageSize / w, StageSize / h);
+            dialog.Preview.Width = w * fit;
+            dialog.Preview.Height = h * fit;
         }
         catch { return null; }
         return await dialog.ShowDialog<byte[]?>(owner);
@@ -50,9 +60,12 @@ public partial class CropAvatarDialog : Window
 
     private void ApplyTransform()
     {
-        var max = 384 * (_zoom - 1) / 2;
-        _offsetX = Math.Clamp(_offsetX, -max, max);
-        _offsetY = Math.Clamp(_offsetY, -max, max);
+        var displayW = (Preview.Width > 0 ? Preview.Width : StageSize) * _zoom;
+        var displayH = (Preview.Height > 0 ? Preview.Height : StageSize) * _zoom;
+        var maxX = Math.Max(0, (displayW - StageSize) / 2);
+        var maxY = Math.Max(0, (displayH - StageSize) / 2);
+        _offsetX = Math.Clamp(_offsetX, -maxX, maxX);
+        _offsetY = Math.Clamp(_offsetY, -maxY, maxY);
         _scale.ScaleX = _zoom;
         _scale.ScaleY = _zoom;
         _translate.X = _offsetX;
@@ -95,6 +108,17 @@ public partial class CropAvatarDialog : Window
     {
         try
         {
+            // 没放大到填满方框的话，保存时自动按“填满”来裁，避免出现空边
+            var displayW = Preview.Width > 0 ? Preview.Width : StageSize;
+            var displayH = Preview.Height > 0 ? Preview.Height : StageSize;
+            var coverZoom = Math.Max(StageSize / displayW, StageSize / displayH);
+            if (_zoom < coverZoom)
+            {
+                _zoom = coverZoom;
+                ZoomSlider.Value = coverZoom;
+                ApplyTransform();
+            }
+
             var size = (int)Math.Round(Stage.Bounds.Width);
             if (size <= 0) size = 384;
             var scale = RenderScaling;

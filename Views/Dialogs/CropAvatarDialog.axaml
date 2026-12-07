@@ -17,10 +17,11 @@
 
       <Border x:Name="Stage" Width="384" Height="384" HorizontalAlignment="Center"
               ClipToBounds="True" CornerRadius="8" Background="#14000000">
-        <Image x:Name="Preview" Stretch="UniformToFill" RenderTransformOrigin="0.5,0.5" />
+        <Image x:Name="Preview" Stretch="Fill" RenderTransformOrigin="0.5,0.5"
+               HorizontalAlignment="Center" VerticalAlignment="Center" />
       </Border>
 
-      <TextBlock Classes="micro" Text="拖动图片调整位置，滑条缩放；方框里就是最终效果"
+      <TextBlock Classes="micro" Text="拖动调整位置，滑条缩放；没填满方框时会自动取中间那块"
                  HorizontalAlignment="Center" />
 
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
