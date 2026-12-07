@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.CropAvatarDialog"
+        x:CompileBindings="False"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="20" Margin="8">
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="display" FontSize="22" Text="裁剪图片" />
+        <Button Grid.Column="1" Classes="ghost" Content="✕" Click="Cancel_Click" />
+      </Grid>
+
+      <Border x:Name="Stage" Width="384" Height="384" HorizontalAlignment="Center"
+              ClipToBounds="True" CornerRadius="8" Background="#14000000">
+        <Image x:Name="Preview" Stretch="UniformToFill" RenderTransformOrigin="0.5,0.5" />
+      </Border>
+
+      <TextBlock Classes="micro" Text="拖动图片调整位置，滑条缩放；方框里就是最终效果"
+                 HorizontalAlignment="Center" />
+
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+        <TextBlock Text="－" Classes="small" VerticalAlignment="Center" />
+        <Slider Grid.Column="1" x:Name="ZoomSlider" Minimum="1" Maximum="4" Value="1" ValueChanged="Zoom_Changed" />
+        <TextBlock Text="＋" Classes="small" VerticalAlignment="Center" />
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+        <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+        <Button Classes="primary" Content="保存" Click="Save_Click" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

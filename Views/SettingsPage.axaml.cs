@@ -202,9 +202,18 @@ public partial class SettingsPage : UserControl
         AvatarCustomRow.IsVisible = shape == "custom";
         AvatarCustomHint.Text = AvatarImageService.Exists()
             ? "当前用着自定义图片，可以随时换"
-            : "还没选图，点右边选一张";
+            : "还没选图，选一张图开始裁剪";
+        AvatarCustomRadiusRow.IsVisible = shape == "custom" && Settings.HomeAvatarCustomShape != "circle";
         AvatarRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
         AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
+        AvatarCustomRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
+        AvatarCustomRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
+
+        foreach (var radio in this.GetLogicalDescendants().OfType<RadioButton>())
+        {
+            if (radio.GroupName == "AvatarCustomShape" && radio.Tag is string customTag)
+                radio.IsChecked = string.Equals(customTag, Settings.HomeAvatarCustomShape, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private void AvatarShape_Checked(object? sender, RoutedEventArgs e)
@@ -216,6 +225,25 @@ public partial class SettingsPage : UserControl
         Save();
     }
 
+    private void AvatarCustomShape_Checked(object? sender, RoutedEventArgs e)
+    {
+        if (_loading || !_ready || sender is not RadioButton { Tag: string shape }) return;
+        Settings.HomeAvatarCustomShape = shape;
+        AvatarCustomRadiusRow.IsVisible = shape != "circle";
+        (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+        Save();
+    }
+
+    private void AvatarCustomRadius_Changed(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_loading || !_ready || AvatarCustomRadiusSlider is null) return;
+        Settings.HomeAvatarRadius = Math.Clamp(AvatarCustomRadiusSlider.Value, 0, 50);
+        AvatarCustomRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
+        AvatarRadiusSlider.Value = Settings.HomeAvatarRadius;
+        AvatarRadiusText.Text = AvatarCustomRadiusText.Text;
+        (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+        Save();
+    }
     private async void ChooseAvatar_Click(object? sender, RoutedEventArgs e)
     {
         var top = TopLevel.GetTopLevel(this);
@@ -240,7 +268,12 @@ public partial class SettingsPage : UserControl
             await using var stream = await file.OpenReadAsync();
             using var memory = new MemoryStream();
             await stream.CopyToAsync(memory);
-            if (!AvatarImageService.Save(memory.ToArray(), out var error))
+
+            var owner = TopLevel.GetTopLevel(this) as Window;
+            var cropped = await Dialogs.CropAvatarDialog.ShowAsync(owner, memory.ToArray());
+            if (cropped is null) return;
+
+            if (!AvatarImageService.Save(cropped, out var error))
             {
                 AvatarCustomHint.Text = error;
                 return;

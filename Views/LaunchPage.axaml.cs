@@ -62,7 +62,9 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         {
             "square" => 0,
             "rounded" => size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
-            "custom" => size * 0.18,
+            "custom" => settings.HomeAvatarCustomShape == "circle"
+                ? size / 2
+                : size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
             _ => size / 2
         };
         DollFrame.CornerRadius = new global::Avalonia.CornerRadius(radius);

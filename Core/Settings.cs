@@ -185,6 +185,8 @@ public sealed class AppSettings
     public double HomeAvatarRadius { get; set; } = 20;
     /// <summary>自定义头像图片的文件名（数据目录 avatars 下），空表示还没选。</summary>
     public string HomeAvatarImage { get; set; } = "";
+    /// <summary>自定义头像的框形：circle / square。</summary>
+    public string HomeAvatarCustomShape { get; set; } = "square";
 
     // 自定义主题：默认就是浅色模式那一套颜色，切到“自定义”时才生效
     public string CustomWindowBg { get; set; } = "#F4F6F7";
@@ -229,6 +231,7 @@ public sealed class AppSettings
 
         UiThemeMode = UiThemeMode is "light" or "custom" ? UiThemeMode : "dark";
         HomeAvatarShape = HomeAvatarShape is "square" or "rounded" or "custom" ? HomeAvatarShape : "circle";
+        HomeAvatarCustomShape = HomeAvatarCustomShape is "circle" ? "circle" : "square";
         HomeAvatarRadius = Math.Clamp(HomeAvatarRadius, 0, 50);
         CustomWindowBg = ColorOr(CustomWindowBg, "#F4F6F7");
         CustomSurface = ColorOr(CustomSurface, "#FFFFFF");
