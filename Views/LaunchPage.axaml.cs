@@ -48,11 +48,21 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         if (DollFrame is null) return;
         var settings = LauncherApp.I.Settings;
         const double size = 148;
+        var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
+        if (customImage)
+        {
+            CustomAvatarImage.Source ??= AvatarImageService.Load();
+            if (CustomAvatarImage.Source is null) customImage = false;
+        }
+
+        DollPreview.IsVisible = !customImage;
+        CustomAvatarImage.IsVisible = customImage;
+
         var radius = settings.HomeAvatarShape switch
         {
             "square" => 0,
-            "rounded" => size * 0.18,
-            "custom" => size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
+            "rounded" => size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
+            "custom" => size * 0.18,
             _ => size / 2
         };
         DollFrame.CornerRadius = new global::Avalonia.CornerRadius(radius);

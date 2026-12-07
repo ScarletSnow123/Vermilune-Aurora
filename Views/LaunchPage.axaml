@@ -64,7 +64,11 @@
         <Border Grid.Row="1" Width="148" Height="148" CornerRadius="74" ClipToBounds="True"
                 HorizontalAlignment="Right" Margin="0,0,0,14" Opacity="0" x:Name="DollFrame"
                 Background="{DynamicResource AccentSoftBrush}">
-          <controls:SkinPreview x:Name="DollPreview" />
+          <Grid>
+            <controls:SkinPreview x:Name="DollPreview" />
+            <Image x:Name="CustomAvatarImage" Stretch="UniformToFill" IsVisible="False"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Grid>
         </Border>
 
         <StackPanel x:Name="AccountBlock" Grid.Row="2" Spacing="4" HorizontalAlignment="Right" Opacity="0">

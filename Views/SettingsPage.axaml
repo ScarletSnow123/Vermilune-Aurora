@@ -102,6 +102,19 @@
             </Grid>
           </Border>
 
+          <Border Classes="row" x:Name="AvatarCustomRow" IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="自定义头像图片" />
+                <TextBlock x:Name="AvatarCustomHint" Classes="muted" Text="还没选图，点右边选一张" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="soft" Content="选一张图" Click="ChooseAvatar_Click" />
+                <Button Classes="ghost" Content="清除" Click="ClearAvatar_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
           <!-- 只有“自定义”模式才展开这些 -->
           <StackPanel x:Name="PanelThemeCustom" IsVisible="False">
 

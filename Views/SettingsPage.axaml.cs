@@ -198,7 +198,11 @@ public partial class SettingsPage : UserControl
                 radio.IsChecked = string.Equals(tag, shape, StringComparison.OrdinalIgnoreCase);
         }
 
-        AvatarRadiusRow.IsVisible = shape == "custom";
+        AvatarRadiusRow.IsVisible = shape == "rounded";
+        AvatarCustomRow.IsVisible = shape == "custom";
+        AvatarCustomHint.Text = AvatarImageService.Exists()
+            ? "当前用着自定义图片，可以随时换"
+            : "还没选图，点右边选一张";
         AvatarRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
         AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
     }
@@ -207,12 +211,63 @@ public partial class SettingsPage : UserControl
     {
         if (_loading || !_ready || sender is not RadioButton { Tag: string shape }) return;
         Settings.HomeAvatarShape = shape;
-        AvatarRadiusRow.IsVisible = shape == "custom";
         SyncAvatarRadios();
         (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
         Save();
     }
 
+    private async void ChooseAvatar_Click(object? sender, RoutedEventArgs e)
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top?.StorageProvider is null) return;
+        try
+        {
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "选一张头像图",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("图片")
+                    {
+                        Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp" }
+                    }
+                }
+            });
+            var file = files.FirstOrDefault();
+            if (file is null) return;
+
+            await using var stream = await file.OpenReadAsync();
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            if (!AvatarImageService.Save(memory.ToArray(), out var error))
+            {
+                AvatarCustomHint.Text = error;
+                return;
+            }
+
+            Settings.HomeAvatarImage = AvatarImageService.FileName;
+            Settings.HomeAvatarShape = "custom";
+            (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+            SyncAvatarRadios();
+            Save();
+            AvatarCustomHint.Text = "换好了，主页立刻生效。";
+        }
+        catch (Exception ex)
+        {
+            AvatarCustomHint.Text = "换头像失败：" + ex.Message;
+        }
+    }
+
+    private void ClearAvatar_Click(object? sender, RoutedEventArgs e)
+    {
+        AvatarImageService.Clear();
+        Settings.HomeAvatarImage = "";
+        if (Settings.HomeAvatarShape == "custom") Settings.HomeAvatarShape = "circle";
+        (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+        SyncAvatarRadios();
+        Save();
+    }
     private void AvatarRadius_Changed(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_loading || !_ready || AvatarRadiusSlider is null) return;
