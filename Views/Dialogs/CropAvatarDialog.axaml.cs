@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using SkiaSharp;
 
@@ -15,9 +14,9 @@ namespace Vermilune.Avalonia.Views.Dialogs;
 /// <summary>头像裁剪：拖动 + 缩放，方框里的画面保存成 256px 方形 PNG。</summary>
 public partial class CropAvatarDialog : Window
 {
-    private readonly ScaleTransform _scale = new();
-    private readonly TranslateTransform _translate = new();
     private const double StageSize = 384;
+    private double _fitWidth;
+    private double _fitHeight;
     private double _zoom = 1;
     private double _offsetX;
     private double _offsetY;
@@ -29,10 +28,10 @@ public partial class CropAvatarDialog : Window
     public CropAvatarDialog()
     {
         InitializeComponent();
-        Preview.RenderTransform = new TransformGroup { Children = { _scale, _translate } };
-        Stage.PointerPressed += OnPressed;
-        Stage.PointerMoved += OnMoved;
-        Stage.PointerReleased += OnReleased;
+        // 用隧道事件在 Window 上抓指针，避免拖动被图片/滑条截走
+        AddHandler(PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(null); };
     }
 
@@ -40,50 +39,63 @@ public partial class CropAvatarDialog : Window
     {
         if (owner is null) return null;
         var dialog = new CropAvatarDialog();
+        if (!dialog.LoadImage(image)) return null;
+        return await dialog.ShowDialog<byte[]?>(owner);
+    }
+
+    /// <summary>先按“适应方框”的比例显示整张图。</summary>
+    public bool LoadImage(byte[] image)
+    {
         try
         {
             using var stream = new MemoryStream(image);
             var bitmap = new Bitmap(stream);
-            dialog.Preview.Source = bitmap;
+            Preview.Source = bitmap;
 
-            // 先完整显示整张图，缩放滑条从 1（适应方框）开始
             var w = bitmap.PixelSize.Width;
             var h = bitmap.PixelSize.Height;
-            if (w <= 0 || h <= 0) return null;
+            if (w <= 0 || h <= 0) return false;
             var fit = Math.Min(StageSize / w, StageSize / h);
-            dialog.Preview.Width = w * fit;
-            dialog.Preview.Height = h * fit;
+            _fitWidth = w * fit;
+            _fitHeight = h * fit;
+            ApplyLayout();
+            return true;
         }
-        catch { return null; }
-        return await dialog.ShowDialog<byte[]?>(owner);
+        catch { return false; }
     }
-
-    private void ApplyTransform()
+    private void ApplyLayout()
     {
-        var displayW = (Preview.Width > 0 ? Preview.Width : StageSize) * _zoom;
-        var displayH = (Preview.Height > 0 ? Preview.Height : StageSize) * _zoom;
+        var fitW = _fitWidth > 0 ? _fitWidth : StageSize;
+        var fitH = _fitHeight > 0 ? _fitHeight : StageSize;
+        var displayW = fitW * _zoom;
+        var displayH = fitH * _zoom;
+
         var maxX = Math.Max(0, (displayW - StageSize) / 2);
         var maxY = Math.Max(0, (displayH - StageSize) / 2);
         _offsetX = Math.Clamp(_offsetX, -maxX, maxX);
         _offsetY = Math.Clamp(_offsetY, -maxY, maxY);
-        _scale.ScaleX = _zoom;
-        _scale.ScaleY = _zoom;
-        _translate.X = _offsetX;
-        _translate.Y = _offsetY;
+
+        Preview.Width = displayW;
+        Preview.Height = displayH;
+        Canvas.SetLeft(Preview, (StageSize - displayW) / 2 + _offsetX);
+        Canvas.SetTop(Preview, (StageSize - displayH) / 2 + _offsetY);
     }
 
     private void Zoom_Changed(object? sender, RangeBaseValueChangedEventArgs e)
     {
 
         _zoom = Math.Clamp(ZoomSlider.Value, 1, 4);
-        ApplyTransform();
+        ApplyLayout();
     }
 
     private void OnPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(Stage).Properties.IsLeftButtonPressed) return;
+        var point = e.GetPosition(Stage);
+        // 只认落在裁剪框里的按下，别和下面的缩放缓条抢
+        if (point.X < 0 || point.Y < 0 || point.X > StageSize || point.Y > StageSize) return;
         _dragging = true;
-        _dragStart = e.GetPosition(Stage);
+        _dragStart = point;
         _dragOriginX = _offsetX;
         _dragOriginY = _offsetY;
         e.Pointer.Capture(Stage);
@@ -95,11 +107,12 @@ public partial class CropAvatarDialog : Window
         var now = e.GetPosition(Stage);
         _offsetX = _dragOriginX + (now.X - _dragStart.X);
         _offsetY = _dragOriginY + (now.Y - _dragStart.Y);
-        ApplyTransform();
+        ApplyLayout();
     }
 
     private void OnReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (!_dragging) return;
         _dragging = false;
         e.Pointer.Capture(null);
     }
@@ -109,14 +122,14 @@ public partial class CropAvatarDialog : Window
         try
         {
             // 没放大到填满方框的话，保存时自动按“填满”来裁，避免出现空边
-            var displayW = Preview.Width > 0 ? Preview.Width : StageSize;
-            var displayH = Preview.Height > 0 ? Preview.Height : StageSize;
+            var displayW = _fitWidth > 0 ? _fitWidth : StageSize;
+            var displayH = _fitHeight > 0 ? _fitHeight : StageSize;
             var coverZoom = Math.Max(StageSize / displayW, StageSize / displayH);
             if (_zoom < coverZoom)
             {
                 _zoom = coverZoom;
                 ZoomSlider.Value = coverZoom;
-                ApplyTransform();
+                ApplyLayout();
             }
 
             var size = (int)Math.Round(Stage.Bounds.Width);

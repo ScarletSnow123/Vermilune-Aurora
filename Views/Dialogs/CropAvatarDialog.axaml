@@ -17,8 +17,9 @@
 
       <Border x:Name="Stage" Width="384" Height="384" HorizontalAlignment="Center"
               ClipToBounds="True" CornerRadius="8" Background="#14000000">
-        <Image x:Name="Preview" Stretch="Fill" RenderTransformOrigin="0.5,0.5"
-               HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <Canvas x:Name="StageCanvas" Width="384" Height="384">
+          <Image x:Name="Preview" Stretch="Fill" />
+        </Canvas>
       </Border>
 
       <TextBlock Classes="micro" Text="拖动调整位置，滑条缩放；没填满方框时会自动取中间那块"
