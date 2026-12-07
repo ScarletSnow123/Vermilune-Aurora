@@ -67,8 +67,16 @@ public partial class ModSearchDialog : Window
 
     private async Task SearchAsync()
     {
-        var query = SearchBox.Text?.Trim() ?? "";
-        if (query.Length == 0) return;
+        var rawQuery = SearchBox.Text?.Trim() ?? "";
+        if (rawQuery.Length == 0) return;
+
+        var query = rawQuery;
+        if (System.Text.RegularExpressions.Regex.IsMatch(rawQuery, @"[\u4e00-\u9fbb]"))
+        {
+            StatusText.Text = "先把中文名翻一下…";
+            try { query = await ChineseSearch.ResolveAsync(rawQuery); }
+            catch { query = rawQuery; }
+        }
 
         StatusText.Text = "搜着呢…";
         try

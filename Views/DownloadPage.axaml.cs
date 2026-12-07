@@ -26,6 +26,7 @@ public partial class DownloadPage : UserControl
     private readonly System.Collections.ObjectModel.ObservableCollection<CommunityEntry> _community = new();
     private int _communityOffset;
     private bool _communityLoading;
+    private string _communityQuery = "";
     private bool _communityExhausted;
 
     public DownloadPage()
@@ -313,8 +314,27 @@ public partial class DownloadPage : UserControl
     {
         if (_communityLoading) return;
         _communityLoading = true;
-        var query = CommunitySearchBox.Text?.Trim() ?? "";
+        var rawQuery = CommunitySearchBox.Text?.Trim() ?? "";
         var type = (CommunityTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "modpack";
+
+        // 中文关键词：先查本地别名（PCL 常用中文名），查不到再去 MC 百科解析一次
+        var query = rawQuery;
+        if (append)
+        {
+            // 翻页用上一次解析好的英文词，别又拿中文去搜
+            if (_communityQuery.Length > 0) query = _communityQuery;
+        }
+        else
+        {
+            _communityQuery = rawQuery;
+            if (rawQuery.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(rawQuery, @"[\u4e00-\u9fbb]"))
+            {
+                CommunityStatus.Text = "先把中文名翻一下…";
+                try { query = await ChineseSearch.ResolveAsync(rawQuery); }
+                catch { query = rawQuery; }
+                _communityQuery = query;
+            }
+        }
         var offset = append ? _communityOffset : 0;
         var resourceType = type switch
         {
