@@ -63,7 +63,7 @@ public partial class MainWindow : Window
 
     private bool _dropBusy;
 
-    private static readonly string[] LoaderSuffixesForDrop = { ".jar", ".zip", ".mrpack" };
+    private static readonly string[] LoaderSuffixesForDrop = { ".jar", ".zip", ".mrpack", ".rar" };
 
     private void OnWindowDragOver(object? sender, DragEventArgs e)
     {
@@ -74,42 +74,30 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private static string? CommonTopFolder(IReadOnlyList<string> entries)
-    {
-        if (entries.Count == 0) return null;
-        var first = entries[0].Split('/')[0];
-        if (entries.Any(e => !e.StartsWith(first + "/", StringComparison.OrdinalIgnoreCase))) return null;
-        return first;
-    }
-
     private static (string Kind, string Label) InspectDropFile(string path)
     {
         if (path.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
             return ("mod", "Mod");
 
-        if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
-            !path.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase))
+        if (!ArchiveHelper.IsSupported(path))
             return ("unknown", "");
 
         try
         {
-            using var zip = ZipFile.OpenRead(path);
-            var entries = zip.Entries.Select(e => e.FullName.Replace('\\', '/')).Where(e => e.Length > 0).ToList();
+            var entries = ArchiveHelper.ListEntries(path);
             if (entries.Count == 0) return ("unknown", "");
 
-            var top = CommonTopFolder(entries);
-            string? Root(string name) => entries.FirstOrDefault(e =>
-                string.Equals(e, name, StringComparison.OrdinalIgnoreCase) ||
-                (top is not null && string.Equals(e, top + "/" + name, StringComparison.OrdinalIgnoreCase)));
+            var top = ArchiveHelper.CommonTopFolder(entries);
+            bool Has(string name) => HasEntry(entries, top, name);
+            bool HasDir(string name) => HasDirEntry(entries, top, name);
 
-            if (Root("manifest.json") is not null || Root("modrinth.index.json") is not null)
+            if (Has("manifest.json") || Has("modrinth.index.json"))
                 return ("modpack", "整合包");
-            if (Root("level.dat") is not null)
+            if (Has("level.dat"))
                 return ("save", "存档");
-            if (Root("pack.mcmeta") is not null)
+            if (Has("pack.mcmeta"))
                 return ("resourcepack", "资源包");
-            if (entries.Any(e => e.StartsWith("shaders/", StringComparison.OrdinalIgnoreCase) ||
-                                 (top is not null && e.StartsWith(top + "/shaders/", StringComparison.OrdinalIgnoreCase))))
+            if (HasDir("shaders"))
                 return ("shader", "光影");
         }
         catch (Exception ex)
@@ -119,6 +107,13 @@ public partial class MainWindow : Window
         return ("unknown", "");
     }
 
+    private static bool HasEntry(List<string> entries, string? top, string name)
+        => entries.Any(e => string.Equals(e, name, StringComparison.OrdinalIgnoreCase) ||
+                            (top is not null && string.Equals(e, top + "/" + name, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool HasDirEntry(List<string> entries, string? top, string name)
+        => entries.Any(e => e.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase) ||
+                            (top is not null && e.StartsWith(top + "/" + name + "/", StringComparison.OrdinalIgnoreCase)));
     private async void OnWindowDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
@@ -208,68 +203,36 @@ public partial class MainWindow : Window
             {
                 var dir = Path.Combine(gameDir, "resourcepacks");
                 Directory.CreateDirectory(dir);
-                var hasRootMeta = HasRootEntry(path, "pack.mcmeta");
-                if (hasRootMeta) File.Copy(path, Path.Combine(dir, fileName), true);
-                else ExtractArchive(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                // rar 游戏读不了：统一解包成文件夹
+                if (path.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) ||
+                    !ArchiveHelper.HasRootEntry(path, "pack.mcmeta"))
+                    ArchiveHelper.Extract(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                else
+                    File.Copy(path, Path.Combine(dir, fileName), true);
                 break;
             }
             case "shader":
             {
                 var dir = Path.Combine(gameDir, "shaderpacks");
                 Directory.CreateDirectory(dir);
-                var hasRootShaders = HasRootEntry(path, "shaders/");
-                if (hasRootShaders) File.Copy(path, Path.Combine(dir, fileName), true);
-                else ExtractArchive(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                if (path.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) ||
+                    !ArchiveHelper.HasRootEntry(path, "shaders/"))
+                    ArchiveHelper.Extract(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                else
+                    File.Copy(path, Path.Combine(dir, fileName), true);
                 break;
             }
             case "save":
             {
                 var dir = Path.Combine(gameDir, "saves");
                 Directory.CreateDirectory(dir);
-                ExtractArchive(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
+                ArchiveHelper.Extract(path, Path.Combine(dir, Path.GetFileNameWithoutExtension(path)), true);
                 break;
             }
         }
 
         Log.Info($"拖入安装：{kind} {fileName} -> {target.Id}");
         app.Versions.Refresh();
-    }
-
-    private static bool HasRootEntry(string archive, string entry)
-    {
-        using var zip = ZipFile.OpenRead(archive);
-        return zip.Entries.Any(e => string.Equals(e.FullName, entry.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
-                                    || e.FullName.StartsWith(entry, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static void ExtractArchive(string archive, string targetDir, bool stripSingleTopFolder)
-    {
-        using var zip = ZipFile.OpenRead(archive);
-        var entries = zip.Entries.Where(e => e.Length > 0 || e.FullName.EndsWith("/")).ToList();
-        var top = stripSingleTopFolder
-            ? CommonTopFolder(entries.Select(e => e.FullName.Replace('\\', '/')).ToList())
-            : null;
-
-        Directory.CreateDirectory(targetDir);
-        foreach (var entry in entries)
-        {
-            var name = entry.FullName.Replace('\\', '/');
-            if (top is not null)
-            {
-                if (name.StartsWith(top + "/", StringComparison.OrdinalIgnoreCase)) name = name[(top.Length + 1)..];
-                else if (string.Equals(name.TrimEnd('/'), top, StringComparison.OrdinalIgnoreCase)) continue;
-                else name = name; // 混合结构就按原样
-            }
-            if (string.IsNullOrWhiteSpace(name)) continue;
-
-            var destination = Path.GetFullPath(Path.Combine(targetDir, name));
-            if (!destination.StartsWith(Path.GetFullPath(targetDir) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                continue; // 防目录穿越
-            if (entry.FullName.EndsWith("/")) { Directory.CreateDirectory(destination); continue; }
-
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            entry.ExtractToFile(destination, true);
-        }
     }
 
     private async Task InstallDroppedModpackAsync(string archive)
@@ -283,7 +246,8 @@ public partial class MainWindow : Window
 
         try
         {
-            var result = await LocalModpackService.InstallAsync(archive, name, progress, CancellationToken.None);
+            var zipPath = ArchiveHelper.EnsureZip(archive);
+            var result = await LocalModpackService.InstallAsync(zipPath, name, progress, CancellationToken.None);
             task.Done();
             LauncherApp.I.Versions.Refresh();
             ShowToast("整合包装好了", $"「{result.Name}」建好了，共 {result.Files} 个文件。");

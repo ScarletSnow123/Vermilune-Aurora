@@ -44,4 +44,7 @@
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <ProjectReference Include="WebHost\Vermilune.WebHost.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="0.39.0" />
+  </ItemGroup>
 </Project>
