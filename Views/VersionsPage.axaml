@@ -40,9 +40,6 @@
       <StackPanel Spacing="14">
         <Border Classes="panel">
           <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Grid.Column="1" x:Name="CountText" Classes="micro" />
-            </Grid>
             <TextBlock x:Name="TitleText" Classes="display" FontSize="34" Text="未选择实例" TextTrimming="CharacterEllipsis" />
             <TextBlock x:Name="SubText" Classes="sub" Text="" />
             <TextBlock x:Name="MetaText" Classes="mono" Text="" TextWrapping="Wrap" />

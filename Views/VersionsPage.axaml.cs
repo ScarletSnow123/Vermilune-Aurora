@@ -162,7 +162,6 @@ public partial class VersionsPage : UserControl
             Icon = _versionIcons.TryGetValue(v.Id, out var icon) ? icon : null
         }).ToList();
         VersionList.ItemsSource = rows;
-        CountText.Text = $"{items.Count} / {_all.Count} 个实例";
         if (items.Count == 0) ShowDetail(null);
         else
         {
