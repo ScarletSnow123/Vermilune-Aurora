@@ -24,6 +24,34 @@ public static class AvatarImageService
         catch { return false; }
     }
 
+    /// <summary>
+    /// 设置被别的版本覆盖后（HomeAvatar* 字段丢失）自愈：
+    /// 只要头像文件还在，就认回"自定义头像"并补上 base64 备份。
+    /// </summary>
+    public static void RecoverIfNeeded(AppSettings settings)
+    {
+        try
+        {
+            if (!File.Exists(FullPath)) return;
+
+            var shape = settings.HomeAvatarShape ?? "";
+            var hasBackup = !string.IsNullOrWhiteSpace(settings.HomeAvatarImageData);
+
+            if (string.Equals(shape, "custom", StringComparison.OrdinalIgnoreCase) && hasBackup) return;
+
+            settings.HomeAvatarShape = "custom";
+            settings.HomeAvatarImage = FileName;
+            if (!hasBackup)
+            {
+                var bytes = File.ReadAllBytes(FullPath);
+                if (bytes.Length > 8) settings.HomeAvatarImageData = Convert.ToBase64String(bytes);
+            }
+            SettingsStore.Save(settings);
+            Log.Info("检测到头像文件还在但设置丢了，已恢复自定义头像。");
+        }
+        catch (Exception ex) { Log.Warn("恢复自定义头像失败：" + ex.Message); }
+    }
+
     /// <summary>设置里的 base64 备份（防止更新/搬迁时头像文件丢失）。</summary>
     public static string BackupData()
     {

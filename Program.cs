@@ -64,6 +64,12 @@ internal static class Program
             Environment.Exit(0);
         }
 
+        if (!SingleInstance.TryAcquire())
+        {
+            SingleInstance.ShowAlreadyRunning();
+            return;
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

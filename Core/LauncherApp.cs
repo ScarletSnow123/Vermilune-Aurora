@@ -40,6 +40,8 @@ public sealed class LauncherApp
         AppPaths.EnsureInitialized();
         Settings = SettingsStore.Load();
         Settings.Normalize();
+        try { Vermilune.Avalonia.AvatarImageService.RecoverIfNeeded(Settings); }
+        catch (Exception ex) { Log.Warn("头像自愈失败：" + ex.Message); }
         AnimationFps.Initialize(Settings.UiFrameRate);
         HttpService.Source = Settings.DownloadSource;
         TotalMemoryMb = JavaService.TotalMemoryMb();

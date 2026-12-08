@@ -412,7 +412,18 @@ public static class SettingsStore
                 settings.Normalize();
                 Directory.CreateDirectory(AppPaths.DataDir);
                 var tmp = AppPaths.SettingsFile + ".tmp";
-                var json = JsonSerializer.Serialize(settings, JsonOptions);
+                // 旧版/新版共用 launcher.json：保留对方才认识的字段，别互相覆盖掉
+                var node = JsonSerializer.SerializeToNode(settings, JsonOptions) as System.Text.Json.Nodes.JsonObject;
+                try
+                {
+                    if (node is not null && File.Exists(AppPaths.SettingsFile))
+                    {
+                        var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(AppPaths.SettingsFile)) as System.Text.Json.Nodes.JsonObject;
+                        if (old is not null) MergeMissing(node, old);
+                    }
+                }
+                catch { }
+                var json = node?.ToJsonString(JsonOptions) ?? JsonSerializer.Serialize(settings, JsonOptions);
                 File.WriteAllText(tmp, json);
                 File.Move(tmp, AppPaths.SettingsFile, true);
             }
@@ -420,6 +431,20 @@ public static class SettingsStore
             {
                 Log.Error(ex, "保存配置失败");
             }
+        }
+    }
+
+    private static void MergeMissing(System.Text.Json.Nodes.JsonObject target, System.Text.Json.Nodes.JsonObject old)
+    {
+        foreach (var pair in old)
+        {
+            if (!target.ContainsKey(pair.Key))
+            {
+                target[pair.Key] = pair.Value?.DeepClone();
+                continue;
+            }
+            if (target[pair.Key] is System.Text.Json.Nodes.JsonObject t && pair.Value is System.Text.Json.Nodes.JsonObject o)
+                MergeMissing(t, o);
         }
     }
 
