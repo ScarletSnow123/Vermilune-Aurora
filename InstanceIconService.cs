@@ -117,6 +117,35 @@ public static class InstanceIconService
         return bitmap;
     }
 
+    private static readonly Dictionary<LoaderKind, Bitmap?> BrandCache = new();
+
+    /// <summary>官方 logo（从各项目公开头像取的小图），比自绘线性图标更接近大家的印象。</summary>
+    public static Bitmap? LoadBrand(LoaderKind loader)
+    {
+        if (BrandCache.TryGetValue(loader, out var cached)) return cached;
+
+        var name = loader switch
+        {
+            LoaderKind.Fabric => "fabric",
+            LoaderKind.Forge => "forge",
+            LoaderKind.NeoForge => "neoforge",
+            LoaderKind.Quilt => "quilt",
+            _ => null
+        };
+
+        Bitmap? bitmap = null;
+        if (name is not null)
+        {
+            try
+            {
+                using var stream = AssetLoader.Open(new Uri($"avares://Vermilune_Aurora/Assets/icons/brands/{name}.png"));
+                bitmap = new Bitmap(stream);
+            }
+            catch { bitmap = null; }
+        }
+        BrandCache[loader] = bitmap;
+        return bitmap;
+    }
     private static Bitmap? Decode(byte[] bytes)
     {
         try

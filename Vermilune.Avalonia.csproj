@@ -30,6 +30,7 @@
     <AvaloniaResource Include="Assets\*.png" />
     <EmbeddedResource Include="Assets\WikiEntries.txt" />
     <AvaloniaResource Include="Assets\icons\*.png" />
+    <AvaloniaResource Include="Assets\icons\brands\*.png" />
     <AvaloniaXaml Remove="WebHost\**" />
   </ItemGroup>
 

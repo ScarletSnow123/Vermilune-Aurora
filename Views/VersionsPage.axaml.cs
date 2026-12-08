@@ -76,20 +76,20 @@ public partial class VersionsPage : UserControl
 
         public IBrush TileBrush => Version.Loader switch
         {
-            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#2638D6A0")),
-            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#26E05A5A")),
-            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#26E8A33D")),
-            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#266C9CFF")),
-            _ => new SolidColorBrush(Color.Parse("#266FA8DC"))
+            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#26D9B36C66")),
+            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#26D9534F")),
+            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#26E08A3C")),
+            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#26B48CFF")),
+            _ => new SolidColorBrush(Color.Parse("#2674B36B"))
         };
 
         public IBrush IconBrush => Version.Loader switch
         {
-            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#4FD8A8")),
-            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#F07A7A")),
-            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#F2B45C")),
-            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#86B0FF")),
-            _ => new SolidColorBrush(Color.Parse("#9CC7E8"))
+            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#D9B36C")),
+            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#E0716C")),
+            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#F0A45C")),
+            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#BFA0FF")),
+            _ => new SolidColorBrush(Color.Parse("#8FD08A"))
         };
 
         /// <summary>不同图形的视觉重心不一样，单独挪一两像素，别看着歪。</summary>
@@ -503,7 +503,8 @@ public partial class VersionsPage : UserControl
                     var bytes = await Task.Run(() => ReadVersionIconBytes(version));
                     if (bytes is not null) bitmap = DecodeIcon(bytes);
                 }
-                // 没有自定义/实例图标就留空：列表用彩色加载器图标兜底，不再塞草方块
+                // 没有自定义/实例图标就用官方 logo；原版没有 logo，继续用立方体矢量图标
+                bitmap ??= InstanceIconService.LoadBrand(version.Loader);
                 if (bitmap is null) continue;
                 _versionIcons[version.Id] = bitmap;
 
