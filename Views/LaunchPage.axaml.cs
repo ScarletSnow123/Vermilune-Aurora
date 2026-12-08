@@ -239,6 +239,37 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         catch (Exception ex) { Status = "打开目录失败：" + ex.Message; }
     }
 
+    private async void EditInstance_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null)
+        {
+            Status = "先选个实例再改。";
+            return;
+        }
+
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        try
+        {
+            var changed = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, _selected);
+            if (changed)
+            {
+                LauncherApp.I.Versions.Refresh();
+                Status = "实例设置改好了。";
+            }
+        }
+        catch (Exception ex) { Status = "打开实例设置失败：" + ex.Message; }
+    }
+
+    private void OpenInstanceResources_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null)
+        {
+            Status = "先选个实例再看资源。";
+            return;
+        }
+
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ShowInstanceResources(_selected.Id);
+    }
     private async void SwitchAccount_Click(object? sender, RoutedEventArgs e)
     {
         var owner = TopLevel.GetTopLevel(this) as Window;

@@ -80,7 +80,7 @@
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <RadioButton Classes="seg" GroupName="ResTab" Tag="mods" Content="MODS" IsChecked="True" Checked="ResTab_Checked" />
+                <RadioButton x:Name="ModsTab" Classes="seg" GroupName="ResTab" Tag="mods" Content="MODS" IsChecked="True" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="resourcepacks" Content="资源包" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="saves" Content="存档" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="shaderpacks" Content="光影" Checked="ResTab_Checked" />

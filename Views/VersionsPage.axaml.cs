@@ -142,6 +142,19 @@ public partial class VersionsPage : UserControl
         _ = LoadVersionIconsAsync(items);
     }
 
+    /// <summary>从主页「资源」跳过来：选中指定实例并回到 MODS 页签。</summary>
+    public void SelectInstance(string versionId)
+    {
+        if (string.IsNullOrWhiteSpace(versionId)) return;
+        if (LauncherApp.I.Initialized) LauncherApp.I.Versions.Refresh();
+        _all = LauncherApp.I.Initialized ? LauncherApp.I.Versions.Versions.ToList() : new List<VersionInfo>();
+        SearchBox.Text = "";
+        ApplyFilter("");
+        ModsTab.IsChecked = true;
+        var rows = VersionList.ItemsSource as IEnumerable<VersionRow>;
+        var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, versionId, StringComparison.OrdinalIgnoreCase));
+        if (row is not null) VersionList.SelectedItem = row;
+    }
     private void Search_Changed(object? sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text ?? "");
 
     private void List_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ShowDetail((VersionList.SelectedItem as VersionRow)?.Version);

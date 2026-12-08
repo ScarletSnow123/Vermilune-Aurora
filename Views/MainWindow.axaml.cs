@@ -51,6 +51,8 @@ public partial class MainWindow : Window
         TaskCenter.Changed += OnTasksChanged;
         Closed += (_, _) => TaskCenter.Changed -= OnTasksChanged;
         Closed += (_, _) => StopWebWallpaper();
+        TitleVersionLabel.Text = UpdateService.CurrentVersion;
+        RailVersionLabel.Text = "v" + UpdateService.CurrentVersion;
         PageHost.Content = _pageLayer;
         ShowPage("launch");
 
@@ -998,6 +1000,13 @@ public partial class MainWindow : Window
         _navIndicatorTransform.Y = 23 + index * 46;
     }
 
+    /// <summary>打开版本页并选中某个实例，看它的 MODS/资源。</summary>
+    public void ShowInstanceResources(string versionId)
+    {
+        ShowPage("versions");
+        var page = _pageLayer.Children.OfType<VersionsPage>().FirstOrDefault();
+        page?.SelectInstance(versionId);
+    }
     public void ShowPage(string key)
     {
         var page = CreatePage(key);
