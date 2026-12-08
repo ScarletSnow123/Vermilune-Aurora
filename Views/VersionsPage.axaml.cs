@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -62,6 +63,8 @@ public partial class VersionsPage : UserControl
         public VersionInfo Version { get; }
         public string DisplayName => Version.DisplayName;
         public string SubLine => Version.SubLine;
+        public bool ShowGlyph => _icon is null;
+
         public string Initial => Version.Loader switch
         {
             LoaderKind.Fabric => "F",
@@ -73,12 +76,30 @@ public partial class VersionsPage : UserControl
 
         public IBrush TileBrush => Version.Loader switch
         {
-            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#33E5B567")),
-            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#33EB6B6B")),
-            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#33F0C86A")),
-            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#337FB5F0")),
-            _ => new SolidColorBrush(Color.Parse("#337BD88F"))
+            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#2638D6A0")),
+            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#26E05A5A")),
+            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#26E8A33D")),
+            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#266C9CFF")),
+            _ => new SolidColorBrush(Color.Parse("#266FA8DC"))
         };
+
+        public IBrush IconBrush => Version.Loader switch
+        {
+            LoaderKind.Fabric => new SolidColorBrush(Color.Parse("#4FD8A8")),
+            LoaderKind.Forge => new SolidColorBrush(Color.Parse("#F07A7A")),
+            LoaderKind.NeoForge => new SolidColorBrush(Color.Parse("#F2B45C")),
+            LoaderKind.Quilt => new SolidColorBrush(Color.Parse("#86B0FF")),
+            _ => new SolidColorBrush(Color.Parse("#9CC7E8"))
+        };
+
+        public Geometry? IconGeometry => Application.Current?.TryGetResource(Version.Loader switch
+        {
+            LoaderKind.Fabric => "LoaderIconFabric",
+            LoaderKind.Forge => "LoaderIconForge",
+            LoaderKind.NeoForge => "LoaderIconNeoForge",
+            LoaderKind.Quilt => "LoaderIconQuilt",
+            _ => "LoaderIconMinecraft"
+        }, null, out var value) == true ? value as Geometry : null;
 
         public Bitmap? Icon
         {
@@ -87,6 +108,7 @@ public partial class VersionsPage : UserControl
             {
                 _icon = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowGlyph)));
             }
         }
 
@@ -467,15 +489,14 @@ public partial class VersionsPage : UserControl
 
             try
             {
-                // 优先级：用户自定义 > 实例自带 icon.png > 加载器默认图 > 草方块兜底
+                // 优先级：用户自定义 > 实例自带 icon.png；都没有就用列表里的矢量图标
                 var bitmap = InstanceIconService.LoadCustom(version.Id);
                 if (bitmap is null)
                 {
                     var bytes = await Task.Run(() => ReadVersionIconBytes(version));
                     if (bytes is not null) bitmap = DecodeIcon(bytes);
                 }
-                bitmap ??= InstanceIconService.LoadDefault(version.Loader);
-                bitmap ??= DefaultInstanceIcon();
+                // 没有自定义/实例图标就留空：列表用彩色加载器图标兜底，不再塞草方块
                 if (bitmap is null) continue;
                 _versionIcons[version.Id] = bitmap;
 
