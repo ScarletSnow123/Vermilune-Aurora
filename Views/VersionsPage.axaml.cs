@@ -92,6 +92,14 @@ public partial class VersionsPage : UserControl
             _ => new SolidColorBrush(Color.Parse("#9CC7E8"))
         };
 
+        /// <summary>不同图形的视觉重心不一样，单独挪一两像素，别看着歪。</summary>
+        public ITransform IconOffset => Version.Loader switch
+        {
+            LoaderKind.Forge or LoaderKind.NeoForge => new TranslateTransform(0, 2),
+            LoaderKind.Vanilla => new TranslateTransform(1.5, 0),
+            _ => new TranslateTransform(0, 0)
+        };
+
         public Geometry? IconGeometry => Application.Current?.TryGetResource(Version.Loader switch
         {
             LoaderKind.Fabric => "LoaderIconFabric",

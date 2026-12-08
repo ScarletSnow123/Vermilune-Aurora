@@ -20,6 +20,7 @@
                 <Panel>
                   <Path Data="{Binding IconGeometry}" Stroke="{Binding IconBrush}" StrokeThickness="1.6"
                         StrokeJoin="Round" Width="17" Height="17" Stretch="Uniform"
+                        RenderTransform="{Binding IconOffset}"
                         HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowGlyph}" />
                   <Image Source="{Binding Icon}" Stretch="UniformToFill" />
                 </Panel>
