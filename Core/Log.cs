@@ -20,7 +20,7 @@ public static class Log
         Worker.Start();
     }
 
-    public static string CurrentFile => Path.Combine(AppPaths.LogDir, $"launcher-{DateTime.Now:yyyyMMdd}.log");
+    public static string CurrentFile => Path.Combine(AppPaths.LogDir, $"launcher-aurora-{DateTime.Now:yyyyMMdd}.log");
 
     public static void Start()
     {
@@ -56,7 +56,7 @@ public static class Log
                 var info = new FileInfo(CurrentFile);
                 if (info.Exists && info.Length > 8 * 1024 * 1024)
                 {
-                    var bak = Path.Combine(AppPaths.LogDir, $"launcher-{DateTime.Now:yyyyMMdd-HHmmss}.old.log");
+                    var bak = Path.Combine(AppPaths.LogDir, $"launcher-aurora-{DateTime.Now:yyyyMMdd-HHmmss}.old.log");
                     try { File.Move(CurrentFile, bak, true); } catch { }
                 }
             }
