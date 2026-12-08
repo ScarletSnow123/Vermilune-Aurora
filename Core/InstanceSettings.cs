@@ -64,13 +64,38 @@ public static class InstanceStore
             var path = AppPaths.InstanceSettingsFile(versionId);
             Directory.CreateDirectory(AppPaths.InstanceSettingsDir);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Options), new UTF8Encoding(false));
+            // 旧版/新版共用实例设置：保留对方才认识的字段
+            var node = JsonSerializer.SerializeToNode(settings, Options) as System.Text.Json.Nodes.JsonObject;
+            try
+            {
+                if (node is not null && File.Exists(path))
+                {
+                    var old = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path)) as System.Text.Json.Nodes.JsonObject;
+                    if (old is not null) MergeMissing(node, old);
+                }
+            }
+            catch { }
+            File.WriteAllText(tmp, node?.ToJsonString(Options) ?? JsonSerializer.Serialize(settings, Options), new UTF8Encoding(false));
             File.Move(tmp, path, true);
         }
         catch (Exception ex)
         {
             Log.Error(ex, $"保存实例设置失败（{versionId}）");
             throw;
+        }
+    }
+
+    private static void MergeMissing(System.Text.Json.Nodes.JsonObject target, System.Text.Json.Nodes.JsonObject old)
+    {
+        foreach (var pair in old)
+        {
+            if (!target.ContainsKey(pair.Key))
+            {
+                target[pair.Key] = pair.Value?.DeepClone();
+                continue;
+            }
+            if (target[pair.Key] is System.Text.Json.Nodes.JsonObject t && pair.Value is System.Text.Json.Nodes.JsonObject o)
+                MergeMissing(t, o);
         }
     }
 

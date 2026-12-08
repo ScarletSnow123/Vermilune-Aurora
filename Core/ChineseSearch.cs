@@ -87,7 +87,22 @@ public static class ChineseSearch
     private static readonly SemaphoreSlim WikiLock = new(1, 1);
     private static bool _wikiTried;
 
-    public static string WikiCachePath => Path.Combine(AppPaths.DataDir, "wiki-entries.txt");
+    /// <summary>Aurora 用小写，Legacy 写的是大写，两边共用数据目录时都要认。</summary>
+    public static string[] WikiCacheFiles => new[]
+    {
+        Path.Combine(AppPaths.DataDir, "wiki-entries.txt"),
+        Path.Combine(AppPaths.DataDir, "WikiEntries.txt")
+    };
+
+    public static string WikiCachePath
+    {
+        get
+        {
+            foreach (var file in WikiCacheFiles)
+                if (File.Exists(file)) return file;
+            return WikiCacheFiles[0];
+        }
+    }
 
     /// <summary>确保 WikiEntries 已经在本地（供中文名展示等场景预热）。</summary>
     public static async Task EnsureWikiDataAsync(CancellationToken ct = default)
@@ -226,7 +241,10 @@ public static class ChineseSearch
     /// <summary>丢掉数据目录里的更新版，回到内置快照。</summary>
     public static void ClearWikiCache()
     {
-        try { if (File.Exists(WikiCachePath)) File.Delete(WikiCachePath); } catch { }
+        foreach (var file in WikiCacheFiles)
+        {
+            try { if (File.Exists(file)) File.Delete(file); } catch { }
+        }
         _wikiEntries = null;
         _wikiTried = false;
     }
