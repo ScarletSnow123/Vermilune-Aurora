@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.GameFolderDialog"
         x:CompileBindings="False"
-        Width="660" Height="620" CanResize="False"
+        Width="940" Height="640" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
@@ -12,53 +12,90 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto">
       <Grid ColumnDefinitions="*,Auto" PointerPressed="Header_Pressed">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="16" Text="游戏目录" />
-          <TextBlock Classes="micro" Text="让启动器知道 .minecraft 在哪" />
+          <TextBlock Classes="section" FontSize="16" Text="实例选择" />
+          <TextBlock Classes="micro" Text="选文件夹，再从里面挑一个实例" />
         </StackPanel>
         <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
       </Grid>
 
       <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,12"
-                 Text="选一个文件夹。启动器会从里面的 versions 读实例；没有的话新建一个空的也行。" />
+                 Text="左边是 .minecraft 文件夹，右边是里面的游戏实例。选好文件夹后双击实例就能切过去。" />
 
-      <Grid Grid.Row="2" RowDefinitions="*,Auto">
-        <Border Classes="cardTight" Padding="6">
-          <ListBox x:Name="FolderList" SelectionChanged="FolderList_SelectionChanged"
-                   DoubleTapped="FolderList_DoubleTapped"
-                   ScrollViewer.VerticalScrollBarVisibility="Auto">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Grid ColumnDefinitions="*,Auto" Margin="4,6">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
-                    <TextBlock Text="{Binding Path}" Classes="micro" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <Border Grid.Column="1" CornerRadius="9" Padding="7,2" VerticalAlignment="Center"
-                          Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
-                    <TextBlock Text="当前" FontSize="9.5" Foreground="{DynamicResource AccentBrush}" />
-                  </Border>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </Border>
+      <Grid Grid.Row="2" ColumnDefinitions="300,16,*">
+        <!-- 左：文件夹列表 -->
+        <Grid RowDefinitions="Auto,*,Auto">
+          <TextBlock Classes="section" Text="文件夹列表" />
+          <Border Grid.Row="1" Classes="cardTight" Padding="6" Margin="0,6,0,0">
+            <ListBox x:Name="FolderList" SelectionChanged="FolderList_SelectionChanged"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" Margin="4,6">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" />
+                      <TextBlock Text="{Binding Path}" Classes="micro" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="9" Padding="7,2" VerticalAlignment="Center"
+                            Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
+                      <TextBlock Text="当前" FontSize="9.5" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
 
-        <StackPanel Grid.Row="1" Spacing="6" Margin="0,10,0,0">
-          <TextBlock Classes="micro" Text="添加或导入" />
-          <Button Classes="soft" Content="＋  新建 .minecraft 文件夹" HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Left" Click="NewFolder_Click" />
-          <Button Classes="soft" Content="＋  添加已有文件夹" HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Left" Click="AddFolder_Click" />
-          <Button Classes="soft" Content="⬆  导入整合包" HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
-        </StackPanel>
+          <StackPanel Grid.Row="2" Spacing="6" Margin="0,10,0,0">
+            <TextBlock Classes="micro" Text="添加或导入" />
+            <Button Classes="soft" Content="＋  新建 .minecraft 文件夹" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left" Click="NewFolder_Click" />
+            <Button Classes="soft" Content="＋  添加已有文件夹" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left" Click="AddFolder_Click" />
+            <Button Classes="soft" Content="⬆  导入整合包" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
+          </StackPanel>
+        </Grid>
+
+        <!-- 右：实例列表 -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto">
+          <TextBox x:Name="SearchBox" Watermark="搜索游戏实例" TextChanged="Search_Changed" />
+          <Grid Grid.Row="1" Margin="0,12,0,6">
+            <TextBlock Classes="section" Text="游戏实例" />
+            <TextBlock x:Name="InstanceCount" Classes="micro" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <Grid Grid.Row="2">
+            <ListBox x:Name="InstanceList" SelectionChanged="InstanceList_SelectionChanged"
+                     DoubleTapped="InstanceList_DoubleTapped"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" Margin="4,6">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding SubLine}" Classes="micro" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="9" Padding="7,2" VerticalAlignment="Center"
+                            Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
+                      <TextBlock Text="当前实例" FontSize="9.5" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="InstanceEmpty" Classes="muted" IsVisible="False"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       Text="这个文件夹里还没有游戏实例&#10;可以新建或导入一个" />
+          </Grid>
+          <TextBlock x:Name="InstanceHint" Grid.Row="3" Classes="micro" Margin="2,8,0,0" TextWrapping="Wrap" />
+        </Grid>
       </Grid>
 
       <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
         <TextBlock x:Name="StatusText" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
           <Button Classes="ghost" Content="取消" Click="Cancel_Click" />
-          <Button x:Name="ApplyButton" Classes="primary" Content="用这个" IsEnabled="False" Click="Apply_Click" />
+          <Button x:Name="ApplyButton" Classes="primary" Content="只用这个文件夹" IsEnabled="False" Click="Apply_Click" />
         </StackPanel>
       </Grid>
 
