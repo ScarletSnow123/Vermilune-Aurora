@@ -58,8 +58,8 @@
         <StackPanel Grid.Column="2" Spacing="12">
           <Border Classes="cardTight" Height="292" Padding="10">
             <Grid>
-              <controls:SkinPreview x:Name="PreviewDoll" FullBody="True" />
-              <TextBlock x:Name="PreviewHint" Classes="micro" Text="预览"
+              <controls:SkinPreview3D x:Name="PreviewDoll" />
+              <TextBlock x:Name="PreviewHint" Classes="micro" Text="拖动旋转"
                          HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False" />
             </Grid>
           </Border>

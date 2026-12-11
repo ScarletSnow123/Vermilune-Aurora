@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Vermilune.Avalonia.Controls"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.CapeDialog"
+        x:CompileBindings="False"
+        Width="780" Height="560" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+      <Grid ColumnDefinitions="*,Auto" PointerPressed="Header_Pressed">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="16" Text="选择披风" />
+          <TextBlock x:Name="AccountText" Classes="micro" Text="" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+      </Grid>
+
+      <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,12"
+                 Text="从账号现有的披风里选一个，右边可以直接看穿在身上的样子，拖动还能转。" />
+
+      <Grid Grid.Row="2" ColumnDefinitions="*,16,260">
+        <Border Classes="cardTight" Padding="6">
+          <Grid>
+            <ListBox x:Name="CapeList" SelectionChanged="Cape_SelectionChanged">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" Height="36">
+                    <TextBlock Text="{Binding DisplayName}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding StateText}" Classes="micro" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="LoadingText" Classes="muted" Text="正在读取披风…"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Border Grid.Column="2" Classes="cardTight" Padding="12">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <TextBlock Classes="micro" Text="预览" />
+            <Border Grid.Row="1" Width="200" Height="260" CornerRadius="8" ClipToBounds="True"
+                    Background="{DynamicResource Surface2Brush}" Margin="0,10,0,0"
+                    HorizontalAlignment="Center">
+              <controls:SkinPreview3D x:Name="Preview" />
+            </Border>
+            <StackPanel Grid.Row="2" Spacing="4" Margin="0,10,0,0">
+              <TextBlock x:Name="SelectedName" Classes="section" FontSize="13" Text="未选择" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="micro" Text="拖动预览可以旋转" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+        <TextBlock x:Name="StatusText" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <Button Classes="soft" Content="算了" Click="Cancel_Click" />
+          <Button x:Name="ApplyButton" Classes="primary" Content="用这个" Height="34" IsEnabled="False" Click="Apply_Click" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

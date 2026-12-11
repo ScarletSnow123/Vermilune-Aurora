@@ -300,7 +300,9 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         if (changed)
         {
             Status = "已应用皮肤：" + LauncherApp.I.Skins.ActiveSkinName;
-            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("换好了", "下次启动就用这张皮肤。");
+            var account = LauncherApp.I.Settings.Account;
+            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("换好了",
+                account.IsMicrosoft ? "已经传到 Microsoft 账号，进游戏就能看到。" : "下次启动就用这张皮肤。");
             await LoadDollAsync();
         }
     }
@@ -308,17 +310,25 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private async void SwitchCape_Click(object? sender, RoutedEventArgs e)
     {
         var owner = TopLevel.GetTopLevel(this) as Window;
-        var account = LauncherApp.I.Settings.Account;
-        if (string.IsNullOrWhiteSpace(account.CapeUrl))
+        var app = LauncherApp.I;
+        if (!app.Settings.Account.IsMicrosoft)
         {
             await Dialogs.MessageDialog.InfoAsync(owner, "没有披风",
-                "当前账号没有可用的披风。Microsoft 账号的披风会随登录同步，离线账号没有披风。");
+                "披风只支持 Microsoft 正版账号；离线账号没有可切换的披风。");
+            return;
+        }
+        if (!await app.EnsureAccountReadyAsync())
+        {
+            await Dialogs.MessageDialog.InfoAsync(owner, "登录已失效", "先重新登录 Microsoft 账号。");
             return;
         }
 
-        account.CapeEnabled = !account.CapeEnabled;
-        LauncherApp.I.Save();
-        Status = account.CapeEnabled ? "已启用披风" : "已关闭披风";
+        var changed = await Dialogs.CapeDialog.ShowAsync(owner);
+        if (changed)
+        {
+            Status = app.Settings.Account.CapeEnabled ? "披风换好了" : "披风关掉了";
+            await LoadDollAsync();
+        }
     }
 
     private async void Launch_Click(object? sender, RoutedEventArgs e)

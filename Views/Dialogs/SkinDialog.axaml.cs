@@ -15,6 +15,8 @@ namespace Vermilune.Avalonia.Views.Dialogs;
 public partial class SkinDialog : Window
 {
     private readonly ObservableCollection<SkinEntry> _skins = new();
+    private byte[]? _previewSkin;
+    private bool _previewSlim;
 
     public SkinDialog()
     {
@@ -87,8 +89,9 @@ public partial class SkinDialog : Window
         {
             var skin = await LauncherApp.I.Skins.LoadSkinAsync();
             if (skin is null) return;
-            PreviewDoll.Skin = skin;
-            PreviewDoll.Slim = LauncherApp.I.Skins.IsSlim;
+            _previewSkin = BitmapBytes(skin);
+            _previewSlim = LauncherApp.I.Skins.IsSlim;
+            PreviewDoll.SetTextures(_previewSkin, null, _previewSlim);
             PreviewHint.IsVisible = false;
         }
         catch (Exception ex) { Log.Warn("读账号皮肤失败：" + ex.Message); }
@@ -97,12 +100,14 @@ public partial class SkinDialog : Window
     private void Skin_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (SkinList.SelectedItem is not SkinEntry entry) return;
-        PreviewDoll.Skin = entry.Bitmap;
         var slim = LauncherApp.I.Skins.GetSlim(entry.Path);
-        PreviewDoll.Slim = slim;
+        _previewSlim = slim;
+        try { _previewSkin = File.ReadAllBytes(entry.Path); }
+        catch { _previewSkin = null; }
+        PreviewDoll.SetTextures(_previewSkin, null, slim);
         SetModelRadios(slim);
         NameText.Text = entry.Display;
-        PreviewHint.Text = "预览";
+        PreviewHint.Text = "拖动旋转";
         InfoText.Text = entry.Display + " · " + entry.Name;
         ApplyButton.IsEnabled = true;
     }
@@ -116,7 +121,8 @@ public partial class SkinDialog : Window
     private void Model_Changed(object? sender, RoutedEventArgs e)
     {
         if (sender is not RadioButton { Tag: string tag }) return;
-        PreviewDoll.Slim = tag == "slim";
+        _previewSlim = tag == "slim";
+        PreviewDoll.SetSlim(_previewSlim);
     }
 
     private async void Import_Click(object? sender, RoutedEventArgs e)
@@ -160,7 +166,7 @@ public partial class SkinDialog : Window
         Close(true);
     }
 
-    private void Apply_Click(object? sender, RoutedEventArgs e)
+    private async void Apply_Click(object? sender, RoutedEventArgs e)
     {
         if (SkinList.SelectedItem is not SkinEntry entry)
         {
@@ -168,8 +174,35 @@ public partial class SkinDialog : Window
             return;
         }
 
-        LauncherApp.I.Skins.UseSkin(entry.Path, SlimRadio.IsChecked == true);
-        LauncherApp.I.Save();
+        var app = LauncherApp.I;
+        var slim = SlimRadio.IsChecked == true;
+        ApplyButton.IsEnabled = false;
+
+        // 正版账号必须把皮肤传到 Microsoft，否则游戏里还是旧皮肤
+        if (app.Settings.Account.IsMicrosoft)
+        {
+            InfoText.Text = "正在上传到 Microsoft 账号…";
+            if (!await app.EnsureAccountReadyAsync())
+            {
+                InfoText.Text = "登录失效了，先重新登录账号再传皮肤。";
+                ApplyButton.IsEnabled = true;
+                return;
+            }
+            try
+            {
+                await app.Auth.UploadSkinAsync(entry.Path, slim, CancellationToken.None);
+                InfoText.Text = "已经传到 Microsoft 账号了。";
+            }
+            catch (Exception ex)
+            {
+                InfoText.Text = "上传皮肤失败：" + ex.Message;
+                ApplyButton.IsEnabled = true;
+                return;
+            }
+        }
+
+        app.Skins.UseSkin(entry.Path, slim);
+        app.Save();
         Close(true);
     }
 
@@ -207,6 +240,17 @@ public partial class SkinDialog : Window
                 : $"搬进来 {copied} 张" + (skipped > 0 ? $"，跳过 {skipped} 张" : "") + "。";
         }
         catch (Exception ex) { InfoText.Text = "导入文件夹失败：" + ex.Message; }
+    }
+
+    private static byte[]? BitmapBytes(Bitmap bitmap)
+    {
+        try
+        {
+            using var ms = new MemoryStream();
+            bitmap.Save(ms);
+            return ms.ToArray();
+        }
+        catch { return null; }
     }
 
     private sealed record SkinEntry(string Name, string Display, string Path, Bitmap Bitmap, bool Slim);
