@@ -123,6 +123,13 @@ public partial class SkinDialog : Window
         if (sender is not RadioButton { Tag: string tag }) return;
         _previewSlim = tag == "slim";
         PreviewDoll.SetTextures(_previewSkin, _previewCape, _previewSlim);
+
+        // 和旧版一样：改模型立刻写进这张皮肤的配置，关掉对话框也会保留
+        if (SkinList.SelectedItem is SkinEntry entry)
+        {
+            LauncherApp.I.Skins.SetSkinModel(entry.Path, _previewSlim);
+            InfoText.Text = _previewSlim ? "已记为 Alex（细手臂）" : "已记为 Steve（粗手臂）";
+        }
     }
 
     private async void Import_Click(object? sender, RoutedEventArgs e)
