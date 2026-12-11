@@ -369,7 +369,9 @@ public partial class VersionsPage : UserControl
                 }
                 ModList.ItemsSource = _mods;
                 _ = LoadIconsAsync(_mods.ToList());
-                ModsText.Text = $"{report.EnabledCount} 启用 · {report.DisabledCount} 禁用";
+                ModsText.Text = report.DisabledCount > 0
+                ? $"{report.EnabledCount} 启用 · {report.DisabledCount} 禁用"
+                : $"{report.EnabledCount} 启用";
                 ModStatus.Text = report.Issues.Count > 0 ? $"扫出 {report.Issues.Count} 个问题" : "";
                 return;
             }

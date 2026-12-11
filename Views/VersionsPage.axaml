@@ -3,7 +3,7 @@
              x:Class="Vermilune.Avalonia.Views.VersionsPage"
              x:CompileBindings="False">
 
-  <Grid ColumnDefinitions="210,14,320,18,*" Margin="34,22,34,18">
+  <Grid ColumnDefinitions="200,12,300,16,*" Margin="34,22,34,18">
 
     <!-- 文件夹列表 -->
     <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
@@ -73,7 +73,7 @@
       <StackPanel Spacing="14">
         <Border Classes="panel">
           <StackPanel Spacing="10">
-            <TextBlock x:Name="TitleText" Classes="display" FontSize="34" Text="未选择实例" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TitleText" Classes="display" FontSize="30" Text="未选择实例" TextTrimming="CharacterEllipsis" />
             <TextBlock x:Name="SubText" Classes="sub" Text="" />
             <TextBlock x:Name="MetaText" Classes="mono" Text="" TextWrapping="Wrap" />
           </StackPanel>
@@ -82,14 +82,21 @@
         <Border Classes="panel">
           <StackPanel Spacing="12">
             <WrapPanel>
-              <Button Classes="soft" Content="开目录" Click="OpenDir_Click" Margin="0,0,10,8" />
-              <Button Classes="soft" Content="实例设置" Click="InstanceSettings_Click" Margin="0,0,10,8" />
-              <Button Classes="soft" Content="重命名" Click="Rename_Click" Margin="0,0,10,8" />
-              <Button Classes="soft" Content="复制一份" Click="Copy_Click" Margin="0,0,10,8" />
-              <Button Classes="soft" Content="刷新一下" Click="Refresh_Click" Margin="0,0,10,8" />
-              <Button Classes="soft" Content="换图标" Click="ChangeIcon_Click" Margin="0,0,10,8" />
-              <Button Classes="ghost" Content="恢复图标" Click="ResetIcon_Click" Margin="0,0,10,8" />
-              <Button Classes="danger" Content="删掉" Click="Delete_Click" Margin="0,0,10,8" />
+              <Button Classes="soft" Content="开目录" Click="OpenDir_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="实例设置" Click="InstanceSettings_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="重命名" Click="Rename_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="复制一份" Click="Copy_Click" Margin="0,0,8,8" />
+              <Button Classes="ghost" Content="更多" Margin="0,0,8,8">
+                <Button.Flyout>
+                  <MenuFlyout>
+                    <MenuItem Header="刷新一下" Click="Refresh_Click" />
+                    <MenuItem Header="换图标" Click="ChangeIcon_Click" />
+                    <MenuItem Header="恢复图标" Click="ResetIcon_Click" />
+                    <Separator />
+                    <MenuItem Header="删掉这个实例" Click="Delete_Click" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
             </WrapPanel>
             <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
           </StackPanel>
@@ -118,7 +125,7 @@
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="saves" Content="存档" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="shaderpacks" Content="光影" Checked="ResTab_Checked" />
               </StackPanel>
-              <TextBlock Grid.Column="2" x:Name="ModsText" Classes="micro" Text="—" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="ModsText" Classes="micro" Text="—" VerticalAlignment="Center" Margin="8,0,10,0" />
             </Grid>
             <ListBox x:Name="ModList" Height="230" SelectionChanged="Mod_SelectionChanged">
               <ListBox.ItemTemplate>
