@@ -311,18 +311,13 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         var owner = TopLevel.GetTopLevel(this) as Window;
         var app = LauncherApp.I;
-        if (!app.Settings.Account.IsMicrosoft)
-        {
-            await Dialogs.MessageDialog.InfoAsync(owner, "没有披风",
-                "披风只支持 Microsoft 正版账号；离线账号没有可切换的披风。");
-            return;
-        }
-        if (!await app.EnsureAccountReadyAsync())
+        if (app.Settings.Account.IsMicrosoft && !await app.EnsureAccountReadyAsync())
         {
             await Dialogs.MessageDialog.InfoAsync(owner, "登录已失效", "先重新登录 Microsoft 账号。");
             return;
         }
 
+        // 离线账号也能打开：本地披风只影响预览
         var changed = await Dialogs.CapeDialog.ShowAsync(owner);
         if (changed)
         {

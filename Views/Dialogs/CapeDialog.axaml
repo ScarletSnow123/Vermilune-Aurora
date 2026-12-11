@@ -23,7 +23,19 @@
                  Text="从账号现有的披风里选一个，右边可以直接看穿在身上的样子，拖动还能转。" />
 
       <Grid Grid.Row="2" ColumnDefinitions="*,16,260">
-        <Border Classes="cardTight" Padding="6">
+        <Grid RowDefinitions="Auto,10,*">
+          <Border Classes="cardTight" Padding="10">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="micro" Text="本地披风（第三方 / 离线）" />
+                <TextBlock x:Name="LocalCapeText" Classes="muted" Text="没有，先用账号披风" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="选图片…" Click="ImportLocalCape_Click" />
+              <Button Grid.Column="2" Classes="ghost" Content="清除" Click="ClearLocalCape_Click" />
+            </Grid>
+          </Border>
+
+        <Border Grid.Row="2" Classes="cardTight" Padding="6">
           <Grid>
             <ListBox x:Name="CapeList" SelectionChanged="Cape_SelectionChanged">
               <ListBox.ItemTemplate>
@@ -39,6 +51,7 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Grid>
         </Border>
+        </Grid>
 
         <Border Grid.Column="2" Classes="cardTight" Padding="12">
           <Grid RowDefinitions="Auto,*,Auto">

@@ -32,10 +32,22 @@ public sealed class SkinService
         }
     }
 
-    public string ActiveCapeName =>
-        !LauncherApp.I.Settings.Account.CapeEnabled || string.IsNullOrEmpty(LauncherApp.I.Settings.Account.CapeUrl)
-            ? "无披风"
-            : LauncherApp.I.Settings.Account.Name + " 的披风";
+    public static string CapeDir => Path.Combine(AppPaths.DataDir, "capes");
+
+    public bool HasLocalCape =>
+        !string.IsNullOrWhiteSpace(LauncherApp.I.Settings.CapePath) &&
+        File.Exists(LauncherApp.I.Settings.CapePath);
+
+    public string ActiveCapeName
+    {
+        get
+        {
+            if (HasLocalCape) return "本地披风：" + Path.GetFileNameWithoutExtension(LauncherApp.I.Settings.CapePath);
+            if (!LauncherApp.I.Settings.Account.CapeEnabled || string.IsNullOrEmpty(LauncherApp.I.Settings.Account.CapeUrl))
+                return "无披风";
+            return LauncherApp.I.Settings.Account.Name + " 的披风";
+        }
+    }
 
     public async Task<Bitmap?> LoadSkinAsync(CancellationToken ct = default)
     {
@@ -92,6 +104,10 @@ public sealed class SkinService
     {
         try
         {
+            // 本地/第三方披风优先（离线账号也能预览）
+            var local = LauncherApp.I.Settings.CapePath;
+            if (!string.IsNullOrWhiteSpace(local) && File.Exists(local)) return LoadBitmap(local);
+
             if (!LauncherApp.I.Settings.Account.CapeEnabled) return null;
             var url = LauncherApp.I.Settings.Account.CapeUrl;
             if (string.IsNullOrWhiteSpace(url)) return null;
@@ -125,6 +141,67 @@ public sealed class SkinService
         return null;
     }
 
+    public IReadOnlyList<string> ListLocalCapes()
+    {
+        try
+        {
+            Directory.CreateDirectory(CapeDir);
+            return Directory.EnumerateFiles(CapeDir)
+                .Where(IsSkinFile)
+                .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch { return Array.Empty<string>(); }
+    }
+
+    /// <summary>导入一张本地披风（第三方/离线用），返回保存后的路径。</summary>
+    public string? ImportLocalCape(string source, out string error)
+    {
+        error = "";
+        try
+        {
+            using var image = new Bitmap(source);
+            var size = image.PixelSize;
+            var ok = (size.Width == 64 && size.Height == 32) || (size.Width == 22 && size.Height == 17);
+            if (!ok)
+            {
+                error = "披风图片尺寸应为 64×32（或旧版 22×17）。";
+                return null;
+            }
+
+            Directory.CreateDirectory(CapeDir);
+            var name = Path.GetFileNameWithoutExtension(source);
+            if (string.IsNullOrWhiteSpace(name)) name = "cape";
+            var target = Path.Combine(CapeDir, name + ".png");
+            var index = 2;
+            while (File.Exists(target))
+            {
+                target = Path.Combine(CapeDir, $"{name}-{index}.png");
+                index++;
+            }
+            File.Copy(source, target, true);
+            return target;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return null;
+        }
+    }
+
+    public void UseLocalCape(string path)
+    {
+        LauncherApp.I.Settings.CapePath = path;
+        LauncherApp.I.Settings.Account.CapeEnabled = true;
+        LauncherApp.I.Save();
+        InvalidateAccountTextureCache();
+    }
+
+    public void ClearLocalCape()
+    {
+        LauncherApp.I.Settings.CapePath = "";
+        LauncherApp.I.Save();
+    }
     public IReadOnlyList<string> ListSkins()
     {
         try

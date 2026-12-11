@@ -49,6 +49,7 @@ public partial class CapeDialog : Window
     private async Task LoadAsync()
     {
         AccountText.Text = LauncherApp.I.Settings.Account.Name;
+        UpdateLocalCapeText();
         Preview.SetView(-24, 6);
         try
         {
@@ -94,6 +95,7 @@ public partial class CapeDialog : Window
         StatusText.Text = choice.IsNone ? "正在取消披风…" : "正在切换披风…";
         try
         {
+            LauncherApp.I.Skins.ClearLocalCape();
             await LauncherApp.I.Auth.SetCapeAsync(choice.IsNone ? null : choice.Id, _cts.Token);
             LauncherApp.I.Settings.Account.CapeEnabled = !choice.IsNone;
             LauncherApp.I.Save();
@@ -131,9 +133,16 @@ public partial class CapeDialog : Window
             var skin = await LauncherApp.I.Skins.LoadSkinAsync(_cts.Token);
             var skinBytes = BitmapBytes(skin);
             byte[]? capeBytes = null;
-            if (!choice.IsNone && !string.IsNullOrEmpty(choice.ImageUrl))
+
+            SkinService skins = LauncherApp.I.Skins;
+            if (skins.HasLocalCape && choice.IsNone)
             {
-                var cape = await LauncherApp.I.Skins.LoadTextureAsync(choice.ImageUrl, _cts.Token);
+                // 本地披风覆盖账号披风
+                capeBytes = BitmapBytes(await skins.LoadCapeAsync(_cts.Token));
+            }
+            else if (!choice.IsNone && !string.IsNullOrEmpty(choice.ImageUrl))
+            {
+                var cape = await skins.LoadTextureAsync(choice.ImageUrl, _cts.Token);
                 capeBytes = BitmapBytes(cape);
             }
             if (version != _previewVersion) return;
@@ -145,6 +154,47 @@ public partial class CapeDialog : Window
         }
     }
 
+    private void UpdateLocalCapeText()
+    {
+        var skins = LauncherApp.I.Skins;
+        LocalCapeText.Text = skins.HasLocalCape
+            ? Path.GetFileName(LauncherApp.I.Settings.CapePath) + "（只影响预览，游戏内需要披风 Mod）"
+            : "没有，先用账号披风";
+    }
+
+    private async void ImportLocalCape_Click(object? sender, RoutedEventArgs e)
+    {
+        var owner = TopLevel.GetTopLevel(this);
+        if (owner is null) return;
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new global::Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = "选择披风图片",
+            AllowMultiple = false,
+            FileTypeFilter = new[] { new global::Avalonia.Platform.Storage.FilePickerFileType("PNG") { Patterns = new[] { "*.png" } } }
+        });
+        var source = files.FirstOrDefault()?.Path.LocalPath;
+        if (string.IsNullOrWhiteSpace(source)) return;
+
+        var skins = LauncherApp.I.Skins;
+        var saved = skins.ImportLocalCape(source!, out var error);
+        if (saved is null)
+        {
+            StatusText.Text = "导入失败：" + error;
+            return;
+        }
+        skins.UseLocalCape(saved);
+        UpdateLocalCapeText();
+        StatusText.Text = "本地披风设好了（只影响预览，游戏内需要披风 Mod）。";
+        await RefreshPreviewAsync();
+    }
+
+    private async void ClearLocalCape_Click(object? sender, RoutedEventArgs e)
+    {
+        LauncherApp.I.Skins.ClearLocalCape();
+        UpdateLocalCapeText();
+        StatusText.Text = "本地披风清掉了。";
+        await RefreshPreviewAsync();
+    }
     private static byte[]? BitmapBytes(Bitmap? bitmap)
     {
         if (bitmap is null) return null;

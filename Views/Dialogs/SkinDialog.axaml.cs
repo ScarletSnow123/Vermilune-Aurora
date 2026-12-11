@@ -17,6 +17,7 @@ public partial class SkinDialog : Window
 {
     private readonly ObservableCollection<SkinEntry> _skins = new();
     private byte[]? _previewSkin;
+    private byte[]? _previewCape;
     private bool _previewSlim;
 
     public SkinDialog()
@@ -88,8 +89,9 @@ public partial class SkinDialog : Window
             var skin = await LauncherApp.I.Skins.LoadSkinAsync();
             if (skin is null) return;
             _previewSkin = BitmapBytes(skin);
+            _previewCape = BitmapBytes(await LauncherApp.I.Skins.LoadCapeAsync());
             _previewSlim = LauncherApp.I.Skins.IsSlim;
-            PreviewDoll.SetTextures(_previewSkin, null, _previewSlim);
+            PreviewDoll.SetTextures(_previewSkin, _previewCape, _previewSlim);
             PreviewHint.IsVisible = false;
         }
         catch (Exception ex) { Log.Warn("读账号皮肤失败：" + ex.Message); }
@@ -102,7 +104,7 @@ public partial class SkinDialog : Window
         _previewSlim = slim;
         try { _previewSkin = File.ReadAllBytes(entry.Path); }
         catch { _previewSkin = null; }
-        PreviewDoll.SetTextures(_previewSkin, null, slim);
+        _ = LoadCapePreviewAsync(slim);
         SetModelRadios(slim);
         NameText.Text = entry.Display;
         PreviewHint.Text = "拖动旋转";
@@ -120,7 +122,7 @@ public partial class SkinDialog : Window
     {
         if (sender is not RadioButton { Tag: string tag }) return;
         _previewSlim = tag == "slim";
-        PreviewDoll.SetSlim(_previewSlim);
+        PreviewDoll.SetTextures(_previewSkin, _previewCape, _previewSlim);
     }
 
     private async void Import_Click(object? sender, RoutedEventArgs e)
@@ -240,6 +242,12 @@ public partial class SkinDialog : Window
         catch (Exception ex) { InfoText.Text = "导入文件夹失败：" + ex.Message; }
     }
 
+    private async Task LoadCapePreviewAsync(bool slim)
+    {
+        try { _previewCape = BitmapBytes(await LauncherApp.I.Skins.LoadCapeAsync()); }
+        catch { _previewCape = null; }
+        PreviewDoll.SetTextures(_previewSkin, _previewCape, slim);
+    }
     private static byte[]? BitmapBytes(Bitmap bitmap)
     {
         try
