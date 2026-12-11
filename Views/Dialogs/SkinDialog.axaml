@@ -9,7 +9,7 @@
         Background="Transparent">
 
   <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"
+          BorderThickness="1" CornerRadius="10" Padding="22" Margin="8"
           >
     <Grid RowDefinitions="Auto,*,Auto,Auto">
 

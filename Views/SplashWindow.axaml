@@ -8,7 +8,7 @@
         Background="Transparent">
 
   <Border Background="{DynamicResource SplashBgBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-          BorderThickness="1" CornerRadius="18" Margin="12"
+          BorderThickness="1" CornerRadius="12" Margin="12"
           BoxShadow="0 12 34 0 #66000000">
     <Grid RowDefinitions="Auto,*,Auto">
 

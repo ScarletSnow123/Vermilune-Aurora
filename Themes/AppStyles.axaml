@@ -92,7 +92,7 @@
     <Setter Property="Foreground" Value="#08110D" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Height" Value="46" />
     <Setter Property="Padding" Value="20,0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -110,7 +110,7 @@
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Height" Value="32" />
     <Setter Property="Padding" Value="12,0" />
   </Style>
@@ -123,7 +123,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{StaticResource TextSubBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Height" Value="32" />
     <Setter Property="Padding" Value="10,0" />
   </Style>
@@ -150,7 +150,7 @@
     <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
     <Setter Property="BorderBrush" Value="#55EB6B6B" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Height" Value="32" />
     <Setter Property="Padding" Value="12,0" />
   </Style>
@@ -166,7 +166,7 @@
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="MinHeight" Value="34" />
     <Setter Property="Padding" Value="10,0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -194,7 +194,7 @@
     <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Padding" Value="18" />
   </Style>
 
@@ -202,7 +202,7 @@
     <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Padding" Value="12,10" />
   </Style>
 
@@ -242,7 +242,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="20,0" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="5" />
   </Style>
     <Style Selector="Button.nav Path">
     <Setter Property="Width" Value="28" />
@@ -273,7 +273,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="5" />
   </Style>
   <Style Selector="Button.chrome:pointerover /template/ Border#Bd">
     <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
@@ -289,7 +289,7 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" CornerRadius="8" Padding="14,6">
+        <Border Name="Bd" Background="Transparent" CornerRadius="6" Padding="14,6">
           <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
         </Border>
       </ControlTemplate>
@@ -308,7 +308,7 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" CornerRadius="7" Padding="10,4">
+        <Border Name="Bd" Background="Transparent" CornerRadius="5" Padding="10,4">
           <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
         </Border>
       </ControlTemplate>
@@ -333,7 +333,7 @@
   <Style Selector="Border.swatch">
     <Setter Property="Width" Value="18" />
     <Setter Property="Height" Value="18" />
-    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
 
@@ -368,7 +368,7 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="12,9">
+        <Border Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="12,9">
           <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
         </Border>
       </ControlTemplate>

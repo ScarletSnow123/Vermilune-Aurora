@@ -126,7 +126,7 @@
     <Border x:Name="DetailPane" Grid.Column="2" Width="470" IsVisible="False"
             HorizontalAlignment="Right" VerticalAlignment="Stretch"
             Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-            BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,0">
+            BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,0">
       <Grid RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
           <TextBlock Classes="section" Text="实例详情" />
