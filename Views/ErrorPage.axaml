@@ -3,44 +3,88 @@
              x:Class="Vermilune.Avalonia.Views.ErrorPage"
              x:CompileBindings="False">
 
-  <Grid Margin="34,22,34,18" RowDefinitions="Auto,Auto,*">
+  <UserControl.Styles>
+    <Style Selector="Button.metric">
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
 
+  <Grid Margin="34,22,34,18" RowDefinitions="Auto,Auto,Auto,*">
+
+    <!-- 工具栏 -->
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Spacing="2">
         <TextBlock Classes="display" Text="报错分析" />
-        <TextBlock Classes="sub" Text="解析 latest.log、crash-reports 与 mods 目录，找缺失前置、冲突和 Java 问题" />
+        <TextBlock x:Name="ContextText" Classes="sub" Text="选个实例，点「重新分析」看看哪里炸了" TextTrimming="CharacterEllipsis" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <ComboBox x:Name="VersionCombo" Width="250" SelectionChanged="Version_Changed" />
+        <ComboBox x:Name="VersionCombo" Width="230" SelectionChanged="Version_Changed" />
         <Button Classes="primary" Content="重新分析" Click="Analyze_Click" />
+        <Button Classes="soft" Content="⋯">
+          <Button.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="打开日志" Click="OpenLog_Click" />
+              <MenuItem Header="打开崩溃报告" Click="OpenCrashFolder_Click" />
+              <MenuItem Header="打开 Mods 文件夹" Click="OpenModsFolder_Click" />
+              <MenuItem Header="复制报告" Click="CopyReport_Click" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
       </StackPanel>
     </Grid>
 
-    <Border Grid.Row="1" Classes="cardTight" Margin="0,14,0,0" Padding="14">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource Surface2Brush}">
-          <TextBlock x:Name="SummaryIcon" Text="!" FontSize="20" FontWeight="SemiBold"
-                     Foreground="{DynamicResource AccentBrush}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
-        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-          <TextBlock x:Name="SummaryTitle" Classes="section" FontSize="16" Text="还没有分析记录" />
-          <TextBlock x:Name="SummarySub" Classes="muted" Text="选一个实例，然后点「重新分析」" Margin="0,4,0,0" />
+    <!-- 指标条 -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8" Margin="0,14,0,0">
+      <Button Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterCritical_Click">
+        <StackPanel Spacing="1">
+          <TextBlock x:Name="CriticalCountText" Classes="title" FontSize="22" Text="—" />
+          <TextBlock Classes="micro" Text="严重" />
         </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-          <Button Classes="soft" Content="打开日志" Click="OpenLog_Click" />
-          <Button Classes="soft" Content="打开崩溃报告" Click="OpenCrashFolder_Click" />
-          <Button Classes="ghost" Content="复制报告" Click="CopyReport_Click" />
+      </Button>
+      <Button Grid.Column="1" Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterWarning_Click">
+        <StackPanel Spacing="1">
+          <TextBlock x:Name="WarningCountText" Classes="title" FontSize="22" Text="—" />
+          <TextBlock Classes="micro" Text="警告" />
         </StackPanel>
-      </Grid>
-    </Border>
+      </Button>
+      <Button Grid.Column="2" Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterInfo_Click">
+        <StackPanel Spacing="1">
+          <TextBlock x:Name="InfoCountText" Classes="title" FontSize="22" Text="—" />
+          <TextBlock Classes="micro" Text="信息" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="3" Classes="soft metric" Height="NaN" MinHeight="58" Click="OpenModsFolder_Click">
+        <StackPanel Spacing="1">
+          <TextBlock x:Name="ModCountText" Classes="title" FontSize="22" Text="—" />
+          <TextBlock Classes="micro" Text="Mod" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="4" Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterDependency_Click">
+        <StackPanel Spacing="1">
+          <TextBlock x:Name="DependencyCountText" Classes="title" FontSize="22" Text="—" />
+          <TextBlock Classes="micro" Text="前置问题" />
+        </StackPanel>
+      </Button>
+    </Grid>
 
-    <Grid Grid.Row="2" ColumnDefinitions="*,14,330" Margin="0,12,0,0">
+    <!-- 筛选条 -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <RadioButton x:Name="FilterAllRadio" Classes="seg" GroupName="ErrFilter" Tag="all" Content="全部" IsChecked="True" Checked="Filter_Checked" />
+        <RadioButton x:Name="FilterCriticalRadio" Classes="seg" GroupName="ErrFilter" Tag="critical" Content="严重" Checked="Filter_Checked" />
+        <RadioButton x:Name="FilterWarningRadio" Classes="seg" GroupName="ErrFilter" Tag="warning" Content="警告" Checked="Filter_Checked" />
+        <RadioButton x:Name="FilterInfoRadio" Classes="seg" GroupName="ErrFilter" Tag="info" Content="信息" Checked="Filter_Checked" />
+      </StackPanel>
+      <TextBox Grid.Column="1" x:Name="SearchBox" Watermark="搜标题、建议或证据…" TextChanged="Search_Changed" Margin="12,0" />
+      <Button Grid.Column="2" Classes="ghost" Content="全部展开" Click="ExpandAll_Click" />
+      <Button Grid.Column="3" Classes="primary" Content="复制报告" Click="CopyReport_Click" />
+    </Grid>
+
+    <!-- 主体 -->
+    <Grid Grid.Row="3" ColumnDefinitions="*,14,320" Margin="0,12,0,0">
       <Grid RowDefinitions="Auto,*">
-        <Grid Margin="0,0,0,8">
-          <TextBlock Classes="section" Text="诊断结果" />
-          <TextBlock x:Name="FindingCount" Classes="muted" HorizontalAlignment="Right" VerticalAlignment="Center" />
-        </Grid>
+        <TextBlock x:Name="FindingCount" Classes="muted" Margin="0,0,0,6" />
         <Grid Grid.Row="1">
           <ListBox x:Name="FindingList" ScrollViewer.VerticalScrollBarVisibility="Auto"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -48,76 +92,137 @@
               <DataTemplate>
                 <Border Classes="cardTight" Padding="12" Margin="0,0,0,8">
                   <Grid ColumnDefinitions="4,*">
-                    <Border Width="3" CornerRadius="2" Background="{Binding SeverityBrush}" />
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="6">
+                    <Border Width="4" CornerRadius="2" Background="{Binding SeverityBrush}" />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="8">
                       <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <Border Grid.Column="1" Classes="pill" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding SeverityText}" FontSize="9" Foreground="{Binding SeverityBrush}" />
+                        <Border Grid.Column="1" CornerRadius="9" Padding="8,2" VerticalAlignment="Top"
+                                Background="{Binding SeveritySoft}">
+                          <TextBlock Text="{Binding SeverityText}" FontSize="9.5" Foreground="{Binding SeverityBrush}" />
                         </Border>
                       </Grid>
                       <TextBlock Text="{Binding Detail}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
-                      <TextBlock Text="{Binding Suggestion}" Classes="muted" TextWrapping="Wrap" />
-                      <Border Background="#66000000" CornerRadius="6" Padding="8,6" IsVisible="{Binding HasEvidence}">
-                        <TextBlock Text="{Binding Evidence}" Classes="mono" TextWrapping="Wrap" MaxHeight="70" />
-                      </Border>
+                      <TextBlock Text="{Binding Suggestion}" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding HasSuggestion}" />
+                      <StackPanel Spacing="6" IsVisible="{Binding HasEvidence}">
+                        <Button Classes="link" Content="{Binding EvidenceLabel}" Click="Evidence_Click" HorizontalAlignment="Left" />
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="6" Padding="10,8"
+                                IsVisible="{Binding IsExpanded}">
+                          <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Evidence}" Classes="mono" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <Button Classes="ghost" Content="复制这段" FontSize="11" Click="CopyEvidence_Click" />
+                              <Button Classes="ghost" Content="在日志里定位" FontSize="11" Click="LocateEvidence_Click" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                      </StackPanel>
                     </StackPanel>
                   </Grid>
                 </Border>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock x:Name="NoFindings" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
-                     TextAlignment="Center" Text="没有发现明确的错误&#10;可以打开日志再翻翻" IsVisible="False" />
+
+          <!-- 空状态 -->
+          <StackPanel x:Name="EmptyPanel" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      IsVisible="False">
+            <TextBlock Text="✓" FontSize="34" HorizontalAlignment="Center" Foreground="{DynamicResource SuccessBrush}" />
+            <TextBlock Classes="section" Text="这次没抓到明显的错误" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" Text="可以打开日志再翻翻，或者过一会儿重新分析。" HorizontalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+              <Button Classes="soft" Content="打开日志" Click="OpenLog_Click" />
+              <Button Classes="primary" Content="重新分析" Click="Analyze_Click" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 加载状态 -->
+          <Border x:Name="LoadingPanel" IsVisible="False" Classes="cardTight" Padding="16"
+                  HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="10">
+              <ProgressBar IsIndeterminate="True" Width="220" Height="4" />
+              <TextBlock x:Name="LoadingText" Classes="muted" Text="正在读 latest.log…" HorizontalAlignment="Center" />
+              <Button Classes="ghost" Content="算了，别分析了" Click="CancelAnalyze_Click" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <!-- 失败状态 -->
+          <Border x:Name="ErrorPanel" IsVisible="False" Classes="cardTight" Padding="18"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="section" Text="分析失败了" />
+              <TextBlock x:Name="ErrorText" Classes="muted" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary" Content="重试" Click="Analyze_Click" />
+                <Button Classes="soft" Content="打开日志" Click="OpenLog_Click" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
         </Grid>
       </Grid>
 
+      <!-- 右栏 -->
       <StackPanel Grid.Column="2" Spacing="12">
         <Border Classes="panel">
           <StackPanel Spacing="10">
-            <TextBlock Classes="section" Text="Mods 概览" />
-            <Grid ColumnDefinitions="*,*">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="section" Text="Mods 概览" />
+              <Button Grid.Column="1" Classes="link" Content="打开" Click="OpenModsFolder_Click" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*,*">
               <StackPanel>
                 <TextBlock Classes="micro" Text="启用" />
-                <TextBlock x:Name="ModEnabled" Classes="title" FontSize="24" Text="—" />
+                <TextBlock x:Name="ModEnabled" Classes="title" FontSize="22" Text="—" />
               </StackPanel>
               <StackPanel Grid.Column="1">
+                <TextBlock Classes="micro" Text="停用" />
+                <TextBlock x:Name="ModDisabled" Classes="title" FontSize="22" Text="—" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
                 <TextBlock Classes="micro" Text="问题" />
-                <TextBlock x:Name="ModIssues" Classes="title" FontSize="24" Foreground="{DynamicResource DangerBrush}" Text="—" />
+                <TextBlock x:Name="ModIssues" Classes="title" FontSize="22" Foreground="{DynamicResource DangerBrush}" Text="—" />
               </StackPanel>
             </Grid>
-            <TextBlock x:Name="ModSummaryText" Classes="muted" Text="分析后显示 Mod 统计" TextWrapping="Wrap" />
-            <Button Classes="soft" HorizontalAlignment="Left" Content="打开 Mods 文件夹" Click="OpenModsFolder_Click" />
+            <ItemsControl x:Name="ModIssueList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" Classes="micro" TextWrapping="Wrap" Margin="0,0,0,3" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="ModSummaryText" Classes="muted" TextWrapping="Wrap" Text="分析后显示 Mod 统计" />
           </StackPanel>
         </Border>
 
         <Border Classes="panel">
           <StackPanel Spacing="8">
-            <TextBlock Classes="section" Text="日志文件" />
-            <TextBlock x:Name="LogPathText" Classes="mono" TextWrapping="Wrap" Text="—" />
-            <TextBlock x:Name="CrashPathText" Classes="mono" TextWrapping="Wrap" Text="" />
-            <Button Classes="soft" HorizontalAlignment="Left" Content="打开启动器日志" Click="OpenLauncherLog_Click" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="section" Text="最近崩溃报告" />
+              <TextBlock x:Name="CrashCountText" Grid.Column="1" Classes="micro" VerticalAlignment="Center" />
+            </Grid>
+            <ItemsControl x:Name="CrashList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Classes="link" Content="{Binding Name}" Tag="{Binding Path}"
+                          HorizontalAlignment="Left" Margin="0,2,0,0" Click="OpenCrashFile_Click" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="CrashEmptyText" Classes="micro" Text="没有找到崩溃报告" IsVisible="False" />
           </StackPanel>
         </Border>
 
         <Border Classes="panel">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="section" Text="怎么修" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" Text="1. 先处理「严重」级别的问题，再启动游戏" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" Text="2. 缺前置时只装对应版本，别混用不同加载器的 Mod" />
-            <TextBlock Classes="muted" TextWrapping="Wrap" Text="3. 这里读的是当前实例的 logs 和 crash-reports" />
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="日志与文件" />
+            <TextBlock x:Name="LogPathText" Classes="mono" TextWrapping="Wrap" Text="—" />
+            <TextBlock x:Name="CrashPathText" Classes="mono" TextWrapping="Wrap" Text="" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="soft" Content="打开日志" Click="OpenLog_Click" />
+              <Button Classes="soft" Content="打开崩溃报告" Click="OpenCrashFolder_Click" />
+            </StackPanel>
           </StackPanel>
         </Border>
       </StackPanel>
     </Grid>
-
-    <Border x:Name="LoadingOverlay" Grid.RowSpan="3" Background="#88000000" IsVisible="False">
-      <Border Classes="cardTight" Padding="18" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <ProgressBar IsIndeterminate="True" Width="52" Height="4" VerticalAlignment="Center" />
-          <TextBlock Text="正在分析日志…" VerticalAlignment="Center" />
-        </StackPanel>
-      </Border>
-    </Border>
   </Grid>
 </UserControl>
