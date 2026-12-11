@@ -20,7 +20,12 @@
     <Style Selector="StackPanel.rowActions">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="ListBoxItem:pointerover StackPanel.rowActions">
+    <Style Selector="ListBox#VersionList ListBoxItem:selected /template/ Border#Bd">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox#VersionList ListBoxItem:selected:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+    </Style>    <Style Selector="ListBoxItem:pointerover StackPanel.rowActions">
       <Setter Property="IsVisible" Value="True" />
     </Style>
   </UserControl.Styles>
