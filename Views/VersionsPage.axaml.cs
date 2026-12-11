@@ -12,6 +12,8 @@ using System.IO.Compression;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using System.Threading;
+using System.Threading.Tasks;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -123,6 +125,16 @@ public partial class VersionsPage : UserControl
         public event PropertyChangedEventHandler? PropertyChanged;
     }
 
+    private sealed class FolderRow
+    {
+        public string Name { get; init; } = "";
+        public string Path { get; init; } = "";
+        public bool IsCurrent { get; init; }
+    }
+
+    private readonly List<FolderRow> _folders = new();
+    private bool _suppressFolderEvent;
+
     private List<VersionInfo> _all = new();
     private readonly Dictionary<string, Bitmap?> _versionIcons = new();
     private readonly System.Collections.ObjectModel.ObservableCollection<EntryRow> _mods = new();
@@ -146,7 +158,129 @@ public partial class VersionsPage : UserControl
         var app = LauncherApp.I;
         if (app.Initialized) app.Versions.Refresh();
         _all = app.Initialized ? app.Versions.Versions.ToList() : new List<VersionInfo>();
+        RefreshFolders();
         ApplyFilter(SearchBox.Text ?? "");
+    }
+
+    private void RefreshFolders()
+    {
+        var current = LauncherApp.I.MinecraftDir;
+        var candidates = new List<(string Name, string Path)>();
+        void Add(string name, string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            path = System.IO.Path.GetFullPath(path);
+            if (candidates.Any(c => string.Equals(System.IO.Path.GetFullPath(c.Path), path, StringComparison.OrdinalIgnoreCase))) return;
+            if (!Directory.Exists(path)) return;
+            candidates.Add((name, path));
+        }
+        Add("官方启动器文件夹", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"));
+        Add("启动器旁边的 .minecraft", System.IO.Path.Combine(AppPaths.ExeDir, ".minecraft"));
+        Add("上级目录的 .minecraft", System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
+        Add("当前使用的目录", current);
+
+        _folders.Clear();
+        foreach (var (name, path) in candidates)
+            _folders.Add(new FolderRow
+            {
+                Name = name,
+                Path = path,
+                IsCurrent = string.Equals(System.IO.Path.GetFullPath(path), System.IO.Path.GetFullPath(current), StringComparison.OrdinalIgnoreCase)
+            });
+
+        _suppressFolderEvent = true;
+        FolderList.ItemsSource = null;
+        FolderList.ItemsSource = _folders;
+        FolderList.SelectedItem = _folders.FirstOrDefault(f => f.IsCurrent) ?? _folders.FirstOrDefault();
+        _suppressFolderEvent = false;
+    }
+
+    private void Folder_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressFolderEvent) return;
+        if (FolderList.SelectedItem is not FolderRow row) return;
+        if (string.Equals(System.IO.Path.GetFullPath(row.Path), System.IO.Path.GetFullPath(LauncherApp.I.MinecraftDir), StringComparison.OrdinalIgnoreCase))
+            return;
+        SwitchDir(row.Path);
+    }
+
+    private void SwitchDir(string dir)
+    {
+        try
+        {
+            LauncherApp.I.SetMinecraftDir(dir);
+            RefreshFolders();
+            Reload();
+            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("游戏目录", dir);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "切换目录失败：" + ex.Message;
+        }
+    }
+
+    private async void NewFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        var parent = await PickFolderAsync("选一个位置，在里面新建 .minecraft");
+        if (string.IsNullOrWhiteSpace(parent)) return;
+        try
+        {
+            var target = string.Equals(System.IO.Path.GetFileName(parent.TrimEnd('\\', '/')), ".minecraft", StringComparison.OrdinalIgnoreCase)
+                ? parent
+                : System.IO.Path.Combine(parent, ".minecraft");
+            Directory.CreateDirectory(target);
+            SwitchDir(target);
+        }
+        catch (Exception ex) { StatusText.Text = "新建失败：" + ex.Message; }
+    }
+
+    private async void AddFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        var folder = await PickFolderAsync("选一个已有的 .minecraft 文件夹");
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        try
+        {
+            var chosen = folder;
+            var child = System.IO.Path.Combine(folder, ".minecraft");
+            if (!string.Equals(System.IO.Path.GetFileName(folder.TrimEnd('\\', '/')), ".minecraft", StringComparison.OrdinalIgnoreCase) &&
+                Directory.Exists(child) && !Directory.Exists(System.IO.Path.Combine(folder, "versions")))
+                chosen = child;
+            SwitchDir(chosen);
+        }
+        catch (Exception ex) { StatusText.Text = "添加失败：" + ex.Message; }
+    }
+
+    private async void ImportModpack_Click(object? sender, RoutedEventArgs e)
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top?.StorageProvider is null) return;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "选一个整合包",
+            AllowMultiple = false,
+            FileTypeFilter = new[] { new FilePickerFileType("整合包") { Patterns = new[] { "*.mrpack", "*.zip", "*.rar" } } }
+        });
+        var archive = files.FirstOrDefault()?.Path.LocalPath;
+        if (string.IsNullOrWhiteSpace(archive)) return;
+        try
+        {
+            StatusText.Text = "正在导入整合包…";
+            var result = await LocalModpackService.InstallAsync(archive!, System.IO.Path.GetFileNameWithoutExtension(archive!),
+                new Progress<DownloadProgress>(p => StatusText.Text = p.Stage + "  " + (int)Math.Round(p.Fraction * 100) + "%"),
+                CancellationToken.None);
+            LauncherApp.I.Versions.Refresh();
+            Reload();
+            StatusText.Text = $"整合包「{result.Name}」导入好了，共 {result.Files} 个文件。";
+        }
+        catch (Exception ex) { StatusText.Text = "导入失败：" + ex.Message; }
+    }
+
+    private async Task<string?> PickFolderAsync(string title)
+    {
+        var top = TopLevel.GetTopLevel(this);
+        if (top?.StorageProvider is null) return null;
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
+        return folders.FirstOrDefault()?.Path.LocalPath;
     }
 
     private void ApplyFilter(string keyword)

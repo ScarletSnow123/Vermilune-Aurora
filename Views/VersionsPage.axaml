@@ -3,10 +3,43 @@
              x:Class="Vermilune.Avalonia.Views.VersionsPage"
              x:CompileBindings="False">
 
-  <Grid ColumnDefinitions="340,18,*" Margin="34,22,34,18">
+  <Grid ColumnDefinitions="210,14,320,18,*" Margin="34,22,34,18">
+
+    <!-- 文件夹列表 -->
+    <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
+      <TextBlock Classes="section" Text="文件夹列表" />
+      <Border Grid.Row="1" Classes="cardTight" Padding="4" Margin="0,6,0,0">
+        <ListBox x:Name="FolderList" SelectionChanged="Folder_SelectionChanged"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnDefinitions="*,Auto" Margin="4,5">
+                <StackPanel Spacing="1">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Path}" Classes="micro" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Border Grid.Column="1" CornerRadius="9" Padding="6,1" VerticalAlignment="Center"
+                        Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
+                  <TextBlock Text="当前" FontSize="9" Foreground="{DynamicResource AccentBrush}" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <StackPanel Grid.Row="2" Spacing="5" Margin="0,8,0,0">
+        <TextBlock Classes="micro" Text="添加或导入" />
+        <Button Classes="soft" Content="＋ 新建 .minecraft" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Click="NewFolder_Click" />
+        <Button Classes="soft" Content="＋ 添加已有文件夹" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Click="AddFolder_Click" />
+        <Button Classes="soft" Content="⬆ 导入整合包" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
+      </StackPanel>
+    </Grid>
 
     <!-- 列表 -->
-    <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*">
+    <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
       <StackPanel Grid.Row="1" Spacing="10" Margin="0,8,0,12">
         <TextBlock Classes="display" Text="版本" />
         <TextBox x:Name="SearchBox" Watermark="搜个实例…" TextChanged="Search_Changed" />
@@ -36,7 +69,7 @@
     </Grid>
 
     <!-- 详情 -->
-    <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Grid.Column="4" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="14">
         <Border Classes="panel">
           <StackPanel Spacing="10">
@@ -48,16 +81,16 @@
 
         <Border Classes="panel">
           <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Button Classes="soft" Content="开目录" Click="OpenDir_Click" />
-              <Button Classes="soft" Content="实例设置" Click="InstanceSettings_Click" />
-              <Button Classes="soft" Content="重命名" Click="Rename_Click" />
-              <Button Classes="soft" Content="复制一份" Click="Copy_Click" />
-              <Button Classes="soft" Content="刷新一下" Click="Refresh_Click" />
-              <Button Classes="soft" Content="换图标" Click="ChangeIcon_Click" />
-              <Button Classes="ghost" Content="恢复图标" Click="ResetIcon_Click" />
-              <Button Classes="danger" Content="删掉" Click="Delete_Click" />
-            </StackPanel>
+            <WrapPanel>
+              <Button Classes="soft" Content="开目录" Click="OpenDir_Click" Margin="0,0,10,8" />
+              <Button Classes="soft" Content="实例设置" Click="InstanceSettings_Click" Margin="0,0,10,8" />
+              <Button Classes="soft" Content="重命名" Click="Rename_Click" Margin="0,0,10,8" />
+              <Button Classes="soft" Content="复制一份" Click="Copy_Click" Margin="0,0,10,8" />
+              <Button Classes="soft" Content="刷新一下" Click="Refresh_Click" Margin="0,0,10,8" />
+              <Button Classes="soft" Content="换图标" Click="ChangeIcon_Click" Margin="0,0,10,8" />
+              <Button Classes="ghost" Content="恢复图标" Click="ResetIcon_Click" Margin="0,0,10,8" />
+              <Button Classes="danger" Content="删掉" Click="Delete_Click" Margin="0,0,10,8" />
+            </WrapPanel>
             <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
