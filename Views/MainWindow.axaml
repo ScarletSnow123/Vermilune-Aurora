@@ -23,7 +23,7 @@
       <StackPanel Orientation="Horizontal" Margin="18,0,0,0" Spacing="10" VerticalAlignment="Center">
         <TextBlock Text="VERMILUNE AURORA" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
         <Border Background="{StaticResource Surface2Brush}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-          <TextBlock x:Name="TitleVersionLabel" Text="1.0.3" Classes="micro" Foreground="{DynamicResource AccentBrush}" />
+          <TextBlock x:Name="TitleVersionLabel" Text="1.0.4" Classes="micro" Foreground="{DynamicResource AccentBrush}" />
         </Border>
       </StackPanel>
 
@@ -120,7 +120,7 @@
             </Border.RenderTransform>
           </Border>
 
-          <TextBlock Grid.Row="2" x:Name="RailVersionLabel" Classes="micro navlabel" Text="v1.0.3" Margin="20,0,0,14" VerticalAlignment="Bottom" />
+          <TextBlock Grid.Row="2" x:Name="RailVersionLabel" Classes="micro navlabel" Text="v1.0.4" Margin="20,0,0,14" VerticalAlignment="Bottom" />
         </Grid>
       </Border>
 
