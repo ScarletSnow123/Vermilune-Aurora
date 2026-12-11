@@ -2,40 +2,85 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.SplashWindow"
         x:CompileBindings="False"
-        Width="480" Height="320" CanResize="False"
+        Width="520" Height="360" CanResize="False"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SplashBgBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-          BorderThickness="1" CornerRadius="12" Margin="12"
-          BoxShadow="0 12 34 0 #66000000">
-    <Grid RowDefinitions="Auto,*,Auto">
+  <Border Background="{DynamicResource SplashBgBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+          BorderThickness="1" CornerRadius="4" Margin="10" Padding="26"
+          BoxShadow="0 16 40 0 #55000000">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
 
-      <!-- 顶部留白，不放装饰条 -->
-
-      <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
-        <Image Source="avares://Vermilune_Aurora/Assets/logo.png" Width="92" Height="92"
-               Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
-
-        <StackPanel Spacing="5" HorizontalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
-            <TextBlock Text="VERMILUNE" FontFamily="{DynamicResource DisplayFont}" FontSize="21"
+      <!-- 页眉 -->
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Image Source="avares://Vermilune_Aurora/Assets/logo.png" Width="30" Height="30" Stretch="Uniform" />
+          <StackPanel Spacing="1" VerticalAlignment="Center">
+            <TextBlock Text="VERMILUNE AURORA" FontFamily="{DynamicResource MonoFont}" FontSize="10"
                        FontWeight="Bold" Foreground="{DynamicResource SplashTitleBrush}" />
-            <TextBlock Text="AURORA" FontFamily="{DynamicResource DisplayFont}" FontSize="21"
-                       FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="LAUNCHER / INIT" FontFamily="{DynamicResource MonoFont}" FontSize="8"
+                       Foreground="{DynamicResource SplashTextBrush}" />
           </StackPanel>
-          <TextBlock Text="你先别急，正在初始化" FontSize="12" HorizontalAlignment="Center"
+        </StackPanel>
+        <TextBlock Grid.Column="1" x:Name="VersionText" FontFamily="{DynamicResource MonoFont}" FontSize="9"
+                   Foreground="{DynamicResource SplashTextBrush}" HorizontalAlignment="Right"
+                   VerticalAlignment="Center" />
+      </Grid>
+
+      <Border Grid.Row="1" Height="1" Background="{DynamicResource StrokeStrongBrush}" Margin="0,16,0,18" />
+
+      <!-- 标题 -->
+      <Grid Grid.Row="2" ColumnDefinitions="92,*">
+        <StackPanel Spacing="2">
+          <TextBlock Text="01" FontFamily="{DynamicResource MonoFont}" FontSize="34" FontWeight="Bold"
+                     Foreground="{DynamicResource AccentBrush}" />
+          <TextBlock Text="INIT" FontFamily="{DynamicResource MonoFont}" FontSize="9"
                      Foreground="{DynamicResource SplashTextBrush}" />
         </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="8" Margin="12,0,0,0">
+          <TextBlock Text="启动中" FontFamily="{DynamicResource DisplayFont}" FontSize="32" FontWeight="Bold"
+                     Foreground="{DynamicResource SplashTitleBrush}" />
+          <TextBlock Text="你先别急，正在初始化" FontSize="12"
+                     Foreground="{DynamicResource SplashTextBrush}" />
+          <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0" HorizontalAlignment="Stretch" />
+        </StackPanel>
+      </Grid>
 
-        <ProgressBar IsIndeterminate="True" Width="260" Height="3" />
-      </StackPanel>
+      <!-- 步骤 -->
+      <Grid Grid.Row="3" RowDefinitions="Auto,Auto,Auto" Margin="0,18,0,0">
+        <Grid ColumnDefinitions="34,*,Auto">
+          <TextBlock Text="01" FontFamily="{DynamicResource MonoFont}" FontSize="10"
+                     Foreground="{DynamicResource SplashTextBrush}" />
+          <TextBlock Grid.Column="1" Text="设置与实例" FontSize="11"
+                     Foreground="{DynamicResource SplashTitleBrush}" />
+          <TextBlock Grid.Column="2" x:Name="Step1State" Text="进行中" FontFamily="{DynamicResource MonoFont}"
+                     FontSize="9" Foreground="{DynamicResource AccentBrush}" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="34,*,Auto" Margin="0,7,0,0">
+          <TextBlock Text="02" FontFamily="{DynamicResource MonoFont}" FontSize="10"
+                     Foreground="{DynamicResource SplashTextBrush}" />
+          <TextBlock Grid.Column="1" Text="查找 Java" FontSize="11"
+                     Foreground="{DynamicResource SplashTitleBrush}" />
+          <TextBlock Grid.Column="2" x:Name="Step2State" Text="待命" FontFamily="{DynamicResource MonoFont}"
+                     FontSize="9" Foreground="{DynamicResource SplashTextBrush}" />
+        </Grid>
+        <Grid Grid.Row="2" ColumnDefinitions="34,*,Auto" Margin="0,7,0,0">
+          <TextBlock Text="03" FontFamily="{DynamicResource MonoFont}" FontSize="10"
+                     Foreground="{DynamicResource SplashTextBrush}" />
+          <TextBlock Grid.Column="1" Text="准备下载列表" FontSize="11"
+                     Foreground="{DynamicResource SplashTitleBrush}" />
+          <TextBlock Grid.Column="2" x:Name="Step3State" Text="待命" FontFamily="{DynamicResource MonoFont}"
+                     FontSize="9" Foreground="{DynamicResource SplashTextBrush}" />
+        </Grid>
+      </Grid>
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="24,0,24,22">
-        <TextBlock x:Name="StatusText" Classes="micro" Text="正在读设置…"
+      <!-- 页脚 -->
+      <Border Grid.Row="4" Height="1" Background="{DynamicResource StrokeStrongBrush}" Margin="0,16,0,10" />
+      <Grid Grid.Row="5" ColumnDefinitions="*,Auto" VerticalAlignment="Bottom">
+        <TextBlock x:Name="StatusText" Text="正在读设置…" FontFamily="{DynamicResource MonoFont}" FontSize="9"
                    Foreground="{DynamicResource SplashTextBrush}" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" x:Name="VersionText" Classes="micro"
+        <TextBlock Grid.Column="1" Text="请勿关闭窗口" FontFamily="{DynamicResource MonoFont}" FontSize="9"
                    Foreground="{DynamicResource SplashTextBrush}" VerticalAlignment="Center" />
       </Grid>
     </Grid>
