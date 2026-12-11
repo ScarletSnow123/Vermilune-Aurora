@@ -84,12 +84,21 @@
           </Grid>
         </Border>
 
-        <StackPanel x:Name="AccountBlock" Grid.Row="2" Spacing="4" HorizontalAlignment="Right" Opacity="0">
+        <StackPanel x:Name="AccountBlock" Grid.Row="2" Spacing="0" HorizontalAlignment="Right" Opacity="0">
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+            <TextBlock Text="01" FontFamily="{DynamicResource MonoFont}" FontSize="9"
+                       Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="ACCOUNT" FontFamily="{DynamicResource MonoFont}" FontSize="9"
+                       Foreground="{DynamicResource TextSubBrush}" />
+          </StackPanel>
           <TextBlock Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
-                     FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
+                     FontSize="26" FontWeight="Bold" HorizontalAlignment="Right" Margin="0,5,0,0"
                      Foreground="{DynamicResource TextBrush}" />
-          <TextBlock Classes="mono" Text="{Binding AccountSub}" HorizontalAlignment="Right" />
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,10,0,0">
+          <Border Height="1" Width="210" HorizontalAlignment="Right" Margin="0,9,0,0"
+                  Background="{DynamicResource StrokeStrongBrush}" />
+          <TextBlock FontFamily="{DynamicResource MonoFont}" FontSize="9" Text="{Binding AccountSub}"
+                     HorizontalAlignment="Right" Foreground="{DynamicResource TextSubBrush}" Margin="0,8,0,0" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Classes="accountLink" Content="账号" Click="SwitchAccount_Click" ToolTip.Tip="切换账号" />
             <TextBlock Classes="micro" Text="·" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
             <Button Classes="accountLink" Content="皮肤" Click="SwitchSkin_Click" ToolTip.Tip="切换皮肤" />
