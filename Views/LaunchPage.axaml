@@ -4,6 +4,19 @@
              x:Class="Vermilune.Avalonia.Views.LaunchPage"
              x:CompileBindings="False">
 
+  <UserControl.Styles>
+    <Style Selector="Button.accountLink">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
+    </Style>
+    <Style Selector="Button.accountLink:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
   <Grid RowDefinitions="56,*,58">
 
     <!-- 顶部信息条 -->
@@ -76,12 +89,12 @@
                      FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
                      Foreground="{DynamicResource TextBrush}" />
           <TextBlock Classes="mono" Text="{Binding AccountSub}" HorizontalAlignment="Right" />
-          <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Classes="link" Content="切换账号" Click="SwitchAccount_Click" />
-            <TextBlock Classes="muted" Text="/" VerticalAlignment="Center" />
-            <Button Classes="link" Content="切换皮肤" Click="SwitchSkin_Click" />
-            <TextBlock Classes="muted" Text="/" VerticalAlignment="Center" />
-            <Button Classes="link" Content="切换披风" Click="SwitchCape_Click" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Classes="accountLink" Content="账号" Click="SwitchAccount_Click" ToolTip.Tip="切换账号" />
+            <TextBlock Classes="micro" Text="·" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+            <Button Classes="accountLink" Content="皮肤" Click="SwitchSkin_Click" ToolTip.Tip="切换皮肤" />
+            <TextBlock Classes="micro" Text="·" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+            <Button Classes="accountLink" Content="披风" Click="SwitchCape_Click" ToolTip.Tip="切换披风" />
           </StackPanel>
         </StackPanel>
 
