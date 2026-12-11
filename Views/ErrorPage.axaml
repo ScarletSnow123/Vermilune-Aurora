@@ -6,7 +6,9 @@
   <UserControl.Styles>
     <Style Selector="Button.metric">
       <Setter Property="Padding" Value="14,10" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
 
@@ -36,34 +38,34 @@
 
     <!-- 指标条 -->
     <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8" Margin="0,14,0,0">
-      <Button Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterCritical_Click">
+      <Button Classes="soft metric" Height="NaN" MinHeight="64" HorizontalAlignment="Stretch" Click="FilterCritical_Click">
         <StackPanel Spacing="1">
           <TextBlock x:Name="CriticalCountText" Classes="title" FontSize="22" Text="—" />
           <TextBlock Classes="micro" Text="严重" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="1" Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterWarning_Click">
+      <Button Grid.Column="1" Classes="soft metric" Height="NaN" MinHeight="64" HorizontalAlignment="Stretch" Click="FilterWarning_Click">
         <StackPanel Spacing="1">
           <TextBlock x:Name="WarningCountText" Classes="title" FontSize="22" Text="—" />
           <TextBlock Classes="micro" Text="警告" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="2" Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterInfo_Click">
+      <Button Grid.Column="2" Classes="soft metric" Height="NaN" MinHeight="64" HorizontalAlignment="Stretch" Click="FilterInfo_Click">
         <StackPanel Spacing="1">
           <TextBlock x:Name="InfoCountText" Classes="title" FontSize="22" Text="—" />
           <TextBlock Classes="micro" Text="信息" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="3" Classes="soft metric" Height="NaN" MinHeight="58" Click="OpenModsFolder_Click">
+      <Button Grid.Column="3" Classes="soft metric" Height="NaN" MinHeight="64" HorizontalAlignment="Stretch" Click="OpenModsFolder_Click">
         <StackPanel Spacing="1">
           <TextBlock x:Name="ModCountText" Classes="title" FontSize="22" Text="—" />
           <TextBlock Classes="micro" Text="Mod" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="4" Classes="soft metric" Height="NaN" MinHeight="58" Click="FilterDependency_Click">
+      <Button Grid.Column="4" Classes="soft metric" Height="NaN" MinHeight="64" HorizontalAlignment="Stretch" Click="FilterDependency_Click">
         <StackPanel Spacing="1">
           <TextBlock x:Name="DependencyCountText" Classes="title" FontSize="22" Text="—" />
-          <TextBlock Classes="micro" Text="前置问题" />
+          <TextBlock Classes="micro" Text="前置缺失" />
         </StackPanel>
       </Button>
     </Grid>
