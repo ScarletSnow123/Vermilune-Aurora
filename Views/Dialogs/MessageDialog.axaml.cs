@@ -11,10 +11,7 @@ public partial class MessageDialog : Window
     public MessageDialog()
     {
         InitializeComponent();
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
     }
 
     /// <summary>显示一个确认框；返回 true 表示点了确定。</summary>

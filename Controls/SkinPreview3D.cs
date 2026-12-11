@@ -9,13 +9,14 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Rendering;
 using Avalonia.Threading;
 using SkiaSharp;
 
 namespace Vermilune.Avalonia.Controls;
 
 /// <summary>软件光栅的 3D 皮肤预览：拖动旋转，支持披风。移植自旧版 WPF 的 SkinPreview3D。</summary>
-public class SkinPreview3D : Control
+public class SkinPreview3D : Control, ICustomHitTest
 {
     private sealed class TextureData
     {
@@ -65,9 +66,13 @@ public class SkinPreview3D : Control
         PointerPressed += OnPointerDown;
         PointerMoved += OnPointerMove;
         PointerReleased += (_, _) => { _dragging = false; };
-        PointerCaptureLost += (_, _) => { _dragging = false; };
+        PointerCaptureLost += (_, _) => { ; _dragging = false; };
         SizeChanged += (_, _) => Render();
     }
+
+    // 自己画的控件默认不参与命中测试，必须显式声明，否则拖不动
+    public bool HitTest(Point point) => IsVisible && point.X >= 0 && point.Y >= 0 &&
+                                       point.X <= Bounds.Width && point.Y <= Bounds.Height;
 
     public void SetTextures(byte[]? skinPng, byte[]? capePng, bool slim)
     {

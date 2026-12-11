@@ -27,10 +27,7 @@ public partial class ModSearchDialog : Window
         _target = target;
         _type = type;
         TargetText.Text = $"{TitleFor(type)} · {target.Id} · {target.MinecraftVersion} · {LoaderName(target.Loader)}";
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         Closed += (_, _) => _cts?.Cancel();
     }
 

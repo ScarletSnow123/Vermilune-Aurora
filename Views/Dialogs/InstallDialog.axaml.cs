@@ -21,10 +21,7 @@ public partial class InstallDialog : Window
     public InstallDialog()
     {
         InitializeComponent();
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         Opened += async (_, _) =>
         {
             PathText.Text = _mcDir;

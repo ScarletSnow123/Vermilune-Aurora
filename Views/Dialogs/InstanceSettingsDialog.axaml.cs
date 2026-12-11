@@ -20,10 +20,7 @@ public partial class InstanceSettingsDialog : Window
         InitializeComponent();
         _versionId = versionId;
         InstanceText.Text = string.IsNullOrWhiteSpace(displayName) ? versionId : displayName;
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         Opened += (_, _) => Load();
     }
 

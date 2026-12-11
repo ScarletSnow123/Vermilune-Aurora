@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views.Dialogs;
@@ -22,10 +23,7 @@ public partial class SkinDialog : Window
     {
         InitializeComponent();
         SkinList.ItemsSource = _skins;
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         Opened += (_, _) => ReloadSkins();
     }
 

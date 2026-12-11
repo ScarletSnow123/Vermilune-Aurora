@@ -16,10 +16,7 @@ public partial class DebugDialog : Window
     public DebugDialog()
     {
         InitializeComponent();
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         Opened += (_, _) => RefreshStats();
     }
 

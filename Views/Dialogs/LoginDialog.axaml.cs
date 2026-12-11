@@ -18,10 +18,7 @@ public partial class LoginDialog : Window
     public LoginDialog()
     {
         InitializeComponent();
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         Opened += async (_, _) => await RunAsync();
         Closed += (_, _) => { if (!_completed) _cts.Cancel(); };
     }

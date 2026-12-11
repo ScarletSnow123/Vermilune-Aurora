@@ -13,10 +13,7 @@ public partial class TaskListWindow : Window
     public TaskListWindow()
     {
         InitializeComponent();
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         TaskList.ItemsSource = TaskCenter.Tasks;
         TaskCenter.Changed += OnChanged;
         Closed += (_, _) => TaskCenter.Changed -= OnChanged;

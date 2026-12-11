@@ -22,10 +22,7 @@ public partial class AccountDialog : Window
         InitializeComponent();
         // 密码框遮成「●」，在代码里设免得 XAML 编译器和 char 较劲。
         YggPasswordBox.PasswordChar = '\u25CF';
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape && !_busy)

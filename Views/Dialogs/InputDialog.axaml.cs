@@ -13,10 +13,7 @@ public partial class InputDialog : Window
     public InputDialog()
     {
         InitializeComponent();
-        PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-        };
+        WindowDragHelper.Enable(this);
     }
 
     /// <summary>显示输入框；取消时返回 null。validate 返回错误文案表示不通过。</summary>
