@@ -103,11 +103,11 @@
           <Border HorizontalAlignment="Right" BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1"
                   CornerRadius="3" Background="Transparent">
             <StackPanel Orientation="Horizontal">
-              <Button Classes="segLink" Content="账号" Click="SwitchAccount_Click" ToolTip.Tip="切换账号" />
+              <Button Classes="segLink" Content="切换账号" Click="SwitchAccount_Click" />
               <Border Width="1" Background="{DynamicResource StrokeStrongBrush}" />
-              <Button Classes="segLink" Content="皮肤" Click="SwitchSkin_Click" ToolTip.Tip="切换皮肤" />
+              <Button Classes="segLink" Content="切换皮肤" Click="SwitchSkin_Click" />
               <Border Width="1" Background="{DynamicResource StrokeStrongBrush}" />
-              <Button Classes="segLink" Content="披风" Click="SwitchCape_Click" ToolTip.Tip="切换披风" />
+              <Button Classes="segLink" Content="切换披风" Click="SwitchCape_Click" />
             </StackPanel>
           </Border>
         </StackPanel>
