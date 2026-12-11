@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using System.ComponentModel;
@@ -317,10 +318,27 @@ public partial class VersionsPage : UserControl
         var rows = VersionList.ItemsSource as IEnumerable<VersionRow>;
         var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, versionId, StringComparison.OrdinalIgnoreCase));
         if (row is not null) VersionList.SelectedItem = row;
+        DetailPane.IsVisible = true;
     }
     private void Search_Changed(object? sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text ?? "");
 
     private void List_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ShowDetail((VersionList.SelectedItem as VersionRow)?.Version);
+
+    private void VersionList_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (VersionList.SelectedItem is VersionRow) DetailPane.IsVisible = true;
+    }
+
+    private void RowDetails_Click(object? sender, RoutedEventArgs e)
+    {
+        if (RowVersion(sender) is not { } version) return;
+        var rows = VersionList.ItemsSource as IEnumerable<VersionRow>;
+        var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, version.Id, StringComparison.OrdinalIgnoreCase));
+        if (row is not null) VersionList.SelectedItem = row;
+        DetailPane.IsVisible = true;
+    }
+
+    private void CloseDetails_Click(object? sender, RoutedEventArgs e) => DetailPane.IsVisible = false;
 
     private void ShowDetail(VersionInfo? version)
     {
