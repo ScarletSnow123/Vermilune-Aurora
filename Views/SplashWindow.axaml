@@ -25,7 +25,7 @@
             <TextBlock Text="AURORA" FontFamily="{DynamicResource DisplayFont}" FontSize="21"
                        FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
           </StackPanel>
-          <TextBlock Text="正在启动，先别急着点关闭" FontSize="12" HorizontalAlignment="Center"
+          <TextBlock Text="你先别急，正在初始化" FontSize="12" HorizontalAlignment="Center"
                      Foreground="{DynamicResource SplashTextBrush}" />
         </StackPanel>
 
