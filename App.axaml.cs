@@ -32,6 +32,18 @@ public partial class App : Application
             desktop.MainWindow = splash;
             base.OnFrameworkInitializationCompleted();
 
+            if (Environment.GetCommandLineArgs().Any(a => a == "--shot-splash"))
+            {
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    await Task.Delay(1200);
+                    try { splash.SaveShot(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ava-splash.png")); }
+                    catch (Exception ex) { Console.WriteLine("splash shot failed: " + ex.Message); }
+                    desktop.Shutdown();
+                });
+                return;
+            }
+
             Dispatcher.UIThread.Post(async () => await WarmUpAsync(splash, desktop));
             return;
         }

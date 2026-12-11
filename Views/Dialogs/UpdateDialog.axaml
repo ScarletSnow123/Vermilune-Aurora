@@ -7,7 +7,7 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Topmost="True" Background="Transparent">
 
-  <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
+  <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
           BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="6"
           >
     <StackPanel Spacing="8">

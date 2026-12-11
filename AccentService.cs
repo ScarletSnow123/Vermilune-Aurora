@@ -13,6 +13,7 @@ public static class AccentService
         if (!Color.TryParse(string.IsNullOrWhiteSpace(hex) ? "#8FD6B4" : hex, out var color)) return;
 
         var resources = Application.Current.Resources;
+        resources["AccentColor"] = color;
         resources["AccentBrush"] = new SolidColorBrush(color);
         resources["AccentHoverBrush"] = new SolidColorBrush(Lighten(color, 0.18));
         resources["AccentPressedBrush"] = new SolidColorBrush(Lighten(color, -0.20));
