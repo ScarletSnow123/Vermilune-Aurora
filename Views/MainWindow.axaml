@@ -52,59 +52,61 @@
           <StackPanel x:Name="NavItemsStack" Margin="8,12,0,0" Spacing="2">
             <Button Classes="nav" Tag="launch" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M8,5 L19,12 L8,19 Z" Fill="{DynamicResource AccentBrush}" />
+                <Panel Width="20" Height="20"><Path Data="M8,5 L19,12 L8,19 Z" Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="启动" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="settings" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M4,7 L20,7 M4,12 L20,12 M4,17 L20,17 M8,4 L8,10 M16,9 L16,15 M10,14 L10,20"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" />
+                <Panel Width="20" Height="20"><Path Data="M4,7 L20,7 M4,12 L20,12 M4,17 L20,17 M8,4 L8,10 M16,9 L16,15 M10,14 L10,20"
+                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="设置" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="download" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" />
+                <Panel Width="20" Height="20"><Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20"
+                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="下载" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="versions" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M12,3 L21,7.5 L21,16.5 L12,21 L3,16.5 L3,7.5 Z M12,3 L12,12 M3,7.5 L12,12 L21,7.5"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" />
+                <Panel Width="20" Height="20"><Path Data="M12,3 L21,7.5 L21,16.5 L12,21 L3,16.5 L3,7.5 Z M12,3 L12,12 M3,7.5 L12,12 L21,7.5"
+                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="版本" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="multiplayer" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M3,12 L21,12 M12,3 C15,7 15,17 12,21 M12,3 C9,7 9,17 12,21"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" />
+                <Panel Width="20" Height="20"><Path Data="M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M3,12 L21,12 M12,3 C15,7 15,17 12,21 M12,3 C9,7 9,17 12,21"
+                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="联机" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="sync" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M20,12 A8,8 0 1 1 17.6,6.4 M20,4 L20,8 L16,8"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" />
+                <Panel Width="20" Height="20"><Path Data="M20,12 A8,8 0 1 1 17.6,6.4 M20,4 L20,8 L16,8"
+                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="同步" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="error" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <Path Data="M12,3 L22,20 L2,20 Z M12,9 L12,14 M12,17 L12,17.5"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" />
+                <Panel Width="20" Height="20"><Path Data="M12,3 L22,20 L2,20 Z M12,9 L12,14 M12,17 L12,17.5"
+                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
                 <TextBlock Classes="navlabel" Text="报错" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="more" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
-                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                  <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
-                  <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
-                  <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
-                </StackPanel>
+                <Panel Width="20" Height="20">
+                  <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
+                    <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
+                    <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
+                  </StackPanel>
+                </Panel>
                 <TextBlock Classes="navlabel" Text="更多" />
               </StackPanel>
             </Button>
