@@ -476,6 +476,18 @@
       <!-- 数据 -->
       <Border x:Name="PanelData" Classes="panel" IsVisible="False">
         <StackPanel>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="游戏目录" />
+                <TextBlock x:Name="GameDirText" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="soft" Content="选择文件夹…" Click="ChooseGameDir_Click" />
+                <Button Classes="ghost" Content="打开" Click="OpenGameDir_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
           <Border Classes="row last">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">

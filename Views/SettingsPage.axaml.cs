@@ -55,6 +55,7 @@ public partial class SettingsPage : UserControl
             MemorySlider.Value = Math.Clamp(Settings.MemoryMb, (int)MemorySlider.Minimum, (int)MemorySlider.Maximum);
             MemoryText.Text = $"{Settings.MemoryMb} MB";
             DataDirText.Text = AppPaths.DataDir;
+        GameDirText.Text = LauncherApp.I.MinecraftDir;
 
             var accent = global::Avalonia.Media.Color.TryParse(Settings.Accent, out var c) ? c : global::Avalonia.Media.Color.Parse("#8FD6B4");
             RedSlider.Value = accent.R;
@@ -490,6 +491,15 @@ public partial class SettingsPage : UserControl
 
     private void OpenLogs_Click(object? sender, RoutedEventArgs e) => Shell.OpenLogs();
 
+    private async void ChooseGameDir_Click(object? sender, RoutedEventArgs e)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        if (owner is null) return;
+        var changed = await Dialogs.GameFolderDialog.ShowAsync(owner);
+        GameDirText.Text = LauncherApp.I.MinecraftDir;
+        if (changed)
+            LauncherApp.I.Notify("游戏目录", "已切换到：" + LauncherApp.I.MinecraftDir);
+    }
     private void OpenGameDir_Click(object? sender, RoutedEventArgs e)
     {
         var dir = LauncherApp.I.MinecraftDir;

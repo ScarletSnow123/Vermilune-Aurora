@@ -916,6 +916,25 @@ public partial class MainWindow : Window
     }
 
     /// <summary>调试：截一张皮肤选择对话框的图。</summary>
+    private async Task ShotGameFolderAsync()
+    {
+        var dialog = new Dialogs.GameFolderDialog();
+        _ = dialog.ShowDialog<bool>(this);
+        await Task.Delay(1200);
+        try
+        {
+            var scaling = RenderScaling;
+            var w = (int)Math.Round(dialog.ClientSize.Width * scaling);
+            var h = (int)Math.Round(dialog.ClientSize.Height * scaling);
+            var bmp = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96 * scaling, 96 * scaling));
+            bmp.Render(dialog);
+            bmp.Save(Path.Combine(Path.GetTempPath(), "ava-gamefolder.png"));
+        }
+        catch (Exception ex) { Console.WriteLine("gamefolder shot failed: " + ex.Message); }
+        dialog.Close(false);
+        Close();
+    }
+
     private async Task ShotCapeAsync()
     {
         var dialog = new Dialogs.CapeDialog();
@@ -1181,6 +1200,11 @@ public partial class MainWindow : Window
             var fake = new UpdateInfo("9.9.9", "Vermilune Aurora 9.9.9", "https://github.com/ScarletSnow123/Vermilune-Aurora/releases",
                 "· 更新说明示例：修了一堆小问题\n· 边栏动画更顺\n· 皮肤列表去重\n· 同步页自动识别可同步目录");
             _ = ShotUpdateAsync(fake);
+            return;
+        }
+        if (args.Contains("--shot-gamefolder"))
+        {
+            _ = ShotGameFolderAsync();
             return;
         }
         if (args.Contains("--shot-cape"))

@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vermilune.Avalonia.Views.Dialogs.GameFolderDialog"
+        x:CompileBindings="False"
+        Width="660" Height="620" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        SystemDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BorderThickness="1" CornerRadius="12" Padding="22" Margin="8">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+      <Grid ColumnDefinitions="*,Auto" PointerPressed="Header_Pressed">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" FontSize="16" Text="游戏目录" />
+          <TextBlock Classes="micro" Text="让启动器知道 .minecraft 在哪" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+      </Grid>
+
+      <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,12"
+                 Text="选一个文件夹。启动器会从里面的 versions 读实例；没有的话新建一个空的也行。" />
+
+      <Grid Grid.Row="2" RowDefinitions="*,Auto">
+        <Border Classes="cardTight" Padding="6">
+          <ListBox x:Name="FolderList" SelectionChanged="FolderList_SelectionChanged"
+                   DoubleTapped="FolderList_DoubleTapped"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto" Margin="4,6">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Text="{Binding Path}" Classes="micro" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Border Grid.Column="1" CornerRadius="9" Padding="7,2" VerticalAlignment="Center"
+                          Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
+                    <TextBlock Text="当前" FontSize="9.5" Foreground="{DynamicResource AccentBrush}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+
+        <StackPanel Grid.Row="1" Spacing="6" Margin="0,10,0,0">
+          <TextBlock Classes="micro" Text="添加或导入" />
+          <Button Classes="soft" Content="＋  新建 .minecraft 文件夹" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Click="NewFolder_Click" />
+          <Button Classes="soft" Content="＋  添加已有文件夹" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Click="AddFolder_Click" />
+          <Button Classes="soft" Content="⬆  导入整合包" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+        <TextBlock x:Name="StatusText" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Classes="ghost" Content="取消" Click="Cancel_Click" />
+          <Button x:Name="ApplyButton" Classes="primary" Content="用这个" IsEnabled="False" Click="Apply_Click" />
+        </StackPanel>
+      </Grid>
+
+      <Border x:Name="BusyOverlay" Grid.RowSpan="4" Background="#66000000" IsVisible="False">
+        <Border Classes="cardTight" Padding="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="10">
+            <ProgressBar IsIndeterminate="True" Width="240" Height="4" />
+            <TextBlock x:Name="BusyText" Text="正在安装整合包…" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </Border>
+    </Grid>
+  </Border>
+</Window>
