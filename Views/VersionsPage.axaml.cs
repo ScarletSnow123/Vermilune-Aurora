@@ -777,16 +777,40 @@ public partial class VersionsPage : UserControl
 
     private void OpenDir_Click(object? sender, RoutedEventArgs e)
     {
-        if (_selected is null) return;
+        if (_selected is not null) OpenDirFor(_selected);
+    }
+
+    private void OpenDirFor(VersionInfo version)
+    {
         try
         {
-            var dir = LauncherApp.I.Versions.GetGameDir(_selected.Id);
+            var dir = LauncherApp.I.Versions.GetGameDir(version.Id);
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
         }
         catch (Exception ex) { StatusText.Text = "打开目录失败：" + ex.Message; }
     }
 
+    private VersionInfo? RowVersion(object? sender) =>
+        sender is Button { Tag: string id } ? _all.FirstOrDefault(v => v.Id == id) : null;
+
+    private void RowOpenDir_Click(object? sender, RoutedEventArgs e)
+    {
+        if (RowVersion(sender) is { } version) OpenDirFor(version);
+    }
+
+    private async void RowSettings_Click(object? sender, RoutedEventArgs e)
+    {
+        if (RowVersion(sender) is not { } version) return;
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        var saved = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, version);
+        if (saved) StatusText.Text = "实例设置存好了。";
+    }
+
+    private async void RowDelete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (RowVersion(sender) is { } version) await DeleteFor(version);
+    }
     private async void InstanceSettings_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
@@ -809,8 +833,12 @@ public partial class VersionsPage : UserControl
 
     private async void Delete_Click(object? sender, RoutedEventArgs e)
     {
-        if (_selected is null) return;
-        var id = _selected.Id;
+        if (_selected is not null) await DeleteFor(_selected);
+    }
+
+    private async Task DeleteFor(VersionInfo version)
+    {
+        var id = version.Id;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删实例",
             $"真要删「{id}」？会连同存档和 Mod 一起进回收站，删完别哭。",
@@ -822,7 +850,6 @@ public partial class VersionsPage : UserControl
         if (ok) _selected = null;
         Reload();
     }
-
     private async void Rename_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null) return;

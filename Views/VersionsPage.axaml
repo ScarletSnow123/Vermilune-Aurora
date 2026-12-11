@@ -3,6 +3,28 @@
              x:Class="Vermilune.Avalonia.Views.VersionsPage"
              x:CompileBindings="False">
 
+  <UserControl.Styles>
+    <Style Selector="Button.rowAction">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.rowAction:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+    </Style>
+    <Style Selector="StackPanel.rowActions">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover StackPanel.rowActions">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </UserControl.Styles>
+
   <Grid ColumnDefinitions="200,12,300,16,*" Margin="34,22,34,18">
 
     <!-- 文件夹列表 -->
@@ -47,7 +69,7 @@
       <ListBox Grid.Row="2" x:Name="VersionList" SelectionChanged="List_SelectionChanged">
         <ListBox.ItemTemplate>
           <DataTemplate>
-            <Grid ColumnDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,*,Auto">
               <Border Width="30" Height="30" CornerRadius="7" Background="{Binding TileBrush}"
                       ClipToBounds="True" Margin="0,0,10,0" VerticalAlignment="Center">
                 <Panel>
@@ -61,6 +83,26 @@
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding SubLine}" Classes="micro" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Classes="rowActions" Orientation="Horizontal" Spacing="1"
+                          VerticalAlignment="Center">
+                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowOpenDir_Click"
+                        ToolTip.Tip="打开目录">
+                  <Path Data="M3 6 H9 L11 8 H20 V19 H4 Z" Stroke="{DynamicResource TextSubBrush}"
+                        StrokeThickness="1.5" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
+                </Button>
+                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowSettings_Click"
+                        ToolTip.Tip="实例设置">
+                  <Path Data="M4 7 H20 M4 12 H20 M4 17 H20 M9 5 V9 M15 10 V14 M7 15 V19"
+                        Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
+                        StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+                </Button>
+                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowDelete_Click"
+                        ToolTip.Tip="删掉">
+                  <Path Data="M5 7 H19 M9 7 V5 H15 V7 M7 7 L8 20 H16 L17 7 M10 10 V17 M14 10 V17"
+                        Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
+                        StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
+                </Button>
               </StackPanel>
             </Grid>
           </DataTemplate>
