@@ -24,10 +24,14 @@ public partial class DownloadPage : UserControl
     private bool _loadedManifest;
     private bool _ready;
     private readonly System.Collections.ObjectModel.ObservableCollection<CommunityEntry> _community = new();
-    private int _communityOffset;
+    private int _mrOffset;
+    private int _cfOffset;
+    private bool _mrExhausted;
+    private bool _cfExhausted;
+    private bool _sawModrinth;
+    private bool _sawCurseForge;
     private bool _communityLoading;
     private string _communityQuery = "";
-    private string _communitySource = "modrinth";
     private List<ResourceFileInfo> _communityFiles = new();
     private bool _communityExhausted;
 
@@ -456,6 +460,75 @@ public partial class DownloadPage : UserControl
         return await LauncherApp.I.Modrinth.SearchAsync(type, query, mcVersion, loader, offset, CancellationToken.None);
     }
 
+    /// <summary>同时问 Modrinth 和 CurseForge，合并去重后一起显示（PCL 的做法）。</summary>
+    private async Task<List<ResourceProject>> SearchMergedPageAsync(string query, ResourceType type,
+        string? mcVersion, string? loader, bool reset)
+    {
+        if (reset)
+        {
+            _mrOffset = 0;
+            _cfOffset = 0;
+            _mrExhausted = false;
+            _cfExhausted = false;
+            _sawModrinth = false;
+            _sawCurseForge = false;
+        }
+
+        async Task<List<ResourceProject>?> Try(string source, int offset)
+        {
+            try { return await SearchCommunityAsync(source, query, type, mcVersion, loader, offset); }
+            catch (Exception ex)
+            {
+                Log.Warn($"{source} 搜索失败：" + ex.Message);
+                return null;
+            }
+        }
+
+        var mrTask = _mrExhausted ? Task.FromResult<List<ResourceProject>?>(new()) : Try("modrinth", _mrOffset);
+        var cfTask = !CanUseCurseForge || _cfExhausted
+            ? Task.FromResult<List<ResourceProject>?>(new())
+            : Try("curseforge", _cfOffset);
+        await Task.WhenAll(mrTask, cfTask);
+
+        var mr = mrTask.Result ?? new List<ResourceProject>();
+        var cf = cfTask.Result ?? new List<ResourceProject>();
+
+        if (!_mrExhausted)
+        {
+            _mrOffset += mr.Count;
+            if (mr.Count > 0) _sawModrinth = true;
+            if (mr.Count < 20) _mrExhausted = true;
+        }
+        if (!_cfExhausted)
+        {
+            _cfOffset++;
+            if (cf.Count > 0) _sawCurseForge = true;
+            if (cf.Count < 20) _cfExhausted = true;
+        }
+
+        return MergeProjects(mr, cf);
+    }
+
+    private static List<ResourceProject> MergeProjects(IEnumerable<ResourceProject> modrinth, IEnumerable<ResourceProject> curseforge)
+    {
+        static string Key(ResourceProject p)
+        {
+            var chars = p.Title.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray();
+            return new string(chars);
+        }
+
+        var map = new Dictionary<string, ResourceProject>(StringComparer.OrdinalIgnoreCase);
+        foreach (var project in modrinth.Concat(curseforge))
+        {
+            var key = Key(project);
+            if (key.Length == 0) key = project.Id;
+            if (!map.TryGetValue(key, out var existing) || project.Downloads > existing.Downloads)
+                map[key] = project;
+        }
+
+        return map.Values.OrderByDescending(p => p.Downloads).ToList();
+    }
+
     private async Task CommunitySearchAsync(bool append = false)
     {
         if (_communityLoading) return;
@@ -478,17 +551,15 @@ public partial class DownloadPage : UserControl
             List<ResourceProject> results;
             if (append)
             {
-                results = await SearchCommunityAsync(_communitySource, _communityQuery, resourceType, mcVersion, loaderTag, _communityOffset);
+                results = await SearchMergedPageAsync(_communityQuery, resourceType, mcVersion, loaderTag, reset: false);
             }
             else
             {
                 _community.Clear();
                 _communityExhausted = false;
-                _communityOffset = 0;
                 _communityQuery = "";
-                _communitySource = "modrinth";
 
-                // 逐个候选词试：中文别名、内置库的包含匹配、MC 百科解析结果、原词
+                // 中文候选词：每个候选都同时搜两个源，谁先出结果用谁
                 var candidates = await ChineseSearch.ResolveCandidatesAsync(rawQuery);
                 if (candidates.Count == 0) candidates.Add(rawQuery);
 
@@ -497,53 +568,32 @@ public partial class DownloadPage : UserControl
                 foreach (var candidate in candidates.Take(5))
                 {
                     tried++;
-                    CommunityStatus.Text = tried == 1 ? "找着呢…" : $"没找到，换「{candidate}」再试试…";
-
-                    try
+                    CommunityStatus.Text = tried == 1 ? "两边一起找着呢…" : $"没找到，换「{candidate}」再试试…";
+                    results = await SearchMergedPageAsync(candidate, resourceType, mcVersion, loaderTag, reset: true);
+                    if (results.Count > 0)
                     {
-                        results = await SearchCommunityAsync("modrinth", candidate, resourceType, mcVersion, loaderTag, 0);
-                        if (results.Count > 0)
-                        {
-                            _communitySource = "modrinth";
-                            _communityQuery = candidate;
-                            break;
-                        }
+                        _communityQuery = candidate;
+                        break;
                     }
-                    catch (Exception ex) { Log.Warn("Modrinth 搜索失败：" + ex.Message); }
-
-                    if (CanUseCurseForge)
-                    {
-                        try
-                        {
-                            results = await SearchCommunityAsync("curseforge", candidate, resourceType, mcVersion, loaderTag, 0);
-                            if (results.Count > 0)
-                            {
-                                _communitySource = "curseforge";
-                                _communityQuery = candidate;
-                                break;
-                            }
-                        }
-                        catch (Exception ex) { Log.Warn("CurseForge 搜索失败：" + ex.Message); }
-                    }
-
-                    results = new List<ResourceProject>();
                 }
 
                 if (string.IsNullOrWhiteSpace(_communityQuery)) _communityQuery = rawQuery;
             }
 
             var entries = results.Select(r => new CommunityEntry(r)).ToList();
-            _communityExhausted = results.Count < 20;
+            _communityExhausted = _mrExhausted && (!CanUseCurseForge || _cfExhausted);
             foreach (var entry in entries) _community.Add(entry);
-            _communityOffset = _communitySource == "curseforge" ? _communityOffset + 1 : _communityOffset + results.Count;
+
+            var sources = new List<string>();
+            if (_sawModrinth) sources.Add("Modrinth");
+            if (_sawCurseForge) sources.Add("CurseForge");
+            var sourceText = sources.Count == 0 ? "" : " · " + string.Join(" + ", sources);
 
             CommunityCountText.Text = $"{_community.Count} 个";
-            CommunityHint.Text = _community.Count == 0
-                ? ""
-                : $"已显示 {_community.Count} 个 · {( _communitySource == "curseforge" ? "CurseForge" : "Modrinth")}";
+            CommunityHint.Text = _community.Count == 0 ? "" : $"已显示 {_community.Count} 个{sourceText}";
             LoadMoreButton.IsVisible = false;
             CommunityStatus.Text = _community.Count == 0
-                ? "没搜到。中文名可能不在库里，试试英文名；只上架 CurseForge 的模组请到 CurseForge 搜。"
+                ? "两个地方都没搜到。中文名可能不在库里，试试英文名。"
                 : "挑一个，右边看详情。";
             if (!append && _community.Count > 0) CommunityList.SelectedIndex = 0;
 
@@ -858,6 +908,7 @@ public partial class DownloadPage : UserControl
         public string EnglishTitle => HasChinese ? Project.Title : "";
         public bool HasChinese => !string.IsNullOrWhiteSpace(Project.ChineseTitle);
         public string Summary => Project.Summary;
+        public string SourceLabel => Project.Source == ResourceSource.CurseForge ? "CurseForge" : "Modrinth";
         private Bitmap? _icon;
         public Bitmap? Icon
         {

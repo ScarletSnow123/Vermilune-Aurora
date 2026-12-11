@@ -67,7 +67,7 @@
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid ColumnDefinitions="40,*" ColumnSpacing="2">
+                <Grid ColumnDefinitions="40,*,Auto" ColumnSpacing="2">
                   <Image Source="{Binding Icon}" Width="32" Height="32" Stretch="UniformToFill" />
                   <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
@@ -76,6 +76,7 @@
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Summary}" Classes="micro" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding SourceLabel}" Classes="micro" VerticalAlignment="Center" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
