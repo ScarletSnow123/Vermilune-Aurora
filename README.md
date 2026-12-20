@@ -7,7 +7,7 @@
 
 ## 截图
 
-![主页](screenshots/01-home.png)
+![主页](screenshots/home-1.1.0.png)
 
 ## 构建
 
