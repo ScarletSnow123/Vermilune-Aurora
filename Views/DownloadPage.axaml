@@ -153,7 +153,7 @@
                   <ComboBox x:Name="CommunityVersionBox" HorizontalAlignment="Stretch" />
                 </StackPanel>
 
-                <StackPanel Spacing="6">
+                <StackPanel x:Name="TargetPanel" Spacing="6">
                   <TextBlock Classes="micro" Text="装到哪个实例" />
                   <ComboBox x:Name="TargetBox" HorizontalAlignment="Stretch" SelectionChanged="Target_SelectionChanged">
                     <ComboBox.ItemTemplate>
@@ -162,8 +162,7 @@
                       </DataTemplate>
                     </ComboBox.ItemTemplate>
                   </ComboBox>
-                  <TextBlock Classes="micro" TextWrapping="Wrap"
-                             Text="整合包会自己新建实例，这个选择只对资源包和光影生效。" />
+                  <TextBlock Classes="micro" TextWrapping="Wrap" Text="这边应该有段文本" />
                 </StackPanel>
 
                 <Button x:Name="CommunityInstallButton" Classes="primary" Height="36"

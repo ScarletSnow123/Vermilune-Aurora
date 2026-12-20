@@ -39,6 +39,7 @@ public partial class DownloadPage : UserControl
     private CancellationTokenSource? _mcmodCts;
     private string? _pendingCommunityQuery;
     private List<ResourceFileInfo> _communityAllFiles = new();
+    private List<TargetOption> _targetOptionsAll = new();
     private bool _suppressTargetReload;
 
     public DownloadPage()
@@ -87,6 +88,20 @@ public partial class DownloadPage : UserControl
         {
             // 先填词：社区页首次显示时自动发起的那次搜索就会直接搜这个词
             CommunitySearchBox.Text = Environment.GetEnvironmentVariable("VERMILUNE_TEST_QUERY") ?? "机械动力";
+            var typeEnv = Environment.GetEnvironmentVariable("VERMILUNE_TEST_TYPE");
+            if (!string.IsNullOrWhiteSpace(typeEnv))
+            {
+                var ti = 0;
+                foreach (var item in CommunityTypeBox.Items)
+                {
+                    if (item is ComboBoxItem { Tag: string tag } && string.Equals(tag, typeEnv, StringComparison.OrdinalIgnoreCase))
+                    {
+                        CommunityTypeBox.SelectedIndex = ti;
+                        break;
+                    }
+                    ti++;
+                }
+            }
             if (args.Contains("--community-mcmod-reuse")) _ = ClickFirstMcmodReuseAsync();
             return;
         }
@@ -377,9 +392,7 @@ public partial class DownloadPage : UserControl
         var tag = LoaderTag(target.Loader);
         if (tag is null) return false;
         var loaders = file.Loaders.Select(x => (x ?? "").Trim().ToLowerInvariant()).Where(x => x.Length > 0).ToList();
-        var loaderOk = loaders.Contains(tag) ||
-                       (tag == "quilt" && loaders.Contains("fabric")) ||
-                       (tag == "fabric" && loaders.Contains("quilt"));
+        var loaderOk = loaders.Contains(tag) || (tag == "quilt" && loaders.Contains("fabric"));
         if (!loaderOk) return false;
         return file.GameVersions.Any(v => string.Equals(v, target.MinecraftVersion, StringComparison.OrdinalIgnoreCase));
     }
@@ -400,9 +413,7 @@ public partial class DownloadPage : UserControl
         {
             var tag = LoaderTag(v.Loader);
             return tag is not null &&
-                   (fileLoaders.Contains(tag) ||
-                    (tag == "quilt" && fileLoaders.Contains("fabric")) ||
-                    (tag == "fabric" && fileLoaders.Contains("quilt")));
+                   (fileLoaders.Contains(tag) || (tag == "quilt" && fileLoaders.Contains("fabric")));
         }
 
         int Score(VersionInfo v)
@@ -463,16 +474,25 @@ public partial class DownloadPage : UserControl
         CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
 
         if (files.Count == 0) CommunityStatus.Text = "这个项目下没翻到可下载的文件。";
+        else if (project.Type == ResourceType.Mod && target is null)
+            CommunityStatus.Text = "你还没装带加载器的实例。先去版本页装个 Forge、Fabric、NeoForge 或 Quilt 的实例，再回来装 Mod。";
+        else if (target is null && project.Type != ResourceType.Modpack)
+            CommunityStatus.Text = "还没装任何实例，先去版本页弄一个，再回来装。";
         else if (relaxed && loaderMissing && target is not null && target.Loader == LoaderKind.Vanilla)
             CommunityStatus.Text = "你现在选的是原版实例，这 Mod 得装进 Forge、Fabric、NeoForge 之类的实例里。下面先列出全部版本。";
         else if (relaxed && loaderMissing && target is not null)
-            CommunityStatus.Text = $"你装的实例里没找到「{target.LoaderName}」的，下面先列出全部版本，装之前自己看看合不合适。";
+            CommunityStatus.Text = $"这个项目没有 {target.LoaderName} 的版本，下面先列出全部版本，装之前自己看看合不合适。";
         else if (relaxed)
-            CommunityStatus.Text = "按你选的实例没筛到对应版本，下面先列出全部版本，装之前自己看看合不合适。";
+            CommunityStatus.Text = $"这个项目没适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本，下面先列出全部版本，装之前自己看看合不合适。";
         else if (target is not null && project.Type == ResourceType.Mod)
-            CommunityStatus.Text = $"装到「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）里，版本已经按它挑好了。";
+            CommunityStatus.Text = "这边不出意外会自动适配mod加载器版本";
+        else if (project.Type == ResourceType.Modpack)
+            CommunityStatus.Text = "整合包会自己新建实例，挑好版本直接装就行。";
+        else if (target is not null)
+            CommunityStatus.Text = "挑好了就点装进去。";
 
-        CommunityInstallButton.IsEnabled = !_busy && files.Count > 0;
+        CommunityInstallButton.IsEnabled = !_busy && files.Count > 0 &&
+            (project.Type == ResourceType.Modpack || target is not null);
     }
     private void CommunityOpenWebsite_Click(object? sender, RoutedEventArgs e)
     {
@@ -556,8 +576,17 @@ public partial class DownloadPage : UserControl
 
     private void FillTargets()
     {
-        var versions = LauncherApp.I.Versions.Versions;
-        var options = versions.Select(v => new TargetOption(v)).ToList();
+        _targetOptionsAll = LauncherApp.I.Versions.Versions.Select(v => new TargetOption(v)).ToList();
+        var entry = CommunityList.SelectedItem as CommunityEntry;
+        ApplyTargetOptions(entry?.Project.Type);
+    }
+
+    /// <summary>按当前资源类型刷新「装到哪个实例」：装 Mod 时原版实例没意义，直接不列；资源包/光影仍可选原版。</summary>
+    private void ApplyTargetOptions(ResourceType? type)
+    {
+        var options = type == ResourceType.Mod
+            ? _targetOptionsAll.Where(o => o.Version.Loader != LoaderKind.Vanilla).ToList()
+            : _targetOptionsAll.ToList();
         var previous = SelectedTarget?.Id ?? LauncherApp.I.Settings.LastVersion;
         _suppressTargetReload = true;
         TargetBox.ItemsSource = options;
@@ -1029,6 +1058,8 @@ public partial class DownloadPage : UserControl
             CommunityVersionBox.ItemsSource = null;
             _communityFiles = new();
             _communityAllFiles = new();
+            TargetPanel.IsVisible = true;
+            ApplyTargetOptions(null);
             return;
         }
 
@@ -1039,6 +1070,9 @@ public partial class DownloadPage : UserControl
         DetailIcon.Source = entry.Icon;
         SetBranches(project.Loaders);
         if (project.Loaders.Count <= 1) _ = LoadBranchesAsync(project);
+        TargetPanel.IsVisible = project.Type != ResourceType.Modpack &&
+                               (project.Type != ResourceType.Mod || LauncherApp.I.Versions.Versions.Any(v => v.Loader != LoaderKind.Vanilla));
+        ApplyTargetOptions(project.Type);
         _communityFiles = new();
         _communityAllFiles = new();
         CommunityVersionBox.ItemsSource = null;
@@ -1178,8 +1212,12 @@ public partial class DownloadPage : UserControl
         var displayedFiles = _communityFiles;
         var picked = CommunityVersionBox.SelectedIndex;
         var file = (picked >= 0 && picked < displayedFiles.Count ? displayedFiles[picked] : null)
-                   ?? displayedFiles.FirstOrDefault()
-                   ?? throw new InvalidOperationException("这个项目没有能下载的文件。");
+                   ?? displayedFiles.FirstOrDefault();
+        if (file is null)
+        {
+            CommunityStatus.Text = "这个项目下没翻到能装的文件。";
+            return;
+        }
 
         if (type == ResourceType.Mod && target is not null && !FileMatchesTarget(file, target))
         {
@@ -1235,7 +1273,8 @@ public partial class DownloadPage : UserControl
         finally
         {
             _busy = false;
-            CommunityInstallButton.IsEnabled = CommunityList.SelectedItem is CommunityEntry && _communityFiles.Count > 0;
+            CommunityInstallButton.IsEnabled = CommunityList.SelectedItem is CommunityEntry && _communityFiles.Count > 0 &&
+                ((CommunityList.SelectedItem as CommunityEntry)?.Project.Type == ResourceType.Modpack || SelectedTarget is not null);
         }
     }
 
