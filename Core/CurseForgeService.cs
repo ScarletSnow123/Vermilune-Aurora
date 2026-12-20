@@ -307,7 +307,22 @@ public sealed class CurseForgeService
         var folder = type == ResourceType.Shader ? Path.Combine(gameDir, "shaderpacks") : Path.Combine(gameDir, "resourcepacks");
         Directory.CreateDirectory(folder);
         var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
-        await HttpService.DownloadFileAsync(file.Url, targetPath, file.Sha1, null, ct);
+        // 列表里的 downloadUrl 可能是空的，安装前再解析一次（有些文件只是 API 没给，CDN 还能下）。
+        var url = file.Url;
+        if (string.IsNullOrWhiteSpace(url) && !string.IsNullOrWhiteSpace(file.ProjectId) && !string.IsNullOrWhiteSpace(file.Id))
+            url = await ResolveDownloadUrlAsync(file.ProjectId, file.Id, file.FileName, null, ct) ?? "";
+        if (string.IsNullOrWhiteSpace(url))
+            throw new InvalidOperationException(
+                $"CurseForge 没给这个文件自动下载地址，可能作者关了第三方下载。点「去项目主页」手动下一份，再放进 {folder} 就行。");
+        try
+        {
+            await HttpService.DownloadFileAsync(url, targetPath, file.Sha1, null, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            throw new InvalidOperationException(
+                $"这个文件没下下来，可能作者关了自动下载，或者网络抽风。点「去项目主页」手动下一份，放进 {folder} 也行。", ex);
+        }
         return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = targetPath, Files = 1 };
     }
 
@@ -319,8 +334,13 @@ public sealed class CurseForgeService
         var archive = Path.Combine(dir, AppPaths.SafeKey(project.Slug + "-" + file.FileName));
         if (!File.Exists(archive) || new FileInfo(archive).Length < 1024)
         {
+            var packUrl = file.Url;
+            if (string.IsNullOrWhiteSpace(packUrl) && !string.IsNullOrWhiteSpace(file.ProjectId) && !string.IsNullOrWhiteSpace(file.Id))
+                packUrl = await ResolveDownloadUrlAsync(file.ProjectId, file.Id, file.FileName, null, ct) ?? "";
+            if (string.IsNullOrWhiteSpace(packUrl))
+                throw new InvalidOperationException("CurseForge 没给这个整合包自动下载地址，可能作者关了第三方下载。点「去项目主页」手动下一份吧。");
             progress?.Report(new DownloadProgress { Stage = "把整合包下下来", Detail = file.FileName });
-            await HttpService.DownloadFileAsync(file.Url, archive, file.Sha1, null, ct);
+            await HttpService.DownloadFileAsync(packUrl, archive, file.Sha1, null, ct);
         }
         using var zip = ZipFile.OpenRead(archive);
         var manifestEntry = zip.GetEntry("manifest.json")
@@ -342,7 +362,7 @@ public sealed class CurseForgeService
         else if (loaderString.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase))
             installedLoader = await ModpackInstaller.EnsureFabricLoaderAsync(mc, loaderString["fabric-".Length..], progress, ct);
         else if (loaderString.StartsWith("neoforge-", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("NeoForge 整合包还没法一键装。先自己把对应的 NeoForge 装好，再装这个整合包吧。");
+            installedLoader = await ModpackInstaller.EnsureNeoForgeAsync(mc, loaderString["neoforge-".Length..], progress, ct);
         else if (loaderString.StartsWith("quilt-", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
         else
@@ -408,7 +428,7 @@ public sealed class CurseForgeService
         else if (loaderString.StartsWith("fabric-", StringComparison.OrdinalIgnoreCase))
             installedLoader = await ModpackInstaller.EnsureFabricLoaderAsync(mc, loaderString["fabric-".Length..], progress, ct);
         else if (loaderString.StartsWith("neoforge-", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("NeoForge 整合包还没法一键装。先自己把对应的 NeoForge 装好，再装这个整合包吧。");
+            installedLoader = await ModpackInstaller.EnsureNeoForgeAsync(mc, loaderString["neoforge-".Length..], progress, ct);
         else if (loaderString.StartsWith("quilt-", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
         else

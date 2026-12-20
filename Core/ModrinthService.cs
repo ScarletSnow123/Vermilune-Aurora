@@ -279,7 +279,7 @@ public sealed class ModrinthService
         else if (!string.IsNullOrEmpty(forge))
             loaderId = await ModpackInstaller.EnsureForgeAsync(mcVersion, forge, progress, ct);
         else if (!string.IsNullOrEmpty(neo))
-            throw new InvalidOperationException("NeoForge 整合包还没法一键装。先自己把对应的 NeoForge 装好，再装这个整合包吧。");
+            loaderId = await ModpackInstaller.EnsureNeoForgeAsync(mcVersion, neo, progress, ct);
         else if (!string.IsNullOrEmpty(quilt))
             throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
         else
@@ -344,7 +344,7 @@ public sealed class ModrinthService
         else if (!string.IsNullOrEmpty(forge))
             loaderId = await ModpackInstaller.EnsureForgeAsync(mcVersion, forge, progress, ct);
         else if (!string.IsNullOrEmpty(neo))
-            throw new InvalidOperationException("NeoForge 整合包还没法一键装。先自己把对应的 NeoForge 装好，再装这个整合包吧。");
+            loaderId = await ModpackInstaller.EnsureNeoForgeAsync(mcVersion, neo, progress, ct);
         else if (!string.IsNullOrEmpty(quilt))
             throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
         else

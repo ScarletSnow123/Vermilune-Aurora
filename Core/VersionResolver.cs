@@ -395,7 +395,7 @@ public sealed class VersionResolver
         if (!m.Success) return 17;
         var major = int.Parse(m.Groups[1].Value);
         var minor = int.Parse(m.Groups[2].Value);
-        if (major >= 26) return 21;
+        if (major >= 26) return 25; // 26.x 需要 Java 25
         if (major == 1)
         {
             if (minor <= 16) return 8;

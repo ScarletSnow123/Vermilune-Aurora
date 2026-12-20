@@ -277,29 +277,61 @@ public sealed class ForgeService
                 return cached.List.ToList();
         }
 
-        var parts = mcVersion.Split('.');
-        if (parts.Length < 2) return new();
-        var prefix = parts[1] + "." + (parts.Length >= 3 ? parts[2] : "0") + ".";
+        var mc = (mcVersion ?? "").Trim();
+        // 1.20.1 的 NeoForge 还在 net.neoforged:forge 下，版本长这样：1.20.1-47.1.106；
+        // 1.21.1 这类是 21.1.x；26.3 这类新版本号直接跟 MC 版本一致。
+        var legacy = mc == "1.20.1";
+        string prefix;
+        if (legacy) prefix = "1.20.1-47.";
+        else if (mc.StartsWith("1.", StringComparison.Ordinal))
+        {
+            var parts = mc.Split('.');
+            prefix = parts.Length >= 3 ? parts[1] + "." + parts[2] + "." : parts.Length == 2 ? parts[1] + ".0." : "";
+        }
+        else prefix = mc + ".";
+        if (prefix.Length == 0) return new();
+
         var result = new List<ForgeVersionInfo>();
         try
         {
-            var xml = await HttpService.GetStringAsync(
-                "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml", ct);
-            foreach (Match match in Regex.Matches(xml, @"<version>([^<]+)</version>"))
+            var artifact = legacy ? "forge" : "neoforge";
+            var officialMeta = $"https://maven.neoforged.net/releases/net/neoforged/{artifact}/maven-metadata.xml";
+            var mirrorMeta = $"https://bmclapi2.bangbang93.com/maven/net/neoforged/{artifact}/maven-metadata.xml";
+            var urls = HttpService.Source == "official" ? new[] { officialMeta }
+                : HttpService.Source == "bmclapi" ? new[] { mirrorMeta }
+                : new[] { mirrorMeta, officialMeta };
+            string? xml = null;
+            foreach (var u in urls)
             {
-                var version = match.Groups[1].Value.Trim();
-                if (!version.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!Version.TryParse(version, out var parsed)) continue;
-                result.Add(new ForgeVersionInfo { ForgeVersion = version, Latest = result.Count == 0 });
+                try
+                {
+                    // 单个源最多等 12 秒，避免官方连不上时在这卡到超时。
+                    using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    attemptCts.CancelAfter(TimeSpan.FromSeconds(12));
+                    xml = await HttpService.GetStringAsync(u, attemptCts.Token);
+                    if (!string.IsNullOrWhiteSpace(xml)) break;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Log.Warn("NeoForge maven 版本获取超时：" + u); }
+                catch (Exception ex) { Log.Warn("NeoForge maven 版本获取失败：" + ex.Message); }
+            }
+            if (!string.IsNullOrWhiteSpace(xml))
+            {
+                foreach (Match match in Regex.Matches(xml, @"<version>([^<]+)</version>"))
+                {
+                    var version = match.Groups[1].Value.Trim();
+                    if (!version.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    var display = legacy ? version[(mc + "-").Length..] : version;
+                    if (!Version.TryParse(display, out _)) continue;
+                    result.Add(new ForgeVersionInfo { ForgeVersion = display, Latest = result.Count == 0 });
+                }
             }
         }
-        catch (Exception ex) { Log.Warn("NeoForge maven 版本获取失败：" + ex.Message); }
+        catch (Exception ex) { Log.Warn("NeoForge 版本解析失败：" + ex.Message); }
 
         result = result.OrderByDescending(x => ParseForgeVersion(x.ForgeVersion)).Take(24).ToList();
         lock (NeoCacheLock) NeoCache[mcVersion] = (result, DateTime.UtcNow);
         return result;
     }
-
     public async Task<string> InstallNeoForgeAsync(string mcVersion, string neoVersion, string mcDir, string javaPath,
         IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
@@ -310,18 +342,33 @@ public sealed class ForgeService
             foreach (var versionDir in Directory.EnumerateDirectories(versionsDir))
                 before.Add(Path.GetFileName(versionDir));
 
-        var installerUrl = $"https://maven.neoforged.net/releases/net/neoforged/neoforge/{neoVersion}/neoforge-{neoVersion}-installer.jar";
+        // 1.20.1 的 NeoForge 走 net.neoforged:forge，版本目录是 1.20.1-47.x；其他版本走 net.neoforged:neoforge。
+        if (neoVersion.StartsWith(mcVersion + "-", StringComparison.OrdinalIgnoreCase))
+            neoVersion = neoVersion[(mcVersion.Length + 1)..];
+        var legacy = mcVersion == "1.20.1" || neoVersion.StartsWith("47.", StringComparison.OrdinalIgnoreCase);
+        var artifact = legacy ? "forge" : "neoforge";
+        var neoDir = legacy ? $"{mcVersion}-{neoVersion}" : neoVersion;
+        var installerName = $"{artifact}-{neoDir}-installer.jar";
+        var relPath = $"net/neoforged/{artifact}/{neoDir}/{installerName}";
+        var existingId = legacy ? $"{mcVersion}-forge-{neoVersion}" : $"neoforge-{neoVersion}";
+        if (File.Exists(Path.Combine(versionsDir, existingId, existingId + ".json")))
+        {
+            progress?.Report(new DownloadProgress { Stage = "NeoForge 已经装好了", Current = 1, Total = 1, Detail = existingId });
+            return existingId;
+        }
+
+        var installerUrl = $"https://maven.neoforged.net/releases/{relPath}";
         var installerDir = Path.Combine(AppPaths.CacheDir, "installers");
         Directory.CreateDirectory(installerDir);
-        var installer = Path.Combine(installerDir, $"neoforge-{neoVersion}-installer.jar");
+        var installer = Path.Combine(installerDir, installerName);
         if (!File.Exists(installer) || new FileInfo(installer).Length < 1024 * 100)
         {
             progress?.Report(new DownloadProgress { Stage = "在下 NeoForge 安装器", Detail = "NeoForge " + neoVersion });
-            await DownloadFirstAsync(new[]
-            {
-                installerUrl,
-                $"https://bmclapi2.bangbang93.com/maven/net/neoforged/neoforge/{neoVersion}/neoforge-{neoVersion}-installer.jar"
-            }, installer, ct);
+            var mirrorUrl = $"https://bmclapi2.bangbang93.com/maven/{relPath}";
+            var installerUrls = HttpService.Source == "official" ? new[] { installerUrl }
+                : HttpService.Source == "bmclapi" ? new[] { mirrorUrl }
+                : new[] { mirrorUrl, installerUrl };
+            await DownloadFirstAsync(installerUrls, installer, ct);
         }
 
         installer = PrepareMirroredInstaller(installer, $"neoforge-{neoVersion}");
@@ -366,13 +413,19 @@ public sealed class ForgeService
         var candidate = Directory.Exists(versionsDir)
             ? Directory.EnumerateDirectories(versionsDir)
                 .Select(Path.GetFileName)
-                .Where(name => name is not null && !before.Contains(name) &&
-                               name.Contains("neoforge", StringComparison.OrdinalIgnoreCase) &&
-                               File.Exists(Path.Combine(versionsDir, name, name + ".json")))
+                .Where(name =>
+                {
+                    if (name is null || before.Contains(name)) return false;
+                    var jsonPath = Path.Combine(versionsDir, name, name + ".json");
+                    if (!File.Exists(jsonPath)) return false;
+                    if (name.Contains("neoforge", StringComparison.OrdinalIgnoreCase)) return true;
+                    try { return File.ReadAllText(jsonPath).Contains("neoforged", StringComparison.OrdinalIgnoreCase); }
+                    catch { return false; }
+                })
                 .OrderByDescending(name => Directory.GetLastWriteTime(Path.Combine(versionsDir, name!)))
                 .FirstOrDefault()
             : null;
-        candidate ??= $"neoforge-{neoVersion}";
+        candidate ??= legacy ? $"{mcVersion}-forge-{neoVersion}" : $"neoforge-{neoVersion}";
         var json = Path.Combine(versionsDir, candidate, candidate + ".json");
         if (!File.Exists(json))
             throw new InvalidOperationException("NeoForge 安装器跑完了，但没找到生成的版本 JSON。");

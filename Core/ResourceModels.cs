@@ -81,12 +81,18 @@ public sealed class ResourceFileInfo
     public List<string> GameVersions { get; init; } = new();
     public List<string> Loaders { get; init; } = new();
     public List<ResourceDependency> Dependencies { get; init; } = new();
-    public string Display
+    public string Display => DisplayFor(null);
+
+    /// <summary>下拉里的显示名；传了目标 MC 版本时，把它排在最前面，免得看到「MC 26.3、26.2」以为不适配 1.21.1。</summary>
+    public string DisplayFor(string? preferredMc)
     {
-        get
         {
             var title = string.IsNullOrEmpty(VersionNumber) ? Name : VersionNumber;
-            var mc = GameVersions.Count == 0 ? "" : "，MC " + string.Join("、", GameVersions.Take(2));
+            var versions = GameVersions;
+            if (!string.IsNullOrWhiteSpace(preferredMc) &&
+                versions.Any(v => string.Equals(v, preferredMc, StringComparison.OrdinalIgnoreCase)))
+                versions = versions.OrderByDescending(v => string.Equals(v, preferredMc, StringComparison.OrdinalIgnoreCase)).ToList();
+            var mc = versions.Count == 0 ? "" : "，MC " + string.Join("、", versions.Take(2));
             // 版本号里已经带了加载器（CurseForge 的 displayName 常这样）就不再重复；
             // minecraft 只是“原版可跑”的标记，有 MC 版本就够了，不单独列出来。
             var extraLoaders = Loaders
@@ -253,5 +259,21 @@ public static class ModpackInstaller
         var java = LauncherApp.I.Java.Pick(major, LauncherApp.I.Settings.JavaPath)
                    ?? throw new InvalidOperationException($"装 Forge 得先有 Java {major}。");
         return await LauncherApp.I.Forge.InstallAsync(mc, forgeVersion, LauncherApp.I.MinecraftDir, java.Path, progress, ct);
+    }
+
+    public static async Task<string> EnsureNeoForgeAsync(string mc, string neoVersion, IProgress<DownloadProgress>? progress, CancellationToken ct)
+    {
+        var baseDir = Path.Combine(LauncherApp.I.MinecraftDir, "versions", mc);
+        var baseExisted = File.Exists(Path.Combine(baseDir, mc + ".json"));
+        await LauncherApp.I.Downloads.EnsureVanillaAsync(mc, LauncherApp.I.MinecraftDir, progress, ct);
+        if (!baseExisted)
+        {
+            try { File.WriteAllText(Path.Combine(baseDir, ".vermilune-hidden"), "neoforge dependency"); } catch { }
+        }
+        await LauncherApp.I.EnsureJavaAsync();
+        var major = VersionResolver.InferJavaMajor(mc, "");
+        var java = LauncherApp.I.Java.Pick(major, LauncherApp.I.Settings.JavaPath)
+                   ?? throw new InvalidOperationException($"装 NeoForge 得先有 Java {major}。");
+        return await LauncherApp.I.Forge.InstallNeoForgeAsync(mc, neoVersion, LauncherApp.I.MinecraftDir, java.Path, progress, ct);
     }
 }

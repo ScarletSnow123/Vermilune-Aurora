@@ -470,9 +470,16 @@ public partial class DownloadPage : UserControl
                     .Any(x => string.Equals(x, tag, StringComparison.OrdinalIgnoreCase));
             }
         }
+        else if (project.Type is ResourceType.ResourcePack or ResourceType.Shader && target is not null && all.Count > 0)
+        {
+            // 资源包和光影不看加载器，但 MC 版本还是对一下；对不上再退回全部版本。
+            var matched = all.Where(f => f.GameVersions.Any(v => string.Equals(v, target.MinecraftVersion, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (matched.Count > 0) files = matched;
+            else relaxed = true;
+        }
 
         _communityFiles = files;
-        CommunityVersionBox.ItemsSource = files.Select(f => f.Display).ToList();
+        CommunityVersionBox.ItemsSource = files.Select(f => f.DisplayFor(target?.MinecraftVersion)).ToList();
         CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
 
         if (files.Count == 0) CommunityStatus.Text = "这个项目下没翻到可下载的文件。";
@@ -485,7 +492,9 @@ public partial class DownloadPage : UserControl
         else if (relaxed && loaderMissing && target is not null)
             CommunityStatus.Text = $"这个项目没有 {target.LoaderName} 的版本，下面先列出全部版本，装之前自己看看合不合适。";
         else if (relaxed)
-            CommunityStatus.Text = $"这个项目没适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本，下面先列出全部版本，装之前自己看看合不合适。";
+            CommunityStatus.Text = project.Type == ResourceType.Mod
+                ? $"这个项目没适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本，下面先列出全部版本，装之前自己看看合不合适。"
+                : $"这个项目没标适配 MC {target?.MinecraftVersion}，下面先列出全部版本，装之前自己看看合不合适。";
         else if (target is not null && project.Type == ResourceType.Mod)
             CommunityStatus.Text = "这边不出意外会自动适配mod加载器版本";
         else if (project.Type == ResourceType.Modpack)
