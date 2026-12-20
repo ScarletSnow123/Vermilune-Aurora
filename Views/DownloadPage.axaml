@@ -155,7 +155,13 @@
 
                 <StackPanel Spacing="6">
                   <TextBlock Classes="micro" Text="装到哪个实例" />
-                  <ComboBox x:Name="TargetBox" HorizontalAlignment="Stretch" />
+                  <ComboBox x:Name="TargetBox" HorizontalAlignment="Stretch" SelectionChanged="Target_SelectionChanged">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
                   <TextBlock Classes="micro" TextWrapping="Wrap"
                              Text="整合包会自己新建实例，这个选择只对资源包和光影生效。" />
                 </StackPanel>

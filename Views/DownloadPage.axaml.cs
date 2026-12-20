@@ -38,6 +38,8 @@ public partial class DownloadPage : UserControl
     private int _mcmodVersion;
     private CancellationTokenSource? _mcmodCts;
     private string? _pendingCommunityQuery;
+    private List<ResourceFileInfo> _communityAllFiles = new();
+    private bool _suppressTargetReload;
 
     public DownloadPage()
     {
@@ -350,41 +352,127 @@ public partial class DownloadPage : UserControl
         try
         {
             var app = LauncherApp.I;
-            var target = app.Versions.Versions.FirstOrDefault(v => v.Id == TargetBox.SelectedItem as string);
-            var mcVersion = project.Type == ResourceType.Mod ? target?.MinecraftVersion : null;
-            var loader = project.Type == ResourceType.Mod ? LoaderTag(target?.Loader) : null;
-
-            List<ResourceFileInfo> files;
+            // 一次把全部文件拿回来，本地再挑「哪个实例能用」和对应文件；
+            // 否则实例是原版、或本体没跟上目标版本时，只剩一部分文件可选。
+            List<ResourceFileInfo> all;
             if (project.Source == ResourceSource.CurseForge)
-                files = await app.CurseForge.GetFilesAsync(project, mcVersion, loader, CancellationToken.None);
+                all = await app.CurseForge.GetFilesAsync(project, null, null, CancellationToken.None);
             else
-                files = await app.Modrinth.GetFilesAsync(project, mcVersion, loader, CancellationToken.None);
-
-            // 当前实例没有适配文件时，退回列出这个项目的全部版本，别让用户以为这 Mod 没文件。
-            var relaxed = false;
-            if (files.Count == 0 && (!string.IsNullOrEmpty(mcVersion) || !string.IsNullOrEmpty(loader)))
-            {
-                relaxed = true;
-                try
-                {
-                    files = project.Source == ResourceSource.CurseForge
-                        ? await app.CurseForge.GetFilesAsync(project, null, null, CancellationToken.None)
-                        : await app.Modrinth.GetFilesAsync(project, null, null, CancellationToken.None);
-                }
-                catch (Exception ex) { Log.Warn("拉取全部版本失败：" + ex.Message); }
-            }
+                all = await app.Modrinth.GetFilesAsync(project, null, null, CancellationToken.None);
 
             if (CommunityList.SelectedItem is not CommunityEntry current || current.Project.Id != project.Id) return;
-            _communityFiles = files;
-            CommunityVersionBox.ItemsSource = files.Select(f => f.Display).ToList();
-            CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
-            if (files.Count == 0) CommunityStatus.Text = "这个项目下没翻到可下载的文件。";
-            else if (relaxed) CommunityStatus.Text = "按你选的实例没筛到对应版本，下面先列出全部版本，装之前自己看看合不合适。";
+            _communityAllFiles = all;
+            if (project.Type == ResourceType.Mod) AutoPickTarget(all);
+            ApplyTargetFilter(project);
         }
         catch (Exception ex)
         {
             Log.Warn("拉取可选版本失败：" + ex.Message);
         }
+    }
+
+    /// <summary>这个文件能不能装进这个实例：加载器对得上，MC 版本也对得上。</summary>
+    private static bool FileMatchesTarget(ResourceFileInfo file, VersionInfo target)
+    {
+        var tag = LoaderTag(target.Loader);
+        if (tag is null) return false;
+        var loaders = file.Loaders.Select(x => (x ?? "").Trim().ToLowerInvariant()).Where(x => x.Length > 0).ToList();
+        var loaderOk = loaders.Contains(tag) ||
+                       (tag == "quilt" && loaders.Contains("fabric")) ||
+                       (tag == "fabric" && loaders.Contains("quilt"));
+        if (!loaderOk) return false;
+        return file.GameVersions.Any(v => string.Equals(v, target.MinecraftVersion, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>按这个项目实际提供的加载器/版本，自动挑一个最合适的已装实例（能精确匹配文件就优先）。</summary>
+    private void AutoPickTarget(List<ResourceFileInfo> all)
+    {
+        if (TargetBox.ItemsSource is not IEnumerable<TargetOption> raw) return;
+        var options = raw.ToList();
+        if (options.Count == 0 || all.Count == 0) return;
+
+        var fileLoaders = all.SelectMany(f => f.Loaders)
+            .Select(x => (x ?? "").Trim().ToLowerInvariant())
+            .Where(x => x.Length > 0)
+            .ToHashSet();
+
+        bool LoaderHit(VersionInfo v)
+        {
+            var tag = LoaderTag(v.Loader);
+            return tag is not null &&
+                   (fileLoaders.Contains(tag) ||
+                    (tag == "quilt" && fileLoaders.Contains("fabric")) ||
+                    (tag == "fabric" && fileLoaders.Contains("quilt")));
+        }
+
+        int Score(VersionInfo v)
+        {
+            if (all.Any(f => FileMatchesTarget(f, v))) return 10;
+            var score = LoaderHit(v) ? 4 : 0;
+            if (all.Any(f => f.GameVersions.Any(g => string.Equals(g, v.MinecraftVersion, StringComparison.OrdinalIgnoreCase))))
+                score += 2;
+            return score;
+        }
+
+        var currentId = SelectedTarget?.Id;
+        TargetOption? best = null;
+        var bestScore = -1;
+        foreach (var option in options)
+        {
+            var score = Score(option.Version);
+            if (score > bestScore ||
+                (score == bestScore && string.Equals(option.Version.Id, currentId, StringComparison.OrdinalIgnoreCase)))
+            {
+                best = option;
+                bestScore = score;
+            }
+        }
+
+        if (best is null || bestScore <= 0) return;
+        if (string.Equals(best.Version.Id, currentId, StringComparison.OrdinalIgnoreCase)) return;
+        _suppressTargetReload = true;
+        TargetBox.SelectedItem = best;
+        _suppressTargetReload = false;
+    }
+
+    /// <summary>按当前实例筛出可选文件；筛不到就退回全部版本并说清楚。</summary>
+    private void ApplyTargetFilter(ResourceProject project)
+    {
+        if (CommunityList.SelectedItem is not CommunityEntry current || current.Project.Id != project.Id) return;
+        var all = _communityAllFiles;
+        var target = SelectedTarget;
+        var files = all;
+        var relaxed = false;
+        var loaderMissing = false;
+
+        if (project.Type == ResourceType.Mod && target is not null && all.Count > 0)
+        {
+            var matched = all.Where(f => FileMatchesTarget(f, target)).ToList();
+            if (matched.Count > 0) files = matched;
+            else
+            {
+                relaxed = true;
+                var tag = LoaderTag(target.Loader);
+                loaderMissing = tag is not null && !all.SelectMany(f => f.Loaders)
+                    .Any(x => string.Equals(x, tag, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        _communityFiles = files;
+        CommunityVersionBox.ItemsSource = files.Select(f => f.Display).ToList();
+        CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
+
+        if (files.Count == 0) CommunityStatus.Text = "这个项目下没翻到可下载的文件。";
+        else if (relaxed && loaderMissing && target is not null && target.Loader == LoaderKind.Vanilla)
+            CommunityStatus.Text = "你现在选的是原版实例，这 Mod 得装进 Forge、Fabric、NeoForge 之类的实例里。下面先列出全部版本。";
+        else if (relaxed && loaderMissing && target is not null)
+            CommunityStatus.Text = $"你装的实例里没找到「{target.LoaderName}」的，下面先列出全部版本，装之前自己看看合不合适。";
+        else if (relaxed)
+            CommunityStatus.Text = "按你选的实例没筛到对应版本，下面先列出全部版本，装之前自己看看合不合适。";
+        else if (target is not null && project.Type == ResourceType.Mod)
+            CommunityStatus.Text = $"装到「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）里，版本已经按它挑好了。";
+
+        CommunityInstallButton.IsEnabled = !_busy && files.Count > 0;
     }
     private void CommunityOpenWebsite_Click(object? sender, RoutedEventArgs e)
     {
@@ -469,8 +557,21 @@ public partial class DownloadPage : UserControl
     private void FillTargets()
     {
         var versions = LauncherApp.I.Versions.Versions;
-        TargetBox.ItemsSource = versions.Select(v => v.Id).ToList();
-        if (versions.Count > 0) TargetBox.SelectedIndex = 0;
+        var options = versions.Select(v => new TargetOption(v)).ToList();
+        var previous = SelectedTarget?.Id ?? LauncherApp.I.Settings.LastVersion;
+        _suppressTargetReload = true;
+        TargetBox.ItemsSource = options;
+        TargetBox.SelectedItem = options.FirstOrDefault(o => string.Equals(o.Version.Id, previous, StringComparison.OrdinalIgnoreCase))
+                                 ?? options.FirstOrDefault();
+        _suppressTargetReload = false;
+    }
+
+    private async void Target_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressTargetReload || !_ready) return;
+        if (CommunityList.SelectedItem is not CommunityEntry entry || _communityAllFiles.Count == 0) return;
+        ApplyTargetFilter(entry.Project);
+        await Task.CompletedTask;
     }
 
     private async void CommunitySearch_Click(object? sender, RoutedEventArgs e) => await CommunitySearchAsync();
@@ -850,6 +951,17 @@ public partial class DownloadPage : UserControl
         await CommunitySearchAsync();
     }
 
+    private sealed class TargetOption
+    {
+        public TargetOption(VersionInfo version) => Version = version;
+        public VersionInfo Version { get; }
+        public string Display => Version.Loader == LoaderKind.Vanilla
+            ? $"{Version.DisplayName}（原版）"
+            : $"{Version.DisplayName}（{Version.LoaderName}，{Version.MinecraftVersion}）";
+        public override string ToString() => Display;
+    }
+
+    private VersionInfo? SelectedTarget => (TargetBox.SelectedItem as TargetOption)?.Version;
     /// <summary>百科建议条目：包一层，空字段在界面上直接收起来，保持紧凑。</summary>
     private sealed class McmodEntry
     {
@@ -916,6 +1028,7 @@ public partial class DownloadPage : UserControl
             DetailBranches.IsVisible = false;
             CommunityVersionBox.ItemsSource = null;
             _communityFiles = new();
+            _communityAllFiles = new();
             return;
         }
 
@@ -926,8 +1039,12 @@ public partial class DownloadPage : UserControl
         DetailIcon.Source = entry.Icon;
         SetBranches(project.Loaders);
         if (project.Loaders.Count <= 1) _ = LoadBranchesAsync(project);
+        _communityFiles = new();
+        _communityAllFiles = new();
+        CommunityVersionBox.ItemsSource = null;
+        CommunityInstallButton.IsEnabled = false;
+        CommunityStatus.Text = "翻翻有哪些文件…";
         _ = LoadCommunityFilesAsync(project);
-        CommunityInstallButton.IsEnabled = !_busy;
     }
 
     private readonly Dictionary<string, List<string>> _loaderCache = new(StringComparer.OrdinalIgnoreCase);
@@ -1049,14 +1166,28 @@ public partial class DownloadPage : UserControl
 
         var app = LauncherApp.I;
         var type = project.Type;
-        var target = type == ResourceType.Modpack
-            ? null
-            : app.Versions.Versions.FirstOrDefault(v => v.Id == TargetBox.SelectedItem as string);
+        var target = type == ResourceType.Modpack ? null : SelectedTarget;
 
         if (type != ResourceType.Modpack && target is null)
         {
             CommunityStatus.Text = "先选个实例再装。";
             return;
+        }
+
+        // 直接装列表里当前选中的那个文件，不再按实例重新拉一遍，避免界面和实际装的对不上。
+        var displayedFiles = _communityFiles;
+        var picked = CommunityVersionBox.SelectedIndex;
+        var file = (picked >= 0 && picked < displayedFiles.Count ? displayedFiles[picked] : null)
+                   ?? displayedFiles.FirstOrDefault()
+                   ?? throw new InvalidOperationException("这个项目没有能下载的文件。");
+
+        if (type == ResourceType.Mod && target is not null && !FileMatchesTarget(file, target))
+        {
+            var owner = TopLevel.GetTopLevel(this) as Window;
+            var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "版本对不上",
+                $"这个文件是给别的加载器或 MC 版本用的，你选的实例是「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）。装进去大概率用不了，还装吗？",
+                "硬装", "算了");
+            if (!confirmed) return;
         }
 
         _busy = true;
@@ -1073,21 +1204,6 @@ public partial class DownloadPage : UserControl
         {
             CommunityStatus.Text = "翻翻有哪些文件…";
             var isCurseForge = project.Source == ResourceSource.CurseForge;
-            List<ResourceFileInfo> files;
-            if (isCurseForge)
-            {
-                files = await app.CurseForge.GetFilesAsync(project, target?.MinecraftVersion,
-                    type == ResourceType.Mod ? LoaderTag(target?.Loader) : null, CancellationToken.None);
-            }
-            else
-            {
-                files = await app.Modrinth.GetFilesAsync(project, target?.MinecraftVersion,
-                    type == ResourceType.Mod ? LoaderTag(target?.Loader) : null, CancellationToken.None);
-            }
-            var picked = CommunityVersionBox.SelectedIndex;
-            var file = (picked >= 0 && picked < files.Count ? files[picked] : null)
-                       ?? files.FirstOrDefault()
-                       ?? throw new InvalidOperationException("这个项目没有能下载的文件。");
 
             var result = type switch
             {
@@ -1119,7 +1235,7 @@ public partial class DownloadPage : UserControl
         finally
         {
             _busy = false;
-            CommunityInstallButton.IsEnabled = CommunityList.SelectedItem is CommunityEntry;
+            CommunityInstallButton.IsEnabled = CommunityList.SelectedItem is CommunityEntry && _communityFiles.Count > 0;
         }
     }
 
