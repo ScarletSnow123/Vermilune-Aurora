@@ -133,20 +133,24 @@
           <Border Grid.Column="1" Classes="panel" Padding="0,0,0,10">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="10">
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <!-- 用 Grid 给文字列一个确定宽度，标题/作者/加载器放不下时才会出省略号，而不是被硬切。 -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                   <Border Width="56" Height="56" CornerRadius="8" ClipToBounds="True"
                           Background="{DynamicResource Surface2Brush}">
                     <Image x:Name="DetailIcon" Stretch="UniformToFill" />
                   </Border>
-                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                     <TextBlock x:Name="DetailTitle" Classes="section" FontSize="14" Text="没选东西"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="DetailMeta" Classes="micro" Text="左边挑一个" TextWrapping="Wrap" />
-                    <TextBlock x:Name="DetailBranches" Classes="micro" Text="" TextWrapping="Wrap" IsVisible="False" />
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="DetailMeta" Classes="micro" Text="左边挑一个"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="DetailBranches" Classes="micro" Text=""
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsVisible="False" />
                   </StackPanel>
-                </StackPanel>
+                </Grid>
 
-                <TextBlock x:Name="DetailSummary" Classes="muted" TextWrapping="Wrap" MaxHeight="120" />
+                <TextBlock x:Name="DetailSummary" Classes="muted" TextWrapping="Wrap"
+                           MaxLines="4" TextTrimming="CharacterEllipsis" />
 
                 <StackPanel Spacing="6">
                   <TextBlock Classes="micro" Text="哪个版本" />

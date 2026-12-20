@@ -41,6 +41,8 @@ public partial class DownloadPage : UserControl
     private List<ResourceFileInfo> _communityAllFiles = new();
     private List<TargetOption> _targetOptionsAll = new();
     private bool _suppressTargetReload;
+    private bool _communitySearchPending;
+    private string? _detailProjectId;
 
     public DownloadPage()
     {
@@ -790,11 +792,17 @@ public partial class DownloadPage : UserControl
 
     private async Task CommunitySearchAsync(bool append = false)
     {
-        if (_communityLoading) return;
+        // 正在搜的时候又切了类型/点了搜索：记下来，等这次收尾后补搜，别把新请求丢掉。
+        if (_communityLoading)
+        {
+            _communitySearchPending = true;
+            return;
+        }
         _communityLoading = true;
         try
         {
             var rawQuery = CommunitySearchBox.Text?.Trim() ?? "";
+            if (!append) _detailProjectId = null;
             var type = (CommunityTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "modpack";
             var resourceType = type switch
             {
@@ -857,10 +865,22 @@ public partial class DownloadPage : UserControl
             CommunityCountText.Text = $"{_community.Count} 个";
             CommunityHint.Text = _community.Count == 0 ? "" : $"摆出来 {_community.Count} 个{sourceText}";
             LoadMoreButton.IsVisible = false;
-            CommunityStatus.Text = _community.Count == 0
-                ? "两边都没搜到。中文名可能没收录，换英文名试试。"
-                : "挑一个，右边看详情。";
-            if (!append && _community.Count > 0) CommunityList.SelectedIndex = 0;
+            if (_community.Count == 0)
+                CommunityStatus.Text = "两边都没搜到。中文名可能没收录，换英文名试试。";
+            if (!append && _community.Count > 0)
+            {
+                CommunityList.SelectedIndex = 0;
+                // 新结果里第一条可能仍是“下标 0”，SelectionChanged 不一定再触发；这里显式刷一次详情。
+                if (CommunityList.SelectedItem is CommunityEntry first)
+                {
+                    if (!string.Equals(_detailProjectId, first.Project.Id, StringComparison.Ordinal))
+                        ShowCommunityDetail(first);
+                    else if (_communityAllFiles.Count > 0)
+                        ApplyTargetFilter(first.Project);
+                    else
+                        CommunityStatus.Text = "翻翻有哪些文件…";
+                }
+            }
 
             foreach (var entry in entries) _ = LoadIconAsync(entry);
             _ = FillChineseTitlesAsync(entries);
@@ -877,6 +897,12 @@ public partial class DownloadPage : UserControl
             if (_pendingCommunityQuery is not null)
             {
                 _pendingCommunityQuery = null;
+                _communitySearchPending = false;
+                _ = CommunitySearchAsync();
+            }
+            else if (_communitySearchPending)
+            {
+                _communitySearchPending = false;
                 _ = CommunitySearchAsync();
             }
         }
@@ -1048,6 +1074,7 @@ public partial class DownloadPage : UserControl
     {
         if (CommunityList.SelectedItem is not CommunityEntry entry)
         {
+            _detailProjectId = null;
             CommunityInstallButton.IsEnabled = false;
             DetailTitle.Text = "没选东西";
             DetailMeta.Text = "左边挑一个";
@@ -1063,7 +1090,14 @@ public partial class DownloadPage : UserControl
             return;
         }
 
+        ShowCommunityDetail(entry);
+    }
+
+    private void ShowCommunityDetail(CommunityEntry entry)
+    {
         var project = entry.Project;
+        if (string.Equals(_detailProjectId, project.Id, StringComparison.Ordinal)) return;
+        _detailProjectId = project.Id;
         DetailTitle.Text = project.DisplayTitle;
         DetailMeta.Text = BuildDetailMeta(entry);
         DetailSummary.Text = project.Summary;
