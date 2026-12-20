@@ -24,7 +24,7 @@ dotnet build Vermilune.Avalonia.csproj -c Release
 .\build-exe.ps1 -OutDir D:\somewhere
 ```
 
-默认产物约 26 MB
+默认产物约 29 MB
 
 ## 运行
 
