@@ -36,7 +36,7 @@ public static class McmodService
     // 从发起到返回的总预算：1 次搜索 + 前 3 条详情（约 1 秒/次限流）正常 4~5 秒内完成；慢网时到点即降级返回。
     private static readonly TimeSpan SearchBudget = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(10);
-    // 用 Aurora 实际版本号（Assembly 版本 1.0.4），不再沿用 Legacy 的 HttpService.UserAgent（1.3.13）。
+    // 用 Aurora 实际版本号（Assembly 版本 1.1.0），不再沿用 Legacy 的 HttpService.UserAgent（1.3.13）。
     private static readonly string McmodUserAgent =
         "Vermilune Aurora/" + UpdateService.CurrentVersion + " (mcmod.cn read-only search)";
 
