@@ -64,10 +64,10 @@ public partial class GameFolderDialog : Window
             candidates.Add((name, path));
         }
 
-        Add("官方启动器文件夹", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"));
+        Add("官方启动器的 .minecraft", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"));
         Add("启动器旁边的 .minecraft", Path.Combine(AppPaths.ExeDir, ".minecraft"));
-        Add("上级目录的 .minecraft", Path.Combine(Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
-        Add("当前使用的目录", currentDir);
+        Add("上一层目录的 .minecraft", Path.Combine(Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
+        Add("现在用的这个", currentDir);
 
         _folders.Clear();
         foreach (var (name, path) in candidates)
@@ -116,15 +116,15 @@ public partial class GameFolderDialog : Window
                     {
                         Id = v.Id,
                         Name = string.IsNullOrWhiteSpace(v.DisplayName) ? v.Id : v.DisplayName,
-                        SubLine = $"{v.MinecraftVersion} · {v.LoaderName}" +
-                                  (v.ModCount > 0 ? $" · {v.ModCount} Mods" : ""),
+                        SubLine = $"{v.MinecraftVersion}，{v.LoaderName}" +
+                                  (v.ModCount > 0 ? $"，{v.ModCount} 个 Mod" : ""),
                         IsCurrent = isCurrentFolder && string.Equals(v.Id, currentVersion, StringComparison.OrdinalIgnoreCase)
                     })
                     .ToList();
             }
             catch (Exception ex)
             {
-                InstanceHint.Text = "读实例失败：" + ex.Message;
+                InstanceHint.Text = "实例读不出来：" + ex.Message;
             }
         }
 
@@ -143,15 +143,13 @@ public partial class GameFolderDialog : Window
 
         InstanceList.ItemsSource = null;
         InstanceList.ItemsSource = list;
-        InstanceEmpty.IsVisible = list.Count == 0;
+        InstanceEmpty.IsVisible = list.Count == 0 && _instances.Count == 0;
         InstanceCount.Text = string.IsNullOrWhiteSpace(query)
             ? $"{_instances.Count} 个"
-            : $"{list.Count} / {_instances.Count} 个";
-        InstanceHint.Text = _selectedFolder is null
-            ? ""
-            : list.Count == 0 && _instances.Count == 0
-                ? "这个文件夹里还没有游戏实例，可以点左下角「导入整合包」或新建一个。"
-                : _instances.Count == 0 ? "没有匹配的实例。" : "";
+            : $"找到 {list.Count} 个，一共 {_instances.Count} 个";
+        InstanceHint.Text = _selectedFolder is not null && _instances.Count > 0 && list.Count == 0
+            ? "没搜到，换个词试试。"
+            : "";
     }
 
     private void InstanceList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -169,7 +167,7 @@ public partial class GameFolderDialog : Window
 
     private void UpdateBottom()
     {
-        ApplyButton.Content = _selectedInstance is not null ? "打开这个实例" : "只用这个文件夹";
+        ApplyButton.Content = _selectedInstance is not null ? "就玩这个" : "就用这个文件夹";
         ApplyButton.IsEnabled = !_busy && (_selectedInstance is not null || _selectedFolder is not null);
     }
 
@@ -186,14 +184,14 @@ public partial class GameFolderDialog : Window
                 app.Save();
             }
             var target = TopLevel.GetTopLevel(this) as MainWindow;
-            target?.ShowToast("实例选择", _selectedInstance is not null
-                ? "已切到「" + _selectedInstance.Name + "」"
-                : "游戏目录切好了");
+            target?.ShowToast("搞定", _selectedInstance is not null
+                ? "切到「" + _selectedInstance.Name + "」了"
+                : "游戏目录换好了");
             Close(true);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "切换失败：" + ex.Message;
+            StatusText.Text = "没切过去：" + ex.Message;
         }
     }
 
@@ -201,7 +199,7 @@ public partial class GameFolderDialog : Window
 
     private async void NewFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var parent = await PickFolderAsync("选一个位置，在里面新建 .minecraft");
+        var parent = await PickFolderAsync("选个地方，在里面新建 .minecraft");
         if (string.IsNullOrWhiteSpace(parent)) return;
         try
         {
@@ -210,14 +208,14 @@ public partial class GameFolderDialog : Window
                 : Path.Combine(parent, ".minecraft");
             Directory.CreateDirectory(target);
             Reload(target);
-            StatusText.Text = "建好了，可以往里导入整合包，或者直接「只用这个文件夹」。";
+            StatusText.Text = "建好了。往里丢个整合包，或者直接点「就用这个文件夹」。";
         }
-        catch (Exception ex) { StatusText.Text = "新建失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "没建起来：" + ex.Message; }
     }
 
     private async void AddFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var folder = await PickFolderAsync("选一个已有的 .minecraft 文件夹");
+        var folder = await PickFolderAsync("挑一个现成的 .minecraft 文件夹");
         if (string.IsNullOrWhiteSpace(folder)) return;
         try
         {
@@ -228,9 +226,9 @@ public partial class GameFolderDialog : Window
                 !Directory.Exists(Path.Combine(folder, "versions")))
                 chosen = child;
             Reload(chosen);
-            StatusText.Text = "加进来了，右边挑一个实例。";
+            StatusText.Text = "加进来了，右边挑一个。";
         }
-        catch (Exception ex) { StatusText.Text = "添加失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "没加上：" + ex.Message; }
     }
 
     private async void ImportModpack_Click(object? sender, RoutedEventArgs e)
@@ -241,7 +239,7 @@ public partial class GameFolderDialog : Window
 
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选一个整合包",
+            Title = "挑个整合包",
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
@@ -254,7 +252,7 @@ public partial class GameFolderDialog : Window
         _busy = true;
         UpdateBottom();
         BusyOverlay.IsVisible = true;
-        BusyText.Text = "正在导入整合包…";
+        BusyText.Text = "等会儿，在导整合包…";
         try
         {
             LauncherApp.I.SetMinecraftDir(_selectedFolder);
@@ -263,12 +261,12 @@ public partial class GameFolderDialog : Window
                 CancellationToken.None);
             LauncherApp.I.Versions.Refresh();
             Reload(_selectedFolder);
-            StatusText.Text = $"整合包「{result.Name}」导入好了，共 {result.Files} 个文件。";
+            StatusText.Text = $"「{result.Name}」导进来了，一共 {result.Files} 个文件。";
             Close(true);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "导入失败：" + ex.Message;
+            StatusText.Text = "没导进来：" + ex.Message;
         }
         finally
         {

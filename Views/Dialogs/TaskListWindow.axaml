@@ -21,9 +21,9 @@
       </Grid>
 
       <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,12,0,10">
-        <Button Classes="soft" Content="全暂停 / 继续" Click="ToggleGate_Click" />
-        <Button Classes="soft" Content="全取消" Click="CancelAll_Click" />
-        <Button Classes="ghost" Content="清掉已完成" Click="Clear_Click" />
+        <Button Classes="soft" Content="全部暂停或继续" Click="ToggleGate_Click" />
+        <Button Classes="soft" Content="全部取消" Click="CancelAll_Click" />
+        <Button Classes="ghost" Content="清掉已完成的" Click="Clear_Click" />
         <TextBlock x:Name="StatusText" Classes="micro" VerticalAlignment="Center" />
       </StackPanel>
 
@@ -50,7 +50,7 @@
       </ScrollViewer>
 
       <TextBlock Grid.Row="3" Classes="muted" Margin="0,10,0,0" TextWrapping="Wrap"
-                 Text="任务来自安装、下载和开服；关掉这个窗口也不影响它们继续跑。" />
+                 Text="任务都是安装、下载、开服时冒出来的；关掉这个窗口，它们照样跑。" />
     </Grid>
   </Border>
 </Window>

@@ -165,7 +165,7 @@ public sealed class SkinService
             var ok = (size.Width == 64 && size.Height == 32) || (size.Width == 22 && size.Height == 17);
             if (!ok)
             {
-                error = "披风图片尺寸应为 64×32（或旧版 22×17）。";
+                error = "披风图得是 64×32，旧版 22×17 也行。";
                 return null;
             }
 
@@ -532,12 +532,12 @@ public sealed class SkinService
             var size = image.PixelSize;
             if (size.Width != 64 || (size.Height != 64 && size.Height != 32))
             {
-                error = "皮肤图片尺寸应为 64×64 或 64×32。";
+                error = "皮肤图得是 64×64 或 64×32。";
                 return false;
             }
             if (new FileInfo(path).Length > 24 * 1024)
             {
-                error = "皮肤文件应小于 24 KB。";
+                error = "皮肤图不能超过 24 KB。";
                 return false;
             }
             return true;

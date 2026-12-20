@@ -46,7 +46,7 @@
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
               <Button x:Name="StartButton" Classes="primary" Height="38" Content="开服" Click="Start_Click" />
               <Button x:Name="StopButton" Classes="soft" Content="关服" Click="Stop_Click" IsEnabled="False" />
-              <Button Classes="ghost" Content="开公网端口" Click="Map_Click" />
+              <Button Classes="ghost" Content="开个公网端口" Click="Map_Click" />
             </StackPanel>
           </StackPanel>
 
@@ -83,7 +83,7 @@
               <Grid ColumnDefinitions="*,10,84">
                 <StackPanel Spacing="6">
                   <TextBlock Classes="micro" Text="frps 地址" />
-                  <TextBox x:Name="FrpServerBox" Watermark="服务器 IP / 域名" />
+                  <TextBox x:Name="FrpServerBox" Watermark="服务器 IP 或域名" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                   <TextBlock Classes="micro" Text="frps 端口" />
@@ -163,11 +163,11 @@
     <Border Grid.Column="2" Classes="cardTight" Background="{DynamicResource LogBgBrush}">
       <Grid RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="1" Classes="micro" Text="这是最后400行喵" />
+          <TextBlock Grid.Column="1" Classes="micro" Text="这里只显示最后 400 行喵" />
         </Grid>
         <ScrollViewer Grid.Row="1" Margin="0,8,0,0">
           <TextBlock x:Name="LogText" Classes="mono" Foreground="{DynamicResource LogTextBrush}"
-                         Text="这是日志" TextWrapping="Wrap" />
+                         Text="日志会显示在这儿。" TextWrapping="Wrap" />
         </ScrollViewer>
       </Grid>
     </Border>

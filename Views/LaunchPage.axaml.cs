@@ -21,15 +21,15 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private bool _loaded;
     private bool _revealed;
     private VersionInfo? _selected;
-    private string _instanceTitle = "未选择实例";
-    private string _instanceSub = "选择一个版本后即可启动";
+    private string _instanceTitle = "还没选实例";
+    private string _instanceSub = "先挑个实例，就能开";
     private string _meta = "";
     private string _accountName = "Player";
-    private string _accountSub = "离线账号";
+    private string _accountSub = "离线号";
     private string _status = "";
     private string _javaLabel = "";
     private string _indexText = "—";
-    private string _launchSub = "选择一个版本";
+    private string _launchSub = "先挑个实例";
     private string _dateText = "";
     private DispatcherTimer? _javaTimer;
 
@@ -88,7 +88,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             UpdateInfo();
             if (value is not null)
             {
-                IndexText = $"{Versions.IndexOf(value) + 1:00} / {Versions.Count:00}";
+                IndexText = $"第 {Versions.IndexOf(value) + 1} 个，共 {Versions.Count} 个";
                 if (LauncherApp.I.Initialized)
                 {
                     LauncherApp.I.Settings.LastVersion = value.Id;
@@ -122,23 +122,23 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            Status = "初始化失败：" + ex.Message;
+            Status = "初始化没成：" + ex.Message;
             await RevealAsync();
             return;
         }
 
         Versions.Clear();
         foreach (var version in app.Versions.Versions) Versions.Add(version);
-        IndexText = $"{Versions.Count:00} INSTANCES";
+        IndexText = $"一共 {Versions.Count} 个实例";
         Selected = Versions.FirstOrDefault(v => v.Id == app.Settings.LastVersion) ?? Versions.FirstOrDefault();
 
         AccountName = string.IsNullOrWhiteSpace(app.Settings.Account.Name) ? "Player" : app.Settings.Account.Name;
         AccountSub = app.Settings.Account.Type switch
         {
-            "microsoft" => "Microsoft 正版",
+            "microsoft" => "微软正版",
             "yggdrasil" => "外置登录",
             "nide" => "统一通行证",
-            _ => "离线账号"
+            _ => "离线号"
         };
         DateText = DateTime.Now.ToString("yyyy.MM.dd dddd");
         Status = Versions.Count == 0 ? "一个版本都没装，先去下载页装一个" : "随时可以开";
@@ -191,20 +191,20 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (_selected is null)
         {
-            InstanceTitle = "未选择实例";
-            InstanceSub = "选择一个版本后即可启动";
+            InstanceTitle = "还没选实例";
+            InstanceSub = "先挑个实例，就能开";
             Meta = "";
-            LaunchSub = "选择一个版本";
+            LaunchSub = "先挑个实例";
             return;
         }
 
         var version = _selected;
         InstanceTitle = string.IsNullOrWhiteSpace(version.DisplayName) ? version.Id : version.DisplayName;
         InstanceSub = version.SubLine;
-        LaunchSub = $"{version.MinecraftVersion} · {version.LoaderBadge}";
+        LaunchSub = $"{version.MinecraftVersion}，{version.LoaderName}";
         var memory = LauncherApp.I.Initialized ? LauncherApp.I.Settings.MemoryMb : 0;
-        Meta = $"{version.MinecraftVersion} · {version.LoaderName} · {version.ModCount} MODS" +
-               (memory > 0 ? $" · {memory} MB" : "");
+        Meta = $"{version.MinecraftVersion}，{version.LoaderName}，{version.ModCount} 个 Mod" +
+               (memory > 0 ? $"，内存 {memory} MB" : "");
     }
 
     private void StartJavaPolling()
@@ -218,8 +218,8 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             var javas = LauncherApp.I.Java.All;
             if (javas.Count > 0 || ticks > 8 || !LauncherApp.I.JavaScanning) _javaTimer?.Stop();
             JavaLabel = javas.Count > 0
-                ? $"JAVA {javas.Max(j => j.Major)} × {javas.Count}"
-                : (LauncherApp.I.JavaScanning ? "SCANNING JAVA…" : "NO JAVA FOUND");
+                ? $"Java {javas.Max(j => j.Major)}，找到 {javas.Count} 个"
+                : (LauncherApp.I.JavaScanning ? "正在找 Java…" : "没找到 Java");
         };
         _javaTimer.Start();
     }
@@ -236,14 +236,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
         }
-        catch (Exception ex) { Status = "打开目录失败：" + ex.Message; }
+        catch (Exception ex) { Status = "目录没打开：" + ex.Message; }
     }
 
     private async void EditInstance_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null)
         {
-            Status = "先选个实例再改。";
+            Status = "先挑个实例再改。";
             return;
         }
 
@@ -257,14 +257,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 Status = "实例设置改好了。";
             }
         }
-        catch (Exception ex) { Status = "打开实例设置失败：" + ex.Message; }
+        catch (Exception ex) { Status = "实例设置没打开：" + ex.Message; }
     }
 
     private void OpenInstanceResources_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null)
         {
-            Status = "先选个实例再看资源。";
+            Status = "先挑个实例再看资源。";
             return;
         }
 
@@ -286,10 +286,10 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         AccountName = string.IsNullOrWhiteSpace(account.Name) ? "Player" : account.Name;
         AccountSub = account.Type switch
         {
-            "microsoft" => "Microsoft 正版",
+            "microsoft" => "微软正版",
             "yggdrasil" => "外置登录",
             "nide" => "统一通行证",
-            _ => "离线账号"
+            _ => "离线号"
         };
     }
 
@@ -299,7 +299,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var changed = await Dialogs.SkinDialog.ShowAsync(owner);
         if (changed)
         {
-            Status = "已应用皮肤：" + LauncherApp.I.Skins.ActiveSkinName;
+            Status = "皮肤换成「" + LauncherApp.I.Skins.ActiveSkinName + "」了";
             var account = LauncherApp.I.Settings.Account;
             (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("换好了",
                 account.IsMicrosoft ? "已经传到 Microsoft 账号，进游戏就能看到。" : "下次启动就用这张皮肤。");
@@ -313,7 +313,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var app = LauncherApp.I;
         if (app.Settings.Account.IsMicrosoft && !await app.EnsureAccountReadyAsync())
         {
-            await Dialogs.MessageDialog.InfoAsync(owner, "登录已失效", "先重新登录 Microsoft 账号。");
+            await Dialogs.MessageDialog.InfoAsync(owner, "登录过期了", "得重新登一下 Microsoft 账号。");
             return;
         }
 
@@ -321,7 +321,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var changed = await Dialogs.CapeDialog.ShowAsync(owner);
         if (changed)
         {
-            Status = app.Settings.Account.CapeEnabled ? "披风换好了" : "披风关掉了";
+            Status = app.Settings.Account.CapeEnabled ? "披风换好了" : "披风摘了";
             await LoadDollAsync();
         }
     }
@@ -422,7 +422,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            Status = "启动失败：" + ex.Message;
+            Status = "游戏没开起来：" + ex.Message;
             Log.Error(ex, "Avalonia 启动失败");
         }
     }

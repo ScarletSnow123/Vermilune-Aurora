@@ -15,7 +15,7 @@ public sealed class UpnpService
 
     public string? PublicIp { get; private set; }
     public string? LocalIp { get; private set; }
-    public string Status { get; private set; } = "未检测";
+    public string Status { get; private set; } = "还没检测";
 
     public async Task<(string? PublicAddress, string? LocalAddress, string Status)> MapAsync(int port, CancellationToken ct)
     {
@@ -29,7 +29,7 @@ public sealed class UpnpService
             _device = await discoverer.DiscoverDeviceAsync(PortMapper.Upnp, timeout);
             if (_device is null)
             {
-                Status = "路由器未启用 UPnP，请手动转发端口。";
+                Status = "路由器没开 UPnP，端口得手动转发一下。";
                 return (null, LocalIp, Status);
             }
 
@@ -41,17 +41,17 @@ public sealed class UpnpService
             {
                 // 路由器 WAN 口是内网地址时，UPnP 映射通常无法从公网访问，不能把公网 IP 检测结果当成可连接地址。
                 PublicIp = null;
-                Status = "UPnP 已创建映射，但路由器 WAN 是内网地址，可能是 CGNAT / 双重 NAT；请使用本地地址或在路由器手动转发端口。";
+                Status = "UPnP 映射建好了，但路由器 WAN 口是内网地址，可能是 CGNAT 或双层 NAT。先用本地地址，或者去路由器手动转发端口。";
             }
             else if (string.IsNullOrWhiteSpace(externalText) || externalText == "0.0.0.0")
             {
-                Status = "UPnP 已连接，但没有获取到公网 IP。";
+                Status = "UPnP 连上了，但公网 IP 没拿到。";
                 PublicIp = null;
             }
             else
             {
                 PublicIp = externalText;
-                Status = "UPnP 端口映射成功。";
+                Status = "UPnP 端口映射好了。";
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -60,7 +60,7 @@ public sealed class UpnpService
         }
         catch (Exception ex)
         {
-            Status = "UPnP 失败：" + ex.Message;
+            Status = "UPnP 没弄成：" + ex.Message;
             PublicIp = null;
             Log.Warn("UPnP 端口映射失败：" + ex.Message);
         }

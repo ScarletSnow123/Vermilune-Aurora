@@ -41,7 +41,7 @@ public static class GameDataSyncService
                     var result = GameSettingsService.Apply(source, new[] { target }, selection.OptionsScope);
                     if (result.TargetCount > 0) targetChanged = true;
                 }
-                catch (Exception ex) { errors.Add($"{target.DisplayName}：{ex.Message}"); }
+                catch (Exception ex) { errors.Add($"「{target.DisplayName}」：{ex.Message}"); }
             }
 
             var paths = new List<string>();
@@ -56,7 +56,7 @@ public static class GameDataSyncService
                     var count = CopyRelative(sourceDir, GameDir(target), relative);
                     if (count > 0) { targetChanged = true; copied += count; }
                 }
-                catch (Exception ex) { errors.Add($"{target.DisplayName} / {relative}：{ex.Message}"); }
+                catch (Exception ex) { errors.Add($"「{target.DisplayName}」的 {relative}：{ex.Message}"); }
             }
             if (targetChanged) changed++;
         }

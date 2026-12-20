@@ -18,7 +18,7 @@ public partial class InputDialog : Window
 
     /// <summary>显示输入框；取消时返回 null。validate 返回错误文案表示不通过。</summary>
     public static async Task<string?> ShowAsync(Window? owner, string title, string message,
-        string initial = "", string okText = "确定", string cancelText = "取消",
+        string initial = "", string okText = "行", string cancelText = "算了",
         Func<string, string?>? validate = null)
     {
         var dialog = new InputDialog();

@@ -14,8 +14,8 @@ public sealed class JavaInfo
     public string Arch { get; init; } = "";
     public string Source { get; init; } = "";
     public bool Is64Bit => string.IsNullOrEmpty(Arch) || Arch.Contains("64", StringComparison.OrdinalIgnoreCase) || Arch.Contains("x86_64", StringComparison.OrdinalIgnoreCase);
-    public string Display => $"Java {Major}" + (string.IsNullOrEmpty(Version) ? "" : $" ({Version})") + " · " + Path;
-    public string ShortDisplay => $"Java {Major}" + (string.IsNullOrEmpty(Version) ? "" : $"  ·  {Version}");
+    public string Display => $"Java {Major}" + (string.IsNullOrEmpty(Version) ? "" : $"（{Version}）") + "：" + Path;
+    public string ShortDisplay => $"Java {Major}" + (string.IsNullOrEmpty(Version) ? "" : $"（{Version}）");
 }
 
 public sealed class JavaService
@@ -175,7 +175,7 @@ public sealed class JavaService
                              .Take(400))
                 {
                     if (!exe.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
-                    candidates.Add((exe, "Minecraft Runtime"));
+                    candidates.Add((exe, "Minecraft 自带"));
                 }
             }
             catch { }

@@ -58,7 +58,7 @@
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <CheckBox x:Name="RandomBgCheck" Content="每次启动随机" Checked="RandomBg_Changed" Unchecked="RandomBg_Changed" />
-                <Button Classes="soft" Content="选一个" Click="ChooseBg_Click" />
+                <Button Classes="soft" Content="挑一张" Click="ChooseBg_Click" />
                 <Button Classes="ghost" Content="打开文件夹" Click="OpenBgFolder_Click" />
                 <Button Classes="ghost" Content="清除" Click="ClearBg_Click" />
               </StackPanel>
@@ -145,11 +145,11 @@
                     <ColorPicker x:Name="TCSurface" Tag="CustomSurface" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
-                    <TextBlock Classes="micro" Text="面板二级" />
+                    <TextBlock Classes="micro" Text="二级面板" />
                     <ColorPicker x:Name="TCSurface2" Tag="CustomSurface2" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
-                    <TextBlock Classes="micro" Text="面板三级" />
+                    <TextBlock Classes="micro" Text="三级面板" />
                     <ColorPicker x:Name="TCSurface3" Tag="CustomSurface3" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
@@ -176,7 +176,7 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="2">
                   <TextBlock Classes="section" Text="文字颜色" />
-                  <TextBlock Classes="muted" Text="标题、简介、正文、弱化各一个色" />
+                  <TextBlock Classes="muted" Text="标题、副标题、正文、小字，各配一个色" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <StackPanel Spacing="4" Width="96">
@@ -184,7 +184,7 @@
                     <ColorPicker x:Name="TCTitle" Tag="CustomTitleText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
-                    <TextBlock Classes="micro" Text="简介 / 副标题" />
+                    <TextBlock Classes="micro" Text="副标题" />
                     <ColorPicker x:Name="TCSub" Tag="CustomSubText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
@@ -192,7 +192,7 @@
                     <ColorPicker x:Name="TCBody" Tag="CustomBodyText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
-                    <TextBlock Classes="micro" Text="弱化 / 小字" />
+                    <TextBlock Classes="micro" Text="小字" />
                     <ColorPicker x:Name="TCMuted" Tag="CustomMutedText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                 </StackPanel>
@@ -221,8 +221,8 @@
             <Border Classes="row">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="2">
-                  <TextBlock Classes="section" Text="初始化界面" />
-                  <TextBlock Classes="muted" Text="启动画面那张卡片的颜色" />
+                  <TextBlock Classes="section" Text="启动画面" />
+                  <TextBlock Classes="muted" Text="启动时那张小卡片的颜色" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <StackPanel Spacing="4" Width="96">
@@ -234,7 +234,7 @@
                     <ColorPicker x:Name="TCSplashTitle" Tag="CustomSplashTitle" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                   <StackPanel Spacing="4" Width="96">
-                    <TextBlock Classes="micro" Text="正文 / 小字" />
+                    <TextBlock Classes="micro" Text="正文和小字" />
                     <ColorPicker x:Name="TCSplashText" Tag="CustomSplashText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
                   </StackPanel>
                 </StackPanel>
@@ -259,7 +259,7 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="2">
                   <TextBlock Classes="section" Text="恢复浅色默认" />
-                  <TextBlock Classes="muted" Text="自定义配色会重新变成浅色那套，之前的会被覆盖" />
+                  <TextBlock Classes="muted" Text="自定义配色会回到浅色那套，之前调的就没了" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="ghost" Content="恢复浅色默认" Click="ResetCustomTheme_Click" VerticalAlignment="Center" />
               </Grid>
@@ -312,7 +312,7 @@
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="场景壁纸动态预览" />
-                <TextBlock Classes="muted" Text="壁纸引擎的 scene 先只放静态帧" />
+                <TextBlock Classes="muted" Text="壁纸引擎的 scene 暂时只放静态帧" />
               </StackPanel>
               <CheckBox Grid.Column="1" x:Name="SceneAnimatedCheck" VerticalAlignment="Center"
                         Checked="SceneAnimated_Changed" Unchecked="SceneAnimated_Changed" />
@@ -405,7 +405,7 @@
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="动态壁纸帧率" />
-                <TextBlock Classes="muted" Text="这个功能不保证是否起效" />
+                <TextBlock Classes="muted" Text="这功能不保证管用" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <RadioButton Classes="seg" GroupName="WallFps" Tag="15" Content="省电" Checked="WallFps_Checked" />
@@ -507,7 +507,7 @@
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="安装器页" />
-                <TextBlock Classes="muted" Text="默认藏起来；打开后下载页多出「安装器」页签" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" Text="默认藏着；打开后下载页会多出一个「安装器」页签" TextWrapping="Wrap" />
               </StackPanel>
               <ToggleSwitch Grid.Column="1" x:Name="InstallerTabSwitch" VerticalAlignment="Center" IsCheckedChanged="InstallerTab_Toggled" />
             </Grid>
@@ -540,11 +540,11 @@
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="2">
                 <TextBlock Classes="section" Text="中文名库" />
-                <TextBlock x:Name="AdvWikiStatusText" Classes="muted" Text="内置快照" TextWrapping="Wrap" />
+                <TextBlock x:Name="AdvWikiStatusText" Classes="muted" Text="现在用的是：自带的那份" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <Button Classes="soft" Content="更新" Click="AdvUpdateWiki_Click" />
-                <Button Classes="ghost" Content="恢复内置" Click="AdvResetWiki_Click" />
+                <Button Classes="ghost" Content="用回自带的" Click="AdvResetWiki_Click" />
               </StackPanel>
             </Grid>
           </Border>

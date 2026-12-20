@@ -53,7 +53,7 @@
             <Button Classes="nav" Tag="launch" Click="Nav_Click">
               <StackPanel Orientation="Horizontal" Spacing="14">
                 <Panel Width="20" Height="20"><Path Data="M8,5 L19,12 L8,19 Z" Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="启动" />
+                <TextBlock Classes="navlabel" Text="主页" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Tag="settings" Click="Nav_Click">
@@ -178,13 +178,13 @@
     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Background="{DynamicResource BarBgBrush}">
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,0,0,0" VerticalAlignment="Center">
         <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" />
-        <TextBlock x:Name="TaskSummary" Classes="micro" Text="就绪" Foreground="{DynamicResource TextSubBrush}" />
+        <TextBlock x:Name="TaskSummary" Classes="micro" Text="没事干" Foreground="{DynamicResource TextSubBrush}" />
       </StackPanel>
       <ProgressBar x:Name="TaskBarProgress" Grid.Column="1" Height="2" Margin="16,0"
                    VerticalAlignment="Center" IsVisible="False" />
-      <Button x:Name="TaskBarButton" Grid.Column="2" Classes="link" Content="任务" Margin="0,0,14,0"
+      <Button x:Name="TaskBarButton" Grid.Column="2" Classes="link" Content="看看任务" Margin="0,0,14,0"
               VerticalAlignment="Center" IsVisible="False" Click="OpenTasks_Click" />
-      <TextBlock Grid.Column="3" Classes="micro" Text="AVALONIA 11.3 · .NET 10" Margin="0,0,14,0" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="3" Classes="micro" Text="AVALONIA 11.3，.NET 10" Margin="0,0,14,0" VerticalAlignment="Center" />
     </Grid>
   </Grid>
 </Window>

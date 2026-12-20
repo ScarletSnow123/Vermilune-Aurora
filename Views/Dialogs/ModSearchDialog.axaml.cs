@@ -26,7 +26,11 @@ public partial class ModSearchDialog : Window
         InitializeComponent();
         _target = target;
         _type = type;
-        TargetText.Text = $"{TitleFor(type)} · {target.Id} · {target.MinecraftVersion} · {LoaderName(target.Loader)}";
+        var loader = target.Loader == LoaderKind.Vanilla ? "" : VersionService.LoaderDisplay(target.Loader);
+        var where = type == ResourceType.Modpack || string.IsNullOrWhiteSpace(target.Id) ? "" : $"实例「{target.Id}」";
+        var mc = string.IsNullOrWhiteSpace(target.MinecraftVersion) ? "" : $"MC {target.MinecraftVersion}";
+        TargetText.Text = string.Join("，", new[] { TitleFor(type), where, mc, loader }
+            .Where(x => !string.IsNullOrWhiteSpace(x)));
         WindowDragHelper.Enable(this);
         Closed += (_, _) => _cts?.Cancel();
     }
@@ -111,14 +115,14 @@ public partial class ModSearchDialog : Window
             ResultList.ItemsSource = _results;
             _ = FillChineseTitlesAsync(_results);
             StatusText.Text = _results.Count == 0
-                ? "啥也没搜到。换英文名再试，或到 CurseForge 网页搜。"
-                : $"找到 {_results.Count} 个";
+                ? "啥也没搜到。换英文名再试试，或者直接去 CurseForge 网页上翻翻。"
+                : $"翻到 {_results.Count} 个";
             FileList.ItemsSource = null;
             InstallButton.IsEnabled = false;
         }
         catch (Exception ex)
         {
-            StatusText.Text = "搜索失败：" + ex.Message;
+            StatusText.Text = "搜索翻车了：" + ex.Message;
         }
     }
 
@@ -150,7 +154,7 @@ public partial class ModSearchDialog : Window
     {
         if (ResultList.SelectedItem is not ResourceProject project) return;
         SelectedText.Text = string.IsNullOrWhiteSpace(project.Summary) ? project.DisplayTitle : project.Summary;
-        StatusText.Text = "找可选文件…";
+        StatusText.Text = "翻翻有哪些文件…";
         try
         {
             var files = project.Source == ResourceSource.CurseForge
@@ -159,20 +163,20 @@ public partial class ModSearchDialog : Window
             FileList.ItemsSource = files;
             FileList.SelectedIndex = files.Count > 0 ? 0 : -1;
             InstallButton.IsEnabled = files.Count > 0;
-            StatusText.Text = files.Count == 0 ? "这个版本没有匹配的文件。" : $"{files.Count} 个文件";
+            StatusText.Text = files.Count == 0 ? "这个版本没有能用的文件。" : $"{files.Count} 个文件";
 
             SelectedText.Text = (string.IsNullOrWhiteSpace(project.Summary) ? project.DisplayTitle : project.Summary);
             var branches = files.SelectMany(f => f.Loaders)
                 .Where(x => !string.IsNullOrWhiteSpace(x))
-                .Select(x => x.ToUpperInvariant())
-                .Distinct()
+                .Select(ResourceText.LoaderName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             if (branches.Count > 1)
-                SelectedText.Text += "\n分支：" + string.Join(" / ", branches);
+                SelectedText.Text += "\n能跑在：" + string.Join("、", branches);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "拉文件列表失败：" + ex.Message;
+            StatusText.Text = "文件列表没拉到：" + ex.Message;
         }
     }
 
@@ -182,11 +186,11 @@ public partial class ModSearchDialog : Window
         if (FileList.SelectedItem is not ResourceFileInfo file) return;
 
         InstallButton.IsEnabled = false;
-        var task = TaskCenter.Begin($"装 Mod {project.DisplayTitle}");
+        var task = TaskCenter.Begin($"把 {project.DisplayTitle} 装进去");
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
-            Dispatcher.UIThread.Post(() => StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail));
+            Dispatcher.UIThread.Post(() => StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail));
         });
 
         try
@@ -200,13 +204,13 @@ public partial class ModSearchDialog : Window
                     ? await LauncherApp.I.CurseForge.InstallResourceAsync(project, file, _target, _type, progress, CancellationToken.None)
                     : await LauncherApp.I.Modrinth.InstallResourceAsync(project, file, _target, _type, progress, CancellationToken.None));
             task.Done();
-            StatusText.Text = $"装好了：{result.Name}";
-            (Owner as MainWindow)?.ShowToast("Mod 装好了", $"{result.Name} 已经在 {_target.Id} 的 mods 里。");
+            StatusText.Text = $"装好了，{result.Name}";
+            (Owner as MainWindow)?.ShowToast("装好了", $"{result.Name} 已经进「{_target.Id}」了。");
         }
         catch (Exception ex)
         {
             task.Fail(ex.Message);
-            StatusText.Text = "装失败了：" + ex.Message;
+            StatusText.Text = "没装成：" + ex.Message;
         }
         finally
         {
@@ -218,7 +222,7 @@ public partial class ModSearchDialog : Window
     {
         if (ResultList.SelectedItem is not ResourceProject project) return;
         var title = string.IsNullOrWhiteSpace(project.ChineseTitle) ? project.Title : project.ChineseTitle;
-        StatusText.Text = "去 MC 百科找一下…";
+        StatusText.Text = "去 MC 百科翻翻…";
         try
         {
             var url = await McmodService.GetDetailOrSearchAsync(title);
@@ -228,7 +232,7 @@ public partial class ModSearchDialog : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "MC 百科没找到：" + ex.Message;
+            StatusText.Text = "MC 百科那边没找到：" + ex.Message;
         }
     }
     private void OpenPage_Click(object? sender, RoutedEventArgs e)
@@ -238,7 +242,7 @@ public partial class ModSearchDialog : Window
             ? "https://modrinth.com/mod/" + project.Slug
             : project.WebsiteUrl;
         try { Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true }); }
-        catch (Exception ex) { StatusText.Text = "打开失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "网页没打开：" + ex.Message; }
     }
 
     private void Close_Click(object? sender, RoutedEventArgs e) => Close();

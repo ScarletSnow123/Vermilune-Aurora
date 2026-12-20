@@ -23,10 +23,41 @@ public sealed class ResourceProject
     public long Downloads { get; init; }
     public ResourceType Type { get; init; }
     public string WebsiteUrl { get; init; } = "";
-    /// <summary>项目支持的分支/加载器（Fabric / Forge …），用于详情里的“分支：”。</summary>
+    /// <summary>项目支持的分支/加载器（Fabric、Forge…），用于详情里的“能跑在：”。</summary>
     public List<string> Loaders { get; init; } = new();
     public string Initial => string.IsNullOrEmpty(DisplayTitle) ? "?" : DisplayTitle[..1].ToUpperInvariant();
-    public string DownloadsText => Downloads >= 1_000_000 ? $"{Downloads / 1_000_000.0:0.#}M" : Downloads >= 1000 ? $"{Downloads / 1000.0:0.#}K" : Downloads.ToString();
+    public string DownloadsText
+    {
+        get
+        {
+            if (Downloads >= 100_000_000) return (Downloads / 100_000_000.0).ToString("0.#") + " 亿次下载";
+            if (Downloads >= 10_000) return (Downloads / 10_000.0).ToString("0") + " 万次下载";
+            return Downloads + " 次下载";
+        }
+    }
+}
+
+/// <summary>资源展示用的小工具：把 Modrinth / CurseForge 里的加载器代号写成给人看的名字。</summary>
+public static class ResourceText
+{
+    public static string LoaderName(string? loader)
+    {
+        var raw = (loader ?? "").Trim();
+        return raw.ToLowerInvariant() switch
+        {
+            "fabric" => "Fabric",
+            "forge" => "Forge",
+            "neoforge" => "NeoForge",
+            "quilt" => "Quilt",
+            "liteloader" => "LiteLoader",
+            "legacyfabric" => "Legacy Fabric",
+            "rift" => "Rift",
+            "iris" => "Iris",
+            "optifine" => "OptiFine",
+            "minecraft" => "Minecraft",
+            _ => raw
+        };
+    }
 }
 
 public sealed class ResourceDependency
@@ -54,9 +85,18 @@ public sealed class ResourceFileInfo
     {
         get
         {
-            var mc = GameVersions.Count == 0 ? "" : " · " + string.Join("/", GameVersions.Take(2));
-            var loader = Loaders.Count == 0 ? "" : " · " + string.Join("/", Loaders);
-            return (string.IsNullOrEmpty(VersionNumber) ? Name : VersionNumber) + mc + loader;
+            var title = string.IsNullOrEmpty(VersionNumber) ? Name : VersionNumber;
+            var mc = GameVersions.Count == 0 ? "" : "，MC " + string.Join("、", GameVersions.Take(2));
+            // 版本号里已经带了加载器（CurseForge 的 displayName 常这样）就不再重复；
+            // minecraft 只是“原版可跑”的标记，有 MC 版本就够了，不单独列出来。
+            var extraLoaders = Loaders
+                .Where(x => !x.Equals("minecraft", StringComparison.OrdinalIgnoreCase))
+                .Where(x => !title.Contains(ResourceText.LoaderName(x), StringComparison.OrdinalIgnoreCase))
+                .Select(ResourceText.LoaderName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var loader = extraLoaders.Count == 0 ? "" : "，" + string.Join("、", extraLoaders);
+            return title + mc + loader;
         }
     }
 }
@@ -131,7 +171,7 @@ public static class ModpackInstaller
         var done = 0;
         var failed = 0;
         var semaphore = new SemaphoreSlim(8);
-        progress?.Report(new DownloadProgress { Stage = "下载整合包文件", Current = 0, Total = list.Count, Detail = $"{list.Count} 个文件" });
+        progress?.Report(new DownloadProgress { Stage = "下整合包里的文件", Current = 0, Total = list.Count, Detail = $"总共 {list.Count} 个文件" });
         var tasks = list.Select(async f =>
         {
             await semaphore.WaitAsync(ct);
@@ -151,7 +191,7 @@ public static class ModpackInstaller
                 var d = Interlocked.Increment(ref done);
                 semaphore.Release();
                 if (d % 4 == 0 || d == list.Count)
-                    progress?.Report(new DownloadProgress { Stage = "下载整合包文件", Current = d, Total = list.Count, Detail = $"{d}/{list.Count}" });
+                    progress?.Report(new DownloadProgress { Stage = "下整合包里的文件", Current = d, Total = list.Count, Detail = $"下了 {d} 个，总共 {list.Count} 个" });
             }
         });
         await Task.WhenAll(tasks);
@@ -211,7 +251,7 @@ public static class ModpackInstaller
         await LauncherApp.I.EnsureJavaAsync();
         var major = VersionResolver.InferJavaMajor(mc, "");
         var java = LauncherApp.I.Java.Pick(major, LauncherApp.I.Settings.JavaPath)
-                   ?? throw new InvalidOperationException($"安装 Forge 需要 Java {major}。");
+                   ?? throw new InvalidOperationException($"装 Forge 得先有 Java {major}。");
         return await LauncherApp.I.Forge.InstallAsync(mc, forgeVersion, LauncherApp.I.MinecraftDir, java.Path, progress, ct);
     }
 }

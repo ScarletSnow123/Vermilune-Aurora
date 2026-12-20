@@ -139,7 +139,7 @@ public partial class MainWindow : Window
         {
             await Dialogs.MessageDialog.InfoAsync(this, "这是基岩版的东西",
                 "拖进来的有：\n" + string.Join("\n", bedrock.Select(x => Path.GetFileName(x.Path))) +
-                "\n\n这些是基岩版（手机/主机版）的资源包或存档，Java 版 Minecraft 装不了。");
+                "\n\n这些是基岩版（手机、主机上的那个版本）的资源包或存档，Java 版 Minecraft 装不了。");
         }
 
         if (recognized.Count == 0) return;
@@ -154,7 +154,7 @@ public partial class MainWindow : Window
 
         var summary = string.Join("\n", recognized
             .GroupBy(x => x.Kind.Label)
-            .Select(g => $"{g.Key} × {g.Count()}"));
+            .Select(g => $"{g.Key} {g.Count()} 个"));
         var where = target is null ? "" : $"\n\n装到实例「{target.DisplayName}」里。";
         if (!await Dialogs.MessageDialog.ShowAsync(this, "拖了点东西进来",
                 summary + where + "\n\n开装吗？", "装吧", "算了"))
@@ -256,7 +256,7 @@ public partial class MainWindow : Window
     private async Task InstallDroppedModpackAsync(string archive)
     {
         var name = Path.GetFileNameWithoutExtension(archive);
-        var task = TaskCenter.Begin("安装整合包 " + name);
+        var task = TaskCenter.Begin("装整合包 " + name);
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
@@ -268,7 +268,7 @@ public partial class MainWindow : Window
             var result = await LocalModpackService.InstallAsync(zipPath, name, progress, CancellationToken.None);
             task.Done();
             LauncherApp.I.Versions.Refresh();
-            ShowToast("整合包装好了", $"「{result.Name}」建好了，共 {result.Files} 个文件。");
+            ShowToast("整合包弄好了", $"「{result.Name}」建好了，一共 {result.Files} 个文件。");
             Log.Info($"拖入整合包安装完成：{result.Name}（{result.Files} 个文件）");
         }
         catch (Exception ex)
@@ -483,16 +483,17 @@ public partial class MainWindow : Window
         {
             TaskBarProgress.IsVisible = false;
             TaskSummary.Text = TaskCenter.Tasks.Count > 0
-                ? $"没事干了 · {TaskCenter.Tasks.Count} 个任务"
-                : "就绪";
-            TaskBarButton.Content = "任务";
+                ? $"没事干了，{TaskCenter.Tasks.Count} 个任务"
+                : "没事干";
+            TaskBarButton.Content = "看看任务";
             return;
         }
 
         TaskBarProgress.IsVisible = true;
         TaskBarProgress.Value = running.BarValue;
-        TaskSummary.Text = (count > 1 ? $"{count} 个任务在跑 · " : "") + running.Title + " · " + running.PercentText;
-        TaskBarButton.Content = "打开任务";
+        TaskSummary.Text = (count > 1 ? $"{count} 个任务在跑，" : "") + running.Title +
+                           (string.IsNullOrEmpty(running.PercentText) ? "" : "，" + running.PercentText);
+        TaskBarButton.Content = "看看任务";
     }
 
     private Dialogs.TaskListWindow? _taskWindow;
@@ -977,11 +978,11 @@ public partial class MainWindow : Window
     private async Task ShotDialogAsync()
     {
         var dialog = new Dialogs.MessageDialog();
-        dialog.TitleText.Text = "删除实例";
-        dialog.BodyText.Text = "确定要删除「YSMMM」吗？\n实例目录会移到回收站，存档与 Mod 会一起删除。";
-        dialog.OkButton.Content = "删除";
+        dialog.TitleText.Text = "删实例";
+        dialog.BodyText.Text = "真要把「YSMMM」删了？\n实例目录会挪进回收站，存档和 Mod 就一起没了。";
+        dialog.OkButton.Content = "删吧";
         dialog.OkButton.Classes.Add("danger");
-        dialog.CancelButton.Content = "取消";
+        dialog.CancelButton.Content = "算了";
         _ = dialog.ShowDialog<bool?>(this);
         await Task.Delay(700);
         try
@@ -1198,7 +1199,7 @@ public partial class MainWindow : Window
         if (args.Contains("--shot-update"))
         {
             var fake = new UpdateInfo("9.9.9", "Vermilune Aurora 9.9.9", "https://github.com/ScarletSnow123/Vermilune-Aurora/releases",
-                "· 更新说明示例：修了一堆小问题\n· 边栏动画更顺\n· 皮肤列表去重\n· 同步页自动识别可同步目录");
+                "更新说明示例：修了一堆小问题\n边栏动画更顺\n皮肤列表去重\n同步页自动识别可同步目录");
             _ = ShotUpdateAsync(fake);
             return;
         }
@@ -1220,7 +1221,7 @@ public partial class MainWindow : Window
         if (!args.Any(a => a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase))) return;
         if (args.Contains("--task-test"))
         {
-            var fake = TaskCenter.Begin("测试任务");
+            var fake = TaskCenter.Begin("测试一下");
             var cancelTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             cancelTimer.Tick += (_, _) =>
             {

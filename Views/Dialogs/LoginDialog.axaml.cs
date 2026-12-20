@@ -50,7 +50,7 @@ public partial class LoginDialog : Window
             LauncherApp.I.Save();
             LauncherApp.I.RaiseSettingsChanged();
             _completed = true;
-            StatusText.Text = "登录成功，欢迎回来：" + profile.Name;
+            StatusText.Text = "登上了，欢迎回来：" + profile.Name;
             Close(true);
         }
         catch (OperationCanceledException)
@@ -59,7 +59,7 @@ public partial class LoginDialog : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "登录失败：" + ex.Message;
+            StatusText.Text = "登录没成：" + ex.Message;
         }
     }
 
@@ -71,13 +71,13 @@ public partial class LoginDialog : Window
             if (clipboard is not null) await clipboard.SetTextAsync(CodeText.Text ?? "");
             StatusText.Text = "复制好了，去浏览器里粘贴。";
         }
-        catch (Exception ex) { StatusText.Text = "复制失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "没复制上：" + ex.Message; }
     }
 
     private void OpenPage_Click(object? sender, RoutedEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo { FileName = _verificationUri, UseShellExecute = true }); }
-        catch (Exception ex) { StatusText.Text = "打开失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "页面没打开：" + ex.Message; }
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e)

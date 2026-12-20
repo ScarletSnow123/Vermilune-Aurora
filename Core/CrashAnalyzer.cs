@@ -76,38 +76,38 @@ public static class CrashAnalyzer
 
         AddPattern(findings, all, "OOM", ModIssueSeverity.Critical,
             @"OutOfMemoryError|Java heap space|GC overhead limit exceeded|insufficient memory",
-            "内存不足",
-            "游戏在分配内存时失败，通常是整合包所需内存超过 -Xmx 设置。",
-            "在版本「修改」里调高内存，并确认使用 64 位 Java；如果已经给了 8G 以上，检查是否装了内存泄漏类 Mod。",
+            "内存不够用了",
+            "游戏要内存没要到，一般是整合包吃的内存超过了 -Xmx 给的那点。",
+            "去版本「修改」里把内存调大点，顺便确认用的是 64 位 Java；要是已经给了 8G 还爆，那就查查是不是装了会漏内存的 Mod。",
             @"OutOfMemoryError|Java heap space");
 
         AddPattern(findings, all, "JAVA_VERSION", ModIssueSeverity.Critical,
             @"UnsupportedClassVersionError|class file version \d+|requires Java \d+|Java \d+ .*not supported|Only Java \d+",
-            "Java 主版本不兼容",
-            "当前 Java 版本无法运行这个 Minecraft / 加载器 / Mod。",
-            "在版本「修改」中改用该版本要求的 Java（1.16.5 及以下通常用 Java 8，1.17 用 16/17，1.18-1.20.4 用 17，1.20.5+ 用 21）。",
+            "Java 版本对不上",
+            "当前这个 Java 跑不动这份 Minecraft、加载器或者 Mod。",
+            "去版本「修改」里换成这个版本要的 Java：1.16.5 及以下一般用 Java 8，1.17 用 16 或 17，1.18 到 1.20.4 用 17，1.20.5 往后用 21。",
             @"UnsupportedClassVersionError|class file version|requires Java");
 
         AddDependencyFindings(findings, all, loader);
         AddPattern(findings, all, "MOD_DUPLICATE", ModIssueSeverity.Critical,
             @"Duplicate mods|duplicate mod|Found duplicate mods|DuplicateModsFoundException|duplicate Mod ID",
-            "Mod 重复安装",
-            "同一个 Mod（或同一个 Mod ID）出现了多个文件，加载器拒绝继续。",
-            "打开 mods 文件夹，只保留一个版本；注意检查 .jar 和 .jar.disabled 是否同时存在。",
+            "同一个 Mod 装了两份",
+            "同一个 Mod（或者同一个 Mod ID）冒出好几个文件，加载器直接不干了。",
+            "打开 mods 文件夹，只留一个版本；顺便看看 .jar 和 .jar.disabled 是不是同时躺在那儿。",
             @"Duplicate mods|DuplicateModsFoundException|duplicate mod");
 
         AddPattern(findings, all, "MIXIN", ModIssueSeverity.Critical,
             @"Mixin apply failed|MixinApplyError|Critical injection failure|MixinTransformerError|org\.spongepowered\.asm\.mixin.*(?:failed|error)",
-            "Mixin 注入失败",
-            "某个 Mod 的 Mixin 与游戏或其他 Mod 的代码冲突，常见于版本不匹配或两个优化 Mod 同时安装。",
-            "优先移除最近安装的 Mod，或检查其是否适配当前 Minecraft / 加载器版本；OptiFine 与 Sodium 类模组不要混装。",
+            "Mixin 注入没成功",
+            "某个 Mod 的 Mixin 跟游戏或者别的 Mod 的代码撞车了，多半是版本对不上，或者同时装了两个优化 Mod。",
+            "先卸掉最近装的 Mod，或者看看它跟当前 Minecraft 和加载器版本合不合；OptiFine 和 Sodium 这类别混着装。",
             @"Mixin apply failed|Critical injection failure|MixinApplyError");
 
         AddPattern(findings, all, "LINKAGE", ModIssueSeverity.Critical,
             @"NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|IncompatibleClassChangeError|AbstractMethodError|NoSuchFieldError",
-            "Mod 之间 API 不兼容",
-            "某个 Mod 调用了不存在的类或方法，通常是 Mod 版本与游戏/加载器/前置版本不匹配。",
-            "根据下方堆栈定位 Mod，更新或移除它；同时确认所有前置 Mod 与游戏版本一致。",
+            "Mod 调用了不存在的类或方法",
+            "某个 Mod 去调一个根本不存在的类或方法，多半是 Mod 版本和游戏、加载器或前置版本对不上。",
+            "顺着下面的堆栈找到那个 Mod，更新或者删掉；顺便确认所有前置 Mod 跟游戏版本对得上。",
             @"NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|IncompatibleClassChangeError");
 
         var missingLibrary = Regex.Match(all,
@@ -120,11 +120,11 @@ public static class CrashAnalyzer
             {
                 Code = "MISSING_LIBRARY",
                 Severity = ModIssueSeverity.Critical,
-                Title = "运行库文件缺失",
-                Detail = "启动器把某个库加入了 classpath，但对应文件不存在。\n" +
+                Title = "运行库文件不见了",
+                Detail = "启动器往 classpath 里塞了个库，可对应的文件根本不在。\n" +
                          (path.Length > 0 ? "缺失路径：" + path + "\n" : "") +
-                         "常见于 Forge 库被删除、杀毒软件隔离或下载不完整。",
-                Suggestion = "在版本「修改」里重新安装 / 修复 Forge；确认 libraries 下对应文件存在；把 .minecraft 和 Java 加入杀毒白名单。",
+                         "一般是 Forge 库被删了、被杀毒软件隔离了，或者压根没下完。",
+                Suggestion = "去版本「修改」里重装或修一下 Forge；看看 libraries 下那个文件在不在；再把 .minecraft 和 Java 加进杀毒白名单。",
                 Evidence = path.Length > 400 ? path[..400] : path
             });
         }
@@ -132,9 +132,9 @@ public static class CrashAnalyzer
         {
             AddPattern(findings, all, "MISSING_LIBRARY", ModIssueSeverity.Critical,
                 @"Invalid paths argument|contained no existing paths|No existing paths",
-                "运行库文件缺失",
-                "游戏启动时找不到 classpath 中的某个库文件，通常是 Forge 库缺失或被杀毒软件隔离。",
-                "重新安装 / 修复 Forge，检查 libraries 目录，并把 .minecraft 加入杀毒白名单。",
+                "运行库文件不见了",
+                "游戏启动时在 classpath 里找不到某个库文件，一般是 Forge 库缺了，或者被杀毒软件隔离了。",
+                "重装或修一下 Forge，翻翻 libraries 目录，再把 .minecraft 加进杀毒白名单。",
                 @"Invalid paths argument|contained no existing paths");
         }
 
@@ -152,110 +152,110 @@ public static class CrashAnalyzer
             {
                 Code = "MODULE_CONFLICT",
                 Severity = ModIssueSeverity.Critical,
-                Title = "Mod 模块冲突（重复导出包）",
-                Detail = $"模块 {a} 和 {b} 都向 {target} 导出了包 {package}，Java 模块系统拒绝启动。\n" +
-                         "这通常出现在 Forge 上使用 Sinytra Connector 加载 Fabric 渲染 Mod 时。",
-                Suggestion = $"先在 mods 文件夹里搜索并移除与模块 {target} 对应的 Mod（它可能是通过 Sinytra Connector 加载的 Fabric Mod）。\n" +
-                             "如果目标模块是 sodium / embeddium / sodiumextras，只保留一个渲染器；否则直接移除该 Mod 再试。\n" +
-                             "如果仍然报错，移除 Sinytra Connector 以及依赖它的 Fabric Mod，或换用 Forge 原生版本。" +
+                Title = "两个 Mod 模块抢着导同一个包",
+                Detail = $"模块 {a} 和 {b} 都往 {target} 里导了同一个包 {package}，Java 模块系统直接拒绝启动。\n" +
+                         "这种情况通常出在 Forge 上用 Sinytra Connector 加载 Fabric 渲染 Mod 的时候。",
+                Suggestion = $"先在 mods 文件夹里找到并删掉跟模块 {target} 对应的 Mod（它可能是走 Sinytra Connector 加载的 Fabric Mod）。\n" +
+                             "如果目标模块是 sodium、embeddium 或 sodiumextras，就只留一个渲染器；不然就直接把它删了再试。\n" +
+                             "还报错的话，把 Sinytra Connector 和依赖它的 Fabric Mod 一起拿掉，或者换成 Forge 原生版本。" +
                              (connector
-                                 ? "\n日志中检测到 Sinytra Connector：如果移除一个 Mod 后又换成另一个模块冲突，说明 Connector 整体不兼容，建议直接移除 Connector 和依赖它的 Fabric Mod，或改用 Fabric 实例。"
+                                 ? "\n日志里看到 Sinytra Connector 了：要是删完一个 Mod 又冒出另一个模块冲突，那多半是 Connector 整体不兼容，建议直接把 Connector 和依赖它的 Fabric Mod 都删了，或者换个 Fabric 实例。"
                                  : ""),
-                Evidence = $"模块 {a} / {b} 重复导出 {package}；目标模块：{target}"
+                Evidence = $"模块 {a} 和 {b} 重复导出 {package}；目标模块：{target}"
             });
         }
         else
         {
             AddPattern(findings, all, "MODULE_CONFLICT", ModIssueSeverity.Critical,
                 @"java\.lang\.module\.ResolutionException|export package .* to module",
-                "Mod 模块冲突",
-                "多个 Mod / 加载器模块同时导出了同一个 Java 包，模块系统拒绝启动。",
-                "优先移除最近安装的渲染类 Mod；Forge + Sinytra Connector 环境下先检查 Sodium Extras、Embeddium、Sodium 是否混装。",
+                "Mod 模块撞车了",
+                "好几个 Mod 或加载器模块同时导出同一个 Java 包，模块系统不干了。",
+                "先删最近装的渲染类 Mod；Forge 加 Sinytra Connector 的环境里，先看看 Sodium Extras、Embeddium、Sodium 是不是混着装在一起了。",
                 @"java\.lang\.module\.ResolutionException|export package .* to module");
         }
 
         AddPattern(findings, all, "GRAPHICS", ModIssueSeverity.Warning,
             @"GLFW error|Failed to create window|Pixel format not accelerated|The driver does not appear to support OpenGL|EXCEPTION_ACCESS_VIOLATION|nvoglv|atio6axx|ig\d+icd|OpenGL (?:error|failed|context)",
-            "显卡 / OpenGL 初始化异常",
-            "游戏无法创建窗口或图形上下文，可能由显卡驱动、远程桌面、双显卡切换或渲染 Mod 引起。",
-            "更新显卡驱动；笔记本切换到独显；关闭 OptiFine/Sodium 等渲染 Mod 后重试；避免在远程桌面里启动。",
+            "显卡或 OpenGL 没初始化起来",
+            "游戏开不出窗口，或者建不了图形上下文，可能是显卡驱动、远程桌面、双显卡切换，或者渲染 Mod 搞的。",
+            "更新显卡驱动；笔记本切到独显；把 OptiFine、Sodium 这类渲染 Mod 先关了再试；尽量别在远程桌面里启动。",
             @"GLFW error|EXCEPTION_ACCESS_VIOLATION|Pixel format not accelerated");
 
         AddPattern(findings, all, "CORRUPT_JAR", ModIssueSeverity.Critical,
             @"ZipException|invalid CEN header|Error reading zip|zip END header not found|Invalid signature file",
-            "Mod / 运行库文件损坏",
-            "某个 jar 下载不完整或已损坏，Java 无法读取。",
-            "重新下载对应的 Mod 或运行库；检查磁盘空间与杀毒软件隔离区。",
+            "Mod 或运行库文件坏了",
+            "某个 jar 没下完整或者已经坏了，Java 读不出来。",
+            "把对应的 Mod 或运行库重新下一次；顺便看看磁盘空间够不够、杀毒软件隔离区里有没有它。",
             @"ZipException|invalid CEN header|Error reading zip");
 
         AddPattern(findings, all, "ACCESS", ModIssueSeverity.Warning,
             @"AccessDeniedException|Permission denied|拒绝访问|The process cannot access the file",
-            "文件被占用或没有写入权限",
-            "游戏无法读取/写入配置、日志或 Mod 文件，常见于杀毒软件、同步盘或只读目录。",
-            "把游戏目录移出 OneDrive/同步盘；将启动器与 .minecraft 加入杀毒软件白名单；避免在 Program Files 下运行。",
+            "文件被占着，或者没权限写",
+            "游戏读不了或写不了配置、日志、Mod 文件，一般是杀毒软件、同步盘或者只读目录干的。",
+            "把游戏目录挪出 OneDrive 这类同步盘；把启动器和 .minecraft 加进杀毒白名单；别放在 Program Files 底下跑。",
             @"AccessDeniedException|Permission denied|The process cannot access the file");
 
         AddPattern(findings, all, "FABRIC_INCOMPAT", ModIssueSeverity.Critical,
             @"Incompatible mod set!|A potential solution has been determined|incompatible mods|which is missing!",
-            "Fabric 判定 Mod 组合不兼容",
-            "Fabric Loader 检测到缺失前置或版本冲突，通常会在日志里列出具体 Mod。",
-            "按日志中列出的 Mod 名称检查版本；先更新 Fabric API，再逐个排查最近安装的 Mod。",
+            "Fabric 说这堆 Mod 凑不到一起",
+            "Fabric Loader 发现缺前置或者版本冲突，一般会把具体是哪个 Mod 列在日志里。",
+            "照着日志里列出的 Mod 名字对版本；先把 Fabric API 更新了，再一个个排查最近装的 Mod。",
             @"Incompatible mod set!|A potential solution has been determined");
 
         AddPattern(findings, all, "FORGE_DEP", ModIssueSeverity.Critical,
             @"Missing or unsupported mandatory dependencies|Missing dependencies|Mod ID: '",
-            "Forge 缺少强制前置",
-            "Forge 在加载阶段发现某个 Mod 的 mandatory 依赖不存在。",
-            "按日志里的 Mod ID 安装对应前置，或移除要求它的 Mod。",
+            "Forge 发现缺了必须装的前置",
+            "Forge 加载的时候发现某个 Mod 的 mandatory 依赖根本没装。",
+            "按日志里的 Mod ID 把对应前置装上，或者把要它的那个 Mod 删了。",
             @"Missing or unsupported mandatory dependencies|Missing dependencies");
 
         AddPattern(findings, all, "FORGE_MOD_LOAD", ModIssueSeverity.Critical,
             @"ModLoadingException|Mod loading has failed|Loading errors encountered|InvalidModFileException|Invalid mod file|not a valid mod file|Missing coremod|Coremod .* (?:missing|failed)",
-            "Forge Mod 加载失败",
-            "Forge 在构建 Mod 列表时发现某个 jar 不是有效 Mod、缺少 coremod 或加载器版本不匹配。",
-            "先移除最近安装的 Mod；确认它是 Forge 版而不是 Fabric 版；检查 mods.toml / neoforge.mods.toml 是否完整。",
+            "Forge 加载 Mod 没成功",
+            "Forge 整理 Mod 列表时发现某个 jar 不像个有效 Mod、缺 coremod，或者加载器版本对不上。",
+            "先把最近装的 Mod 拿掉；确认它是 Forge 版不是 Fabric 版；再翻翻 mods.toml 或 neoforge.mods.toml 完不完整。",
             @"ModLoadingException|Mod loading has failed|InvalidModFileException|not a valid mod file|Missing coremod");
 
         AddPattern(findings, all, "NATIVE_LIB", ModIssueSeverity.Critical,
             @"UnsatisfiedLinkError|no [\w.-]+ in java\.library\.path|Failed to locate library|Native library .* already loaded|java\.lang\.UnsatisfiedLinkError",
-            "本地运行库 / Java 架构不匹配",
-            "游戏加载 LWJGL、OpenGL 或其他本地库失败，常见于 32 位 Java、natives 缺失或与其他启动器混用运行库。",
-            "确认使用 64 位 Java；在版本「修改」里重新补全运行库；不要混用不同启动器的 natives 目录。",
+            "本地运行库或 Java 架构对不上",
+            "游戏加载 LWJGL、OpenGL 或别的本地库时失败了，一般是 32 位 Java、natives 缺失，或者跟别的启动器混用了运行库。",
+            "确认用的是 64 位 Java；去版本「修改」里把运行库补全；别把不同启动器的 natives 目录混着用。",
             @"UnsatisfiedLinkError|java\.library\.path|Failed to locate library");
 
         AddPattern(findings, all, "MOD_CONFIG", ModIssueSeverity.Critical,
             @"ConfigException|Failed to load config|Could not load config|NightConfig|Error loading config|TOML.*(?:parse|config)|JsonParseException.*config",
-            "Mod 配置文件损坏",
-            "某个 Mod 的配置文件无法解析，常见于版本更新后旧配置格式不兼容。",
-            "删除 config 目录中对应 Mod 的配置文件后重启；或先备份再让游戏重新生成。",
+            "Mod 的配置文件坏了",
+            "某个 Mod 的配置文件读不了，一般是版本更新后旧配置格式跟不上了。",
+            "把 config 里对应 Mod 的配置文件删了再重启；不放心就先备份一份，让游戏重新生成。",
             @"ConfigException|Failed to load config|NightConfig|Error loading config");
 
         AddPattern(findings, all, "DATAPACK", ModIssueSeverity.Warning,
             @"Failed to load datapack|Couldn't parse pack\.mcmeta|pack\.mcmeta|Invalid pack format|DataPack.*(?:error|failed)|Failed to load pack",
-            "数据包 / 资源包格式不兼容",
-            "pack.mcmeta 中的 pack_format 与当前 Minecraft 版本不匹配，或数据包内容损坏。",
-            "移除最近添加的数据包/资源包；确认 pack_format 与游戏版本一致，或改用适配当前版本的版本。",
+            "数据包或资源包格式对不上",
+            "pack.mcmeta 里的 pack_format 跟当前 Minecraft 版本对不上，或者数据包内容坏了。",
+            "把最近加的数据包或资源包拿掉；确认 pack_format 跟游戏版本一致，或者换一个适配当前版本的。",
             @"Failed to load datapack|pack\.mcmeta|Invalid pack format|Failed to load pack");
 
         AddPattern(findings, all, "WORLD_CORRUPT", ModIssueSeverity.Critical,
             @"Region file .* is missing|Chunk .* is missing|Exception reading .*\.mca|RegionFile|corrupt chunk|Failed to load world|Level .* (?:corrupt|missing)|Error loading world",
-            "存档 / 区域文件损坏",
-            "世界存档中的区域文件缺失或损坏，游戏无法读取该区块。",
-            "先从 backups 恢复存档；不要直接删除 region 文件；如果只在某个 Mod 更新后出现，回退该 Mod 或新建世界测试。",
+            "存档或区域文件坏了",
+            "存档里的区域文件缺了或者坏了，游戏读不了那个区块。",
+            "先从 backups 里恢复存档；别直接删 region 文件；要是只在某个 Mod 更新后才出现，把那个 Mod 退回去，或者新建个世界试试。",
             @"Region file .* is missing|Chunk .* is missing|Exception reading .*\.mca|Failed to load world");
 
         AddPattern(findings, all, "NETWORK", ModIssueSeverity.Warning,
             @"UnknownHostException|ConnectException|SSLHandshakeException|Connection refused|Failed to connect|Connection timed out",
-            "网络连接失败",
-            "游戏或登录服务连接超时/被拒绝，可能是服务器离线、DNS、代理或防火墙导致。",
-            "检查服务器地址和端口；关闭代理/VPN 后重试；确认防火墙没有拦截 Java。",
+            "网连不上",
+            "游戏或者登录服务连超时了、被拒了，可能是服务器离线，也可能是 DNS、代理或防火墙在拦。",
+            "看看服务器地址和端口填对没有；把代理或 VPN 关了再试；确认防火墙没拦 Java。",
             @"UnknownHostException|ConnectException|SSLHandshakeException|Connection refused|Connection timed out");
 
         AddPattern(findings, all, "AUTH_SESSION", ModIssueSeverity.Warning,
             @"AuthenticationException|Invalid session|Failed to login: Invalid session|Multiplayer login failed|Failed to verify username",
-            "登录会话失效",
-            "账号令牌或会话已失效，常见于切换账号、长时间未启动或服务端开启正版验证。",
-            "重新登录账号后再启动；确认服务端 online-mode 与客户端账号类型一致。",
+            "登录状态过期了",
+            "账号令牌或者会话已经失效了，常见于切过账号、很久没启动，或者服务端开了正版验证。",
+            "重新登一下账号再启动；确认服务端的 online-mode 跟客户端账号类型对得上。",
             @"Invalid session|Failed to login: Invalid session|AuthenticationException");
 
         // 从崩溃报告里提取 Suspected Mods
@@ -315,9 +315,9 @@ public static class CrashAnalyzer
             {
                 Severity = ModIssueSeverity.Info,
                 Code = "SUSPECTED_MODS",
-                Title = hasCrash ? "崩溃信息中提到的 Mod" : "日志中提到的 Mod",
+                Title = hasCrash ? "崩溃信息里点名的 Mod" : "日志里点名的 Mod",
                 Detail = string.Join("、", suspected),
-                Suggestion = "这些 Mod 与日志相关，排查时优先从它们开始。"
+                Suggestion = "这些 Mod 跟日志脱不了干系，排查先从它们下手。"
             });
         }
 
@@ -331,7 +331,7 @@ public static class CrashAnalyzer
                         Severity = ModIssueSeverity.Warning,
                         Code = f.Code,
                         Title = f.Title,
-                        Detail = f.Detail + "（日志中出现，但本次没有生成崩溃报告，可能已被 Mod 捕获。）",
+                        Detail = f.Detail + "（日志里看到了，但这次没生成崩溃报告，可能早被 Mod 自己吃掉了。）",
                         Suggestion = f.Suggestion,
                         Evidence = f.Evidence,
                         Files = f.Files,
@@ -346,16 +346,16 @@ public static class CrashAnalyzer
             {
                 Severity = ModIssueSeverity.Critical,
                 Code = "CRASH_UNKNOWN",
-                Title = "游戏崩溃，但没有匹配到已知模式",
-                Detail = string.IsNullOrEmpty(description) ? "崩溃报告里没有可识别的描述。" : description,
-                Suggestion = "打开崩溃报告查看第一个 Caused by；尝试移除最近安装的 Mod，或把日志发到社区求助。",
+                Title = "游戏崩了，但没对上号",
+                Detail = string.IsNullOrEmpty(description) ? "崩溃报告里没留下能看懂的描述。" : description,
+                Suggestion = "打开崩溃报告看第一个 Caused by；把最近装的 Mod 拿掉试试，或者把日志发到社区让人帮忙看看。",
                 Files = crashFile is null ? new List<string>() : new List<string> { crashFile }
             });
         }
 
         var summary = hasCrash
-            ? (findings.FirstOrDefault(f => f.Severity == ModIssueSeverity.Critical)?.Title ?? "检测到崩溃，但没有明确结论")
-            : (findings.Count > 0 ? findings[0].Title : "未发现崩溃记录");
+            ? (findings.FirstOrDefault(f => f.Severity == ModIssueSeverity.Critical)?.Title ?? "确实崩了，但没看出个所以然")
+            : (findings.Count > 0 ? findings[0].Title : "没找到崩溃记录");
         if (hasCrash && !string.IsNullOrEmpty(description)) summary = description;
 
         return new CrashAnalysis
@@ -466,20 +466,20 @@ public static class CrashAnalyzer
                                           id.Equals("connectormod", StringComparison.OrdinalIgnoreCase) ||
                                           id.Equals("fabricloader", StringComparison.OrdinalIgnoreCase));
         var detail = ids.Count > 0
-            ? "日志中提到的前置 Mod ID：" + string.Join("、", ids)
-            : "日志显示某个 Mod 的强制前置缺失。";
+            ? "日志里点到的前置 Mod ID：" + string.Join("、", ids)
+            : "日志里说某个 Mod 缺了必须装的前置。";
         list.Add(new CrashFinding
         {
             Severity = ModIssueSeverity.Critical,
             Code = fabricOnForge ? "FABRIC_ON_FORGE" : "MISSING_DEPENDENCY",
-            Title = fabricOnForge ? "Fabric Mod 缺少 Connector / Fabric API" : "前置 Mod 未安装",
+            Title = fabricOnForge ? "Fabric Mod 缺了 Connector 或 Fabric API" : "前置 Mod 没装",
             Detail = fabricOnForge
-                ? detail + "\n当前是 Forge 环境，但日志里的 Mod 需要 Fabric API 或 Sinytra Connector。"
+                ? detail + "\n现在跑的是 Forge，可日志里的 Mod 要的是 Fabric API 或 Sinytra Connector。"
                 : detail,
             Suggestion = fabricOnForge
-                ? "这些是 Fabric Mod，不能只把 jar 放进 Forge 的 mods 文件夹。\n" +
-                  "要么移除对应的 Fabric Mod（如 Continuity），要么安装匹配版本的 Sinytra Connector 和 Fabric API；更稳妥的做法是改用 Fabric 实例。"
-                : "安装对应前置（注意与游戏、加载器版本一致）；如果已经安装，检查是否被禁用或版本范围不符。",
+                ? "这些是 Fabric Mod，光把 jar 丢进 Forge 的 mods 文件夹可不行。\n" +
+                  "要么把对应的 Fabric Mod 删掉（比如 Continuity），要么装好版本对得上的 Sinytra Connector 和 Fabric API；更省心的办法是干脆用 Fabric 实例。"
+                : "把对应前置装上（注意跟游戏、加载器版本对得上）；要是已经装了，看看是不是被禁用了，或者版本范围对不上。",
             Evidence = ExtractEvidence(text, @"Missing or unsupported mandatory dependencies|Mod ID: '"),
             ModIds = ids
         });

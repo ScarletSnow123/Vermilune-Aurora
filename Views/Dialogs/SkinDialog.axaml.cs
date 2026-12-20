@@ -61,13 +61,13 @@ public partial class SkinDialog : Window
         }
         catch (Exception ex)
         {
-            InfoText.Text = "读取皮肤失败：" + ex.Message;
+            InfoText.Text = "皮肤没读出来：" + ex.Message;
         }
 
         var active = LauncherApp.I.Settings.SkinPath;
         var index = _skins.ToList().FindIndex(s => string.Equals(s.Path, active, StringComparison.OrdinalIgnoreCase));
         SkinList.SelectedIndex = index >= 0 ? index : (_skins.Count > 0 ? 0 : -1);
-        CountText.Text = $"{_skins.Count} 个本地皮肤";
+        CountText.Text = $"本地皮肤 {_skins.Count} 张";
         PreviewHint.IsVisible = true;
         if (_skins.Count == 0)
         {
@@ -107,8 +107,8 @@ public partial class SkinDialog : Window
         _ = LoadCapePreviewAsync(slim);
         SetModelRadios(slim);
         NameText.Text = entry.Display;
-        PreviewHint.Text = "拖动旋转";
-        InfoText.Text = entry.Display + " · " + entry.Name;
+        PreviewHint.Text = "拖着能转";
+        InfoText.Text = entry.Display + "（" + entry.Name + "）";
         ApplyButton.IsEnabled = true;
     }
 
@@ -128,7 +128,7 @@ public partial class SkinDialog : Window
         if (SkinList.SelectedItem is SkinEntry entry)
         {
             LauncherApp.I.Skins.SetSkinModel(entry.Path, _previewSlim);
-            InfoText.Text = _previewSlim ? "已记为 Alex（细手臂）" : "已记为 Steve（粗手臂）";
+            InfoText.Text = _previewSlim ? "换成 Alex 了（细手臂）" : "换成 Steve 了（粗手臂）";
         }
     }
 
@@ -138,7 +138,7 @@ public partial class SkinDialog : Window
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "选择皮肤图片",
+                Title = "挑一张皮肤图",
                 AllowMultiple = false,
                 FileTypeFilter = new[] { new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } } }
             });
@@ -150,7 +150,7 @@ public partial class SkinDialog : Window
 
             if (!SkinService.ValidateSkin(path, out var error))
             {
-                InfoText.Text = "无法导入：" + error;
+                InfoText.Text = "这张没导进来：" + error.TrimEnd('。');
                 return;
             }
 
@@ -163,7 +163,7 @@ public partial class SkinDialog : Window
             ReloadSkins();
             InfoText.Text = "放进来了：" + Path.GetFileName(imported);
         }
-        catch (Exception ex) { InfoText.Text = "导入失败：" + ex.Message; }
+        catch (Exception ex) { InfoText.Text = "没导进来：" + ex.Message; }
     }
 
     private void AccountSkin_Click(object? sender, RoutedEventArgs e)
@@ -177,7 +177,7 @@ public partial class SkinDialog : Window
     {
         if (SkinList.SelectedItem is not SkinEntry entry)
         {
-            InfoText.Text = "先选一张皮肤。";
+            InfoText.Text = "先挑一张皮肤。";
             return;
         }
 
@@ -188,10 +188,10 @@ public partial class SkinDialog : Window
         // 正版账号必须把皮肤传到 Microsoft，否则游戏里还是旧皮肤
         if (app.Settings.Account.IsMicrosoft)
         {
-            InfoText.Text = "正在上传到 Microsoft 账号…";
+            InfoText.Text = "正在把皮肤传到 Microsoft 账号…";
             if (!await app.EnsureAccountReadyAsync())
             {
-                InfoText.Text = "登录失效了，先重新登录账号再传皮肤。";
+                InfoText.Text = "登录过期了，先重新登一下账号再传皮肤。";
                 ApplyButton.IsEnabled = true;
                 return;
             }
@@ -202,7 +202,7 @@ public partial class SkinDialog : Window
             }
             catch (Exception ex)
             {
-                InfoText.Text = "上传皮肤失败：" + ex.Message;
+                InfoText.Text = "皮肤没传上去：" + ex.Message;
                 ApplyButton.IsEnabled = true;
                 return;
             }
@@ -232,7 +232,7 @@ public partial class SkinDialog : Window
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "选择皮肤文件夹",
+                Title = "挑个皮肤文件夹",
                 AllowMultiple = false
             });
             var folder = folders.FirstOrDefault();
@@ -246,7 +246,7 @@ public partial class SkinDialog : Window
                 ? "这个文件夹里没找到皮肤图。"
                 : $"搬进来 {copied} 张" + (skipped > 0 ? $"，跳过 {skipped} 张" : "") + "。";
         }
-        catch (Exception ex) { InfoText.Text = "导入文件夹失败：" + ex.Message; }
+        catch (Exception ex) { InfoText.Text = "文件夹没导进来：" + ex.Message; }
     }
 
     private async Task LoadCapePreviewAsync(bool slim)

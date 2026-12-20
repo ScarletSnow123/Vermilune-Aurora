@@ -11,7 +11,7 @@
           BorderThickness="1" CornerRadius="10" Padding="20" Margin="8">
     <StackPanel Spacing="14">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="display" FontSize="22" Text="裁剪图片" />
+        <TextBlock Classes="display" FontSize="22" Text="裁头像" />
         <Button Grid.Column="1" Classes="ghost" Content="✕" Click="Cancel_Click" />
       </Grid>
 
@@ -22,7 +22,7 @@
         </Canvas>
       </Border>
 
-      <TextBlock Classes="micro" Text="拖动调整位置，滑条缩放；没填满方框时会自动取中间那块"
+      <TextBlock Classes="micro" Text="拖着挪位置，滑条调大小。没填满方框的话，保存时会自动取中间那块。"
                  HorizontalAlignment="Center" />
 
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">

@@ -24,7 +24,7 @@ public static class InstanceBackupService
         IProgress<string>? progress, CancellationToken ct = default)
     {
         var gameDir = GameDataSyncService.GameDir(version);
-        if (!Directory.Exists(gameDir)) throw new InvalidOperationException("实例目录不存在");
+        if (!Directory.Exists(gameDir)) throw new InvalidOperationException("实例目录不见了，没法备份。");
         Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
         var files = 0;
         await Task.Run(() =>
@@ -51,7 +51,7 @@ public static class InstanceBackupService
                     if (name.Contains("../", StringComparison.Ordinal)) continue;
                     archive.CreateEntryFromFile(file, name, CompressionLevel.Fastest);
                     files++;
-                    if (files % 40 == 0) progress?.Report($"已打包 {files} 个文件");
+                    if (files % 40 == 0) progress?.Report($"已经打包 {files} 个文件");
                 }
             }
             foreach (var relative in DataFiles)

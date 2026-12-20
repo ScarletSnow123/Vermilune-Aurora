@@ -34,7 +34,7 @@
     <Grid x:Name="TopBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="34,0,34,0" Opacity="0">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Classes="micro" Foreground="{DynamicResource TextSubBrush}"
-                   Text="感谢使用Vermilune Aurora！非常希望收到您的反馈" />
+                   Text="谢谢你用 Vermilune Aurora，哪里不顺手就来提意见。" />
       </StackPanel>
       <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource StrokeBrush}"
               VerticalAlignment="Bottom" />
@@ -60,7 +60,7 @@
                    Margin="0,14,0,0" Opacity="0" />
 
         <StackPanel x:Name="VersionRow" Grid.Row="4" Spacing="8" Margin="0,26,0,0" Opacity="0">
-          <TextBlock Classes="micro" Text="选个实例" />
+          <TextBlock Classes="micro" Text="挑个实例" />
           <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}"
                     HorizontalAlignment="Left" MinWidth="420" Height="38"
                     CornerRadius="0" Background="Transparent" BorderThickness="0,0,0,1"
@@ -78,7 +78,7 @@
           <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,10,0,0">
             <Button Classes="link" Content="改改它" Click="EditInstance_Click" />
             <Button Classes="link" Content="开目录" Click="OpenDir_Click" />
-            <Button Classes="link" Content="资源" Click="OpenInstanceResources_Click" />
+            <Button Classes="link" Content="看看资源" Click="OpenInstanceResources_Click" />
           </StackPanel>
         </StackPanel>
       </Grid>

@@ -17,7 +17,7 @@
           <TextBlock Classes="section" FontSize="14" Text="装个游戏" />
           <TextBlock x:Name="DialogSubtitle" Classes="muted" Text="官方清单里的版本，想加加载器就顺手加一个" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+        <Button Grid.Column="1" Classes="ghost" Content="不装了" Click="Cancel_Click" />
       </Grid>
 
       <Grid Grid.Row="1" ColumnDefinitions="340,16,*" Margin="0,16,0,0">
@@ -41,7 +41,7 @@
 
         <Border Grid.Column="2" Classes="cardTight">
           <StackPanel Spacing="12">
-            <TextBlock x:Name="SelectedText" Classes="section" Text="未选择版本" />
+            <TextBlock x:Name="SelectedText" Classes="section" Text="还没挑版本" />
             <TextBlock x:Name="SelectedSub" Classes="muted" TextWrapping="Wrap" />
             <TextBlock Classes="micro" Text="装到哪儿" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -50,7 +50,7 @@
             </Grid>
             <TextBlock Classes="micro" Text="起个名字（随便改）" />
             <TextBox x:Name="InstanceNameBox" TextChanged="InstanceName_Changed" />            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="该下的东西都会下齐；进度会写到下载页的任务里，随时能停。OptiFine / Cleanroom / LabyMod / LiteLoader 还没接，先别指望。" />
+                       Text="该下的东西都会下齐。进度会挂在下载页的任务里，随时能停。OptiFine、Cleanroom、LabyMod、LiteLoader 还没接，先别指望。" />
             <ProgressBar x:Name="InstallBar" Height="4" Minimum="0" Maximum="100" Value="0" />
             <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" />
           </StackPanel>
@@ -59,7 +59,7 @@
 
       <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
         <TextBlock x:Name="HintText" Classes="muted" VerticalAlignment="Center"
-                   Text="装的时候会写到下载页的任务里" />
+                   Text="装的时候，下载页会多一个任务" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
           <Button Classes="soft" Content="算了" Click="Cancel_Click" />
           <Button x:Name="InstallButton" Classes="primary" Height="34" Content="开装" Click="Install_Click" IsEnabled="False" />

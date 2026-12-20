@@ -8,7 +8,7 @@
 
       <StackPanel Spacing="2">
         <TextBlock Classes="display" Text="同步" />
-        <TextBlock Classes="sub" Text="把源实例的按键、设置和各种数据文件夹复制到别的实例" />
+        <TextBlock Classes="sub" Text="把源实例的按键、设置和各种数据文件夹抄到别的实例去" />
       </StackPanel>
 
       <Border Classes="panel">
@@ -16,7 +16,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
               <TextBlock Classes="section" Text="自动同步" />
-              <TextBlock Classes="muted" Text="勾上后，每次启动的目标实例都会先被源实例的数据覆盖" />
+              <TextBlock Classes="muted" Text="勾上以后，每次启动时，目标实例都会先被源实例的数据盖掉" />
             </StackPanel>
             <ToggleSwitch Grid.Column="1" x:Name="AutoSyncSwitch" VerticalAlignment="Center"
                           IsCheckedChanged="AutoSync_Changed" />
@@ -33,11 +33,11 @@
           <TextBlock Classes="section" Text="游戏设置" />
           <WrapPanel>
             <CheckBox x:Name="KeybindsCheck" Content="按键设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="GameCheck" Content="游戏 / 画面设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
+            <CheckBox x:Name="GameCheck" Content="游戏和画面设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
             <CheckBox x:Name="LanguageCheck" Content="语言" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
             <CheckBox x:Name="ResourcePacksCheck" Content="资源包启用状态" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
           </WrapPanel>
-          <TextBlock Classes="muted" TextWrapping="Wrap" Text="这几项改的是 options.txt 里的对应内容。" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="这几项改的就是 options.txt 里对应的那几行。" />
         </StackPanel>
       </Border>
 
@@ -45,13 +45,13 @@
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
-              <TextBlock Classes="section" Text="检测到的内容" />
-              <TextBlock Classes="muted" Text="源实例里除核心文件夹外能搬的都在下面，勾上的才会复制" />
+              <TextBlock Classes="section" Text="能搬的东西" />
+              <TextBlock Classes="muted" Text="除了核心文件夹，源实例里能搬的都列在下面了，勾上的才会复制" />
             </StackPanel>
-            <Button Grid.Column="1" Classes="ghost" Content="重新检测" Click="Detect_Click" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Content="再扫一遍" Click="Detect_Click" VerticalAlignment="Center" />
           </Grid>
           <Grid x:Name="DetectedEmpty" IsVisible="False">
-            <TextBlock Classes="muted" Text="这个实例里没检测到可同步的文件夹。" />
+            <TextBlock Classes="muted" Text="这个实例里没找到能同步的文件夹。" />
           </Grid>
           <ItemsControl x:Name="DetectedList">
             <ItemsControl.ItemTemplate>
@@ -72,8 +72,8 @@
 
       <Border Classes="panel">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="再加几个路径" />
-          <TextBlock Classes="muted" TextWrapping="Wrap" Text="相对游戏目录的文件夹或文件，比如 config/xxx" />
+          <TextBlock Classes="section" Text="再添几个路径" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="直接写相对游戏目录的文件夹或文件，比如 config/xxx" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox x:Name="PathBox" Watermark="config/xxx" />
             <Button Grid.Column="1" Classes="soft" Content="添加" Click="AddPath_Click" />
@@ -85,7 +85,7 @@
 
       <Border Classes="panel">
         <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="立即同步" />
+          <TextBlock Classes="section" Text="动手同步" />
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <ComboBox x:Name="TargetBox" />
             <Button Grid.Column="1" Classes="primary" Content="同步到这个实例" Click="Run_Click" />

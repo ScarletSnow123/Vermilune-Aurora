@@ -67,10 +67,10 @@ public partial class AccountDialog : Window
         CurrentNameText.Text = name;
 
         var detail = "皮肤模型：" + SkinModelLabel(account);
-        if (!string.IsNullOrWhiteSpace(account.Uuid)) detail += " · UUID " + ShortUuid(account.Uuid);
-        if (!string.IsNullOrWhiteSpace(account.CapeUrl)) detail += " · 有披风";
+        if (!string.IsNullOrWhiteSpace(account.Uuid)) detail += "，UUID " + ShortUuid(account.Uuid);
+        if (!string.IsNullOrWhiteSpace(account.CapeUrl)) detail += "，有披风";
         CurrentDetailText.Text = detail;
-        SavedDetailText.Text = $"{name} · {TypeLabel(account)} · {detail}";
+        SavedDetailText.Text = $"{name}（{TypeLabel(account)}），{detail}";
 
         LogoutButton.IsEnabled = account.IsOnline && !_busy;
         OfflineNameBox.Text = account.IsOnline ? "" : name;
@@ -160,7 +160,7 @@ public partial class AccountDialog : Window
 
             _changed = true;
             RefreshCurrent();
-            SetStatus("微软账号换好了，皮肤披风会自己跟上。");
+            SetStatus("微软账号换好了，皮肤和披风会自己跟上。");
         }
         catch (Exception ex)
         {
@@ -208,7 +208,7 @@ public partial class AccountDialog : Window
         }
 
         SetBusy(true);
-        YggLoginButton.Content = "登录中…";
+        YggLoginButton.Content = "正在登…";
         try
         {
             var profile = await YggdrasilService.AuthenticateAsync(server, user, password);

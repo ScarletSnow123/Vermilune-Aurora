@@ -52,13 +52,13 @@ public static class DiagnosticsService
             sb.AppendLine(".NET: " + Environment.Version);
             sb.AppendLine("64-bit: " + Environment.Is64BitProcess);
             sb.AppendLine("Data: " + AppPaths.DataDir);
-            sb.AppendLine("Game: " + (version?.DisplayName ?? "未选择"));
+            sb.AppendLine("Game: " + (version?.DisplayName ?? "还没选"));
             sb.AppendLine("Versions: " + LauncherApp.I.Versions.Versions.Count);
             sb.AppendLine("Java:");
             foreach (var java in LauncherApp.I.Java.All)
-                sb.AppendLine($"  {java.Major} · {java.Path}");
+                sb.AppendLine($"  {java.Major}，{java.Path}");
             sb.AppendLine();
-            sb.AppendLine("日志可能包含账号名、路径和服务器地址，分享前请检查。");
+            sb.AppendLine("日志里可能有账号名、路径和服务器地址，发出去之前自己先看一眼。");
             var entry = archive.CreateEntry("diagnostics.txt", CompressionLevel.Fastest);
             using (var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false))) writer.Write(sb.ToString());
             files++;

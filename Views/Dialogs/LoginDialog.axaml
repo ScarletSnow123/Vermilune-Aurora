@@ -12,26 +12,26 @@
     <StackPanel Spacing="14">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="登录 Microsoft" />
-          <TextBlock Classes="muted" Text="正版账号，能同步皮肤和披风" />
+          <TextBlock Classes="section" FontSize="14" Text="登微软账号" />
+          <TextBlock Classes="muted" Text="正版账号，皮肤和披风都能同步" />
         </StackPanel>
         <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
       </Grid>
 
       <Border Classes="cardTight" Padding="16">
         <StackPanel Spacing="10">
-          <TextBlock Classes="micro" Text="在浏览器里打开下面的网址，输入这串代码" />
+          <TextBlock Classes="micro" Text="点下面的「打开登录页」，去浏览器里把这串码输进去。" />
           <TextBlock x:Name="CodeText" Text="——————" FontFamily="{DynamicResource MonoFont}"
                      FontSize="26" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Classes="soft" Content="复制代码" Click="Copy_Click" />
+            <Button Classes="soft" Content="复制这串码" Click="Copy_Click" />
             <Button Classes="ghost" Content="打开登录页" Click="OpenPage_Click" />
           </StackPanel>
         </StackPanel>
       </Border>
 
       <TextBlock x:Name="StatusText" Classes="muted" Text="正在跟微软要一个登录码…" TextWrapping="Wrap" />
-      <TextBlock Classes="muted" Text="登录完成后这个窗口会自己关掉。" />
+      <TextBlock Classes="muted" Text="登好了，这个窗口会自己关掉。" />
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
         <Button Classes="soft" Content="取消" Click="Cancel_Click" />

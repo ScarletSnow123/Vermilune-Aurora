@@ -69,8 +69,8 @@ public sealed class VersionInfo
         get
         {
             var mc = string.IsNullOrWhiteSpace(MinecraftVersion) ? "?" : MinecraftVersion;
-            var mods = ModCount > 0 ? $" · {ModCount} Mods" : "";
-            return $"{mc} · {LoaderBadge}{mods}";
+            var mods = ModCount > 0 ? $"，{ModCount} 个 Mod" : "";
+            return $"{mc}，{VersionService.LoaderDisplay(Loader)}{mods}";
         }
     }
 }

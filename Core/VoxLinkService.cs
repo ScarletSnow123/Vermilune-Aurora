@@ -62,7 +62,7 @@ public sealed class VoxLinkService : IDisposable
         RoomCode = null;
         BridgeAddress = null;
         LastError = null;
-        Status = "准备中";
+        Status = "正在准备";
         _isHost = host;
         var exe = await EnsureInstalledAsync(progress, ct);
         Directory.CreateDirectory(ToolDirectory);
@@ -90,13 +90,13 @@ public sealed class VoxLinkService : IDisposable
         {
             if (ReferenceEquals(_process, process))
             {
-                Status = "已停止";
-                if (LastError is null) LastError = $"VoxLink 已退出（代码 {process.ExitCode}）";
+                Status = "停了";
+                if (LastError is null) LastError = $"VoxLink 退出了，代码 {process.ExitCode}";
                 _ready?.TrySetException(new InvalidOperationException(LastError));
                 Changed?.Invoke();
             }
         };
-        if (!process.Start()) throw new InvalidOperationException("无法启动 VoxLink CLI");
+        if (!process.Start()) throw new InvalidOperationException("VoxLink CLI 没起来");
         _process = process;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -109,7 +109,7 @@ public sealed class VoxLinkService : IDisposable
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            LastError = "VoxLink 连接超时，请检查网络或换一个房间码";
+            LastError = "VoxLink 连接超时了，看看网络，或者换个房间码";
             Stop();
             throw new InvalidOperationException(LastError);
         }
@@ -130,12 +130,12 @@ public sealed class VoxLinkService : IDisposable
             if (node is null) return;
             if (node["ok"]?.GetValue<bool>() == false)
             {
-                var message = node["message"]?.GetValue<string>() ?? node["error"]?.GetValue<string>() ?? "VoxLink 返回错误";
+                var message = node["message"]?.GetValue<string>() ?? node["error"]?.GetValue<string>() ?? "VoxLink 报错了，但没给原因";
                 if (message.Contains("forcibly closed", StringComparison.OrdinalIgnoreCase) ||
                     node["code"]?.GetValue<string>() == "NETWORK")
-                    message = "VoxLink 服务端拒绝了当前客户端（CLI 1.0.2 可能已过期）。可以改用 OpenFrp / FRP，或等 VoxLink 更新 CLI。\n原始错误：" + message;
+                    message = "VoxLink 服务端把这个客户端拒了（CLI 1.0.2 可能已经过期）。可以换 OpenFrp 或 FRP，或者等 VoxLink 更新 CLI。\n原始错误：" + message;
                 LastError = message;
-                Status = "失败";
+                Status = "没成";
                 _ready?.TrySetException(new InvalidOperationException(LastError));
                 Changed?.Invoke();
                 return;
@@ -146,7 +146,7 @@ public sealed class VoxLinkService : IDisposable
             if (!string.IsNullOrWhiteSpace(dataCode))
             {
                 RoomCode = dataCode;
-                Status = "房间已创建";
+                Status = "房间开好了";
                 if (_isHost) _ready?.TrySetResult(true);
                 Changed?.Invoke();
             }
@@ -170,13 +170,13 @@ public sealed class VoxLinkService : IDisposable
                 if (status == "success" && !string.IsNullOrWhiteSpace(address))
                 {
                     BridgeAddress = address;
-                    Status = "已连接";
+                    Status = "连上了";
                     _ready?.TrySetResult(true);
                 }
                 else if (status == "failed")
                 {
-                    LastError = node["detail"]?.GetValue<string>() ?? "P2P 连接失败";
-                    Status = "连接失败";
+                    LastError = node["detail"]?.GetValue<string>() ?? "P2P 没连上";
+                    Status = "没连上";
                 }
                 Changed?.Invoke();
             }
@@ -197,7 +197,7 @@ public sealed class VoxLinkService : IDisposable
         var exe = Path.Combine(ToolDirectory, "voxlink-cli.exe");
         if (File.Exists(exe) && new FileInfo(exe).Length > 1_000_000) return exe;
         Directory.CreateDirectory(ToolDirectory);
-        progress?.Report(new DownloadProgress { Stage = "下载 VoxLink", Detail = "voxlink-cli" });
+        progress?.Report(new DownloadProgress { Stage = "在下 VoxLink", Detail = "voxlink-cli" });
         var urls = new[]
         {
             "https://github.com/AUGUHDAR/VoxLink-app/releases/download/1.0.2/VoxLink-CLI-windows-amd64.exe",
@@ -217,7 +217,7 @@ public sealed class VoxLinkService : IDisposable
                 try { File.Delete(exe); } catch { }
             }
         }
-        throw new InvalidOperationException("下载 VoxLink CLI 失败：" + (last?.Message ?? "未知错误"));
+        throw new InvalidOperationException("VoxLink CLI 没下下来：" + (last?.Message ?? "不知道为啥"));
     }
 
     public void Stop()
@@ -232,7 +232,7 @@ public sealed class VoxLinkService : IDisposable
         }
         RoomCode = null;
         BridgeAddress = null;
-        Status = "已停止";
+        Status = "停了";
         Changed?.Invoke();
     }
 

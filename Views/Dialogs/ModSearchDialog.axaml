@@ -14,15 +14,15 @@
 
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="装 Mod" />
+          <TextBlock Classes="section" FontSize="14" Text="装点东西" />
           <TextBlock x:Name="TargetText" Classes="muted" Text="" />
         </StackPanel>
         <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Close_Click" />
       </Grid>
 
       <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,14,0,10">
-        <TextBox x:Name="SearchBox" Watermark="搜点啥，比如 sodium、jei…" KeyDown="Search_KeyDown" />
-        <Button Grid.Column="1" Classes="primary" Height="34" Content="搜" Margin="10,0,0,0" Click="Search_Click" />
+        <TextBox x:Name="SearchBox" Watermark="想装啥？比如 sodium、jei…" KeyDown="Search_KeyDown" />
+        <Button Grid.Column="1" Classes="primary" Height="34" Content="找找看" Margin="10,0,0,0" Click="Search_Click" />
       </Grid>
 
       <Grid Grid.Row="2" ColumnDefinitions="1.15*,14,*">
@@ -61,8 +61,8 @@
       <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
         <TextBlock x:Name="StatusText" Classes="mono" Text="" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-          <Button Classes="ghost" Content="在浏览器打开" Click="OpenPage_Click" />
-          <Button Classes="ghost" Content="MC 百科" Click="OpenMcmod_Click" />
+          <Button Classes="ghost" Content="去网页看看" Click="OpenPage_Click" />
+          <Button Classes="ghost" Content="去 MC 百科" Click="OpenMcmod_Click" />
         </StackPanel>
       </Grid>
     </Grid>

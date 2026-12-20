@@ -52,7 +52,7 @@ public partial class InstanceSettingsDialog : Window
 
         if (string.IsNullOrWhiteSpace(MemoryBox.Text)) settings.MemoryMb = null;
         else if (int.TryParse(MemoryBox.Text.Trim(), out var memory) && memory >= 512) settings.MemoryMb = memory;
-        else { ErrorText.Text = "内存得是大于 512 的数字。"; ErrorText.IsVisible = true; return; }
+        else { ErrorText.Text = "内存填个数字，至少 512。"; ErrorText.IsVisible = true; return; }
 
         settings.Width = int.TryParse(WidthBox.Text?.Trim(), out var w) && w > 0 ? w : 0;
         settings.Height = int.TryParse(HeightBox.Text?.Trim(), out var h) && h > 0 ? h : 0;
@@ -74,7 +74,7 @@ public partial class InstanceSettingsDialog : Window
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "选一个 javaw.exe",
+                Title = "挑个 javaw.exe",
                 AllowMultiple = false,
                 FileTypeFilter = new[] { new FilePickerFileType("Java") { Patterns = new[] { "javaw.exe", "java.exe" } } }
             });
@@ -86,7 +86,7 @@ public partial class InstanceSettingsDialog : Window
                 AutoJavaCheck.IsChecked = false;
             }
         }
-        catch (Exception ex) { ErrorText.Text = "选文件失败：" + ex.Message; ErrorText.IsVisible = true; }
+        catch (Exception ex) { ErrorText.Text = "没选上：" + ex.Message; ErrorText.IsVisible = true; }
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);

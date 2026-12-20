@@ -26,7 +26,7 @@ public partial class TaskListWindow : Window
     {
         var tasks = TaskCenter.Tasks;
         var running = tasks.Count(t => t.IsRunning);
-        SummaryText.Text = $"{tasks.Count} 个任务 · 进行中 {running}" + (DownloadGate.IsPaused ? " · 已暂停" : "");
+        SummaryText.Text = $"一共 {tasks.Count} 个任务，{running} 个在跑" + (DownloadGate.IsPaused ? "，队列暂停了" : "");
     }
 
     private void CancelOne_Click(object? sender, RoutedEventArgs e)
@@ -34,14 +34,14 @@ public partial class TaskListWindow : Window
         if (sender is Button { DataContext: DownloadTaskItem item })
         {
             item.Cancel();
-            StatusText.Text = "停了：" + item.Title;
+            StatusText.Text = "停掉了：" + item.Title;
         }
     }
 
     private void ToggleGate_Click(object? sender, RoutedEventArgs e)
     {
         DownloadGate.Toggle();
-        StatusText.Text = DownloadGate.IsPaused ? "全暂停" : "继续";
+        StatusText.Text = DownloadGate.IsPaused ? "全暂停了" : "继续跑";
         Refresh();
     }
 
@@ -60,7 +60,7 @@ public partial class TaskListWindow : Window
     {
         var finished = TaskCenter.Tasks.Where(t => !t.IsRunning).ToList();
         foreach (var task in finished) TaskCenter.Tasks.Remove(task);
-        StatusText.Text = $"清掉 {finished.Count} 个";
+        StatusText.Text = $"清掉了 {finished.Count} 个";
         Refresh();
     }
 

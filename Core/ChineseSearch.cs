@@ -219,7 +219,7 @@ public static class ChineseSearch
                 _wikiEntries = parsed;
                 _wikiTried = false;
                 Log.Info($"中文名库已更新：{parsed.Count} 条（{url}）");
-                return (true, $"更新成功，共 {parsed.Count} 条");
+                return (true, $"更新好了，一共 {parsed.Count} 条");
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -227,7 +227,7 @@ public static class ChineseSearch
             }
         }
 
-        return (false, "所有下载源都不通；继续用当前数据（内置或上次更新的）");
+        return (false, "下载源全不通，先继续用现有的（自带的或上次更新的）");
     }
 
     /// <summary>手动/自动更新中文名库，成功后覆盖数据目录里的版本。</summary>
@@ -251,7 +251,7 @@ public static class ChineseSearch
 
     public static bool HasUpdatedData => File.Exists(WikiCachePath);
 
-    public static string WikiSourceText => HasUpdatedData ? "数据目录（已更新）" : "内置快照";
+    public static string WikiSourceText => HasUpdatedData ? "数据目录里的新版" : "自带的那份";
 
     public static int WikiEntryCount => _wikiEntries?.Count ?? 0;
 

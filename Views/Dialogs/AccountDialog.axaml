@@ -4,7 +4,7 @@
         Width="620" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Background="Transparent" Title="账户">
+        Background="Transparent" Title="账号">
 
   <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
           BorderThickness="1" CornerRadius="10" Padding="22" Margin="8"
@@ -13,7 +13,7 @@
 
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="账户" />
+          <TextBlock Classes="section" FontSize="14" Text="账号" />
           <TextBlock Classes="muted" Text="换个号，换个身份，皮肤会跟着走。" />
         </StackPanel>
         <Button Grid.Column="1" x:Name="CloseButton" Classes="ghost" Content="关闭" Click="Close_Click" />
@@ -62,7 +62,7 @@
           <TextBlock Classes="section" Text="微软账号" />
           <TextBlock Classes="muted" Text="正版登录，皮肤和披风一起同步。" />
           <TextBlock Classes="muted" Text="会弹一个设备码窗口，去浏览器里输一下。" TextWrapping="Wrap" />
-          <Button x:Name="MicrosoftButton" Classes="soft" Content="去登录 Microsoft"
+          <Button x:Name="MicrosoftButton" Classes="soft" Content="去登微软账号"
                   HorizontalAlignment="Left" Click="Microsoft_Click" />
         </StackPanel>
       </Border>

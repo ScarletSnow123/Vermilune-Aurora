@@ -42,7 +42,7 @@ public partial class ErrorPage : UserControl
         VersionCombo.ItemsSource = versions.Select(v => new ComboTarget(v)).ToList();
         if (versions.Count == 0)
         {
-            ContextText.Text = "还没有安装实例，先去下载页装一个";
+            ContextText.Text = "一个实例都没有，先去下载页装一个吧";
             return;
         }
 
@@ -77,7 +77,7 @@ public partial class ErrorPage : UserControl
         var version = _version;
 
         ShowState("loading");
-        LoadingText.Text = "正在读 latest.log 和 crash-reports…";
+        LoadingText.Text = "正在翻 latest.log 和 crash-reports…";
 
         try
         {
@@ -94,7 +94,7 @@ public partial class ErrorPage : UserControl
         {
             ErrorText.Text = ex.Message;
             ShowState("error");
-            ContextText.Text = $"{version.Id} · 分析失败";
+            ContextText.Text = $"{version.Id} 没分析成";
         }
     }
 
@@ -121,7 +121,7 @@ public partial class ErrorPage : UserControl
         WarningCountText.Text = warning.ToString();
         InfoCountText.Text = info.ToString();
         DependencyCountText.Text = deps.ToString();
-        FindingCount.Text = _findings.Count == 0 ? "没发现明显问题" : $"共 {_findings.Count} 条 · 当前显示 {_findings.Count} 条";
+        FindingCount.Text = _findings.Count == 0 ? "没发现明显问题" : $"共 {_findings.Count} 条，现在显示 {_findings.Count} 条";
 
         var mods = analysis.Mods;
         ModEnabled.Text = mods is null ? "—" : mods.EnabledCount.ToString();
@@ -129,11 +129,11 @@ public partial class ErrorPage : UserControl
         ModIssues.Text = mods is null ? "—" : mods.Issues.Count.ToString();
         ModCountText.Text = mods is null ? "—" : mods.EnabledCount.ToString();
         ModSummaryText.Text = mods is null
-            ? "这个实例没有 Mods 目录"
+            ? "这个实例连 Mods 文件夹都没有"
             : $"{mods.EnabledCount} 个启用，{mods.DisabledCount} 个停用";
         ModIssueList.ItemsSource = mods is null
             ? null
-            : mods.Issues.Take(4).Select(i => $"{SeverityWord(i.Severity)} · {i.Title}").ToList();
+            : mods.Issues.Take(4).Select(i => $"{SeverityWord(i.Severity)}：{i.Title}").ToList();
 
         var crashes = ListCrashReports();
         CrashList.ItemsSource = crashes;
@@ -142,9 +142,9 @@ public partial class ErrorPage : UserControl
 
         LogPathText.Text = analysis.LogFile ?? "没找到 logs/latest.log";
         CrashPathText.Text = analysis.CrashFile ?? "没找到崩溃报告";
-        var logState = analysis.LogFile is null ? "无日志" : "已读 latest.log";
-        ContextText.Text = $"{analysis.VersionId} · {_version?.LoaderName ?? "原版"} · {analysis.AnalyzedAt.ToLocalTime():HH:mm:ss} 分析 · " +
-                           $"{logState} · {(analysis.HasCrash ? "有崩溃报告" : "没崩溃报告")}";
+        var logState = analysis.LogFile is null ? "没日志" : "翻过 latest.log";
+        ContextText.Text = $"{analysis.VersionId}（{_version?.LoaderName ?? "原版"}），{analysis.AnalyzedAt.ToLocalTime():HH:mm:ss} 分析完，" +
+                           $"{logState}，{(analysis.HasCrash ? "有崩溃报告" : "没看到崩溃报告")}";
 
         ApplyFilter();
         ShowState(_findings.Count == 0 ? "empty" : "results");
@@ -193,7 +193,7 @@ public partial class ErrorPage : UserControl
             ? "没发现明显问题"
             : list.Count == _findings.Count
                 ? $"共 {_findings.Count} 条"
-                : $"显示 {list.Count} / {_findings.Count} 条";
+                : $"显示 {list.Count} 条，共 {_findings.Count} 条";
     }
 
     private void Filter_Checked(object? sender, RoutedEventArgs e)
@@ -301,7 +301,7 @@ public partial class ErrorPage : UserControl
             $"# Vermilune 报错报告",
             "",
             $"- 实例：{_analysis.VersionId}",
-            $"- 加载器：{_version?.LoaderName ?? "未知"} / {_version?.MinecraftVersion ?? ""}",
+            $"- 加载器：{_version?.LoaderName ?? "未知"}，Minecraft {_version?.MinecraftVersion ?? ""}",
             $"- 分析时间：{_analysis.AnalyzedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss}",
             $"- 结论：{_analysis.Summary}",
             $"- 日志：{_analysis.LogFile ?? "无"}",
@@ -342,7 +342,7 @@ public partial class ErrorPage : UserControl
     {
         public ComboTarget(VersionInfo version) => Version = version;
         public VersionInfo Version { get; }
-        public override string ToString() => $"{Version.Id} · {Version.LoaderName}";
+        public override string ToString() => $"{Version.Id}（{Version.LoaderName}）";
     }
 
     private sealed class CrashItem
@@ -410,7 +410,7 @@ public partial class ErrorPage : UserControl
         {
             get
             {
-                if (!IsExpanded) return "▸ 证据（点击展开）";
+                if (!IsExpanded) return "▸ 看看证据";
                 return "▾ 收起证据";
             }
         }

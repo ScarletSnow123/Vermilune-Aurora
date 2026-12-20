@@ -140,7 +140,7 @@ public sealed class AppSettings
     public bool ShowInstallerTab { get; set; }
     public string FeaturedImage { get; set; } = "";
     public string FeaturedTitle { get; set; } = "Vermilune 1.3分支";
-    public string FeaturedSubtitle { get; set; } = "这个卡片可以自定义哦！";
+    public string FeaturedSubtitle { get; set; } = "这卡片随便改，想写啥写啥";
     public string FeaturedTitleColor { get; set; } = "";
     public string FeaturedSubtitleColor { get; set; } = "";
     public bool ShowHomeQuick { get; set; } = true;
@@ -297,7 +297,7 @@ public sealed class AppSettings
         if (FeaturedTitle == "←----觉真可爱" && FeaturedImage == "")
         {
             FeaturedTitle = "Vermilune 1.3分支";
-            FeaturedSubtitle = "这个卡片可以自定义哦！";
+            FeaturedSubtitle = "这卡片随便改，想写啥写啥";
             FeaturedTitleColor = "";
             FeaturedSubtitleColor = "";
         }

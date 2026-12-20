@@ -23,7 +23,7 @@ public sealed class DownloadTaskItem : INotifyPropertyChanged, IDisposable
     private readonly Stopwatch _watch = Stopwatch.StartNew();
     private readonly SynchronizationContext? _ctx;
     private readonly IProgress<DownloadProgress> _marshaled;
-    private string _stage = "准备中";
+    private string _stage = "先准备一下";
     private string _detail = "";
     private double _progress;
     private double _speed;
@@ -80,13 +80,13 @@ public sealed class DownloadTaskItem : INotifyPropertyChanged, IDisposable
 
     public string StateText => _state switch
     {
-        DownloadTaskState.Done => "已完成",
-        DownloadTaskState.Failed => "失败",
-        DownloadTaskState.Cancelled => "已取消",
-        _ => DownloadGate.IsPaused ? "已暂停" : "进行中"
+        DownloadTaskState.Done => "搞定了",
+        DownloadTaskState.Failed => "没成",
+        DownloadTaskState.Cancelled => "取消了",
+        _ => DownloadGate.IsPaused ? "先停着" : "正在跑"
     };
 
-    public string DetailLine => string.IsNullOrWhiteSpace(_detail) ? _stage : _stage + " · " + _detail;
+    public string DetailLine => string.IsNullOrWhiteSpace(_detail) ? _stage : _stage + "：" + _detail;
 
     public string ElapsedText
     {

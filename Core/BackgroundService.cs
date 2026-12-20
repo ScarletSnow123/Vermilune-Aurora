@@ -22,7 +22,7 @@ public static class BackgroundService
         Directory.CreateDirectory(folder);
         var readme = Path.Combine(folder, "README.txt");
         if (!File.Exists(readme))
-            File.WriteAllText(readme, "把背景图片放进这个文件夹，然后在启动器设置里点「刷新背景」或重新打开启动器。\n支持 png / jpg / jpeg / bmp / gif / webp / mp4 / webm / mkv / mov。\n");
+            File.WriteAllText(readme, "背景图或视频直接丢进这个文件夹，然后去设置里点「刷新背景」，或者重开启动器。\n能用的格式：png、jpg、jpeg、bmp、gif、webp、mp4、webm、mkv、mov。\n");
     }
 
     public static string? PickLatest()

@@ -33,7 +33,7 @@
       </StackPanel>
 
       <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="24,0,24,22">
-        <TextBlock x:Name="StatusText" Classes="micro" Text="正在读设置…"
+        <TextBlock x:Name="StatusText" Classes="micro" Text="先把设置翻出来…"
                    Foreground="{DynamicResource SplashTextBrush}" VerticalAlignment="Center" />
         <TextBlock Grid.Column="1" x:Name="VersionText" Classes="micro"
                    Foreground="{DynamicResource SplashTextBrush}" VerticalAlignment="Center" />

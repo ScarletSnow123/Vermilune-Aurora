@@ -69,7 +69,7 @@ public static class ModpackExporter
             if (options.IncludeSaves) AddDir(Path.Combine(gameDir, "saves"), "saves");
             if (options.IncludeOptions) AddFile(Path.Combine(gameDir, "options.txt"), "options.txt");
 
-            progress?.Report("完成");
+            progress?.Report("打包好了");
             return count;
         }, ct);
 }

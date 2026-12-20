@@ -33,13 +33,13 @@ public partial class DebugDialog : Window
     {
         var app = LauncherApp.I;
         var mem = Process.GetCurrentProcess().WorkingSet64 / 1024 / 1024;
-        StatsText.Text = $"版本 {UpdateService.CurrentVersion} · 实例 {app.Versions.Versions.Count} 个\n" +
-                         $"任务 {TaskCenter.Tasks.Count} 个 · 内存 {mem} MB\n" +
+        StatsText.Text = $"版本 {UpdateService.CurrentVersion}，实例 {app.Versions.Versions.Count} 个\n" +
+                         $"任务 {TaskCenter.Tasks.Count} 个，内存 {mem} MB\n" +
                          $"数据目录 {AppPaths.DataDir}";
     }
 
     private void Toast_Click(object? sender, RoutedEventArgs e)
-        => Host?.ShowToast("测试提示", "这条是调试面板弹的，几秒后自己消失。");
+        => Host?.ShowToast("测试提示", "调试面板弹的，几秒后自己消失。");
 
     private void LongToast_Click(object? sender, RoutedEventArgs e)
         => Host?.ShowToast("长文本测试",
@@ -93,7 +93,7 @@ public partial class DebugDialog : Window
             task.Cancel();
             count++;
         }
-        Host?.ShowToast("取消", $"停了 {count} 个任务");
+        Host?.ShowToast("停完了", $"停了 {count} 个任务");
     }
 
     private void Replay_Click(object? sender, RoutedEventArgs e) => Host?.ReplayCurrentPage();
@@ -105,7 +105,7 @@ public partial class DebugDialog : Window
         => _ = MessageDialog.ShowAsync(this, "确认一下", "这就是个测试用的确认框，点哪个都行。", "好的", "算了");
 
     private void DangerDialog_Click(object? sender, RoutedEventArgs e)
-        => _ = MessageDialog.ShowAsync(this, "危险操作测试",
+        => _ = MessageDialog.ShowAsync(this, "危险弹窗测试",
             "这行提示是红色的，用来确认危险样式还活着。", "删", "算了", danger: true);
 
     private void InputDialog_Click(object? sender, RoutedEventArgs e)

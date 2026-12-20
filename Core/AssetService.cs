@@ -58,7 +58,7 @@ public static class AssetService
             Log.Warn("版本缺少资源索引地址，跳过资源检查：" + version.Id);
             return;
         }
-        status?.Report("下载资源索引…");
+        status?.Report("在下资源索引…");
         var json = await HttpService.GetStringAsync(version.AssetIndexUrl, ct);
         Directory.CreateDirectory(Path.GetDirectoryName(version.AssetIndexPath)!);
         await File.WriteAllTextAsync(version.AssetIndexPath, json, ct);
@@ -83,7 +83,7 @@ public static class AssetService
         }
         if (missing.Count == 0) return (0, 0);
 
-        statusReport(progress, 0, missing.Count, "补全游戏资源…");
+        statusReport(progress, 0, missing.Count, "在补游戏资源…");
         var done = 0;
         var semaphore = new SemaphoreSlim(16);
         var failed = 0;
@@ -102,7 +102,7 @@ public static class AssetService
             {
                 var d = Interlocked.Increment(ref done);
                 if (d % 8 == 0 || d == missing.Count)
-                    statusReport(progress, d, missing.Count, $"补全游戏资源 {d}/{missing.Count}");
+                    statusReport(progress, d, missing.Count, $"在补游戏资源 {d}/{missing.Count}");
                 semaphore.Release();
             }
         });

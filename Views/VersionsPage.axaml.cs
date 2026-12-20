@@ -175,10 +175,10 @@ public partial class VersionsPage : UserControl
             if (!Directory.Exists(path)) return;
             candidates.Add((name, path));
         }
-        Add("官方启动器文件夹", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"));
+        Add("官方启动器的 .minecraft", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"));
         Add("启动器旁边的 .minecraft", System.IO.Path.Combine(AppPaths.ExeDir, ".minecraft"));
-        Add("上级目录的 .minecraft", System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
-        Add("当前使用的目录", current);
+        Add("上一层目录的 .minecraft", System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
+        Add("现在用的这个", current);
 
         _folders.Clear();
         foreach (var (name, path) in candidates)
@@ -212,17 +212,17 @@ public partial class VersionsPage : UserControl
             LauncherApp.I.SetMinecraftDir(dir);
             RefreshFolders();
             Reload();
-            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("游戏目录", dir);
+            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("目录换了", dir);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "切换目录失败：" + ex.Message;
+            StatusText.Text = "没切过去：" + ex.Message;
         }
     }
 
     private async void NewFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var parent = await PickFolderAsync("选一个位置，在里面新建 .minecraft");
+        var parent = await PickFolderAsync("选个地方，在里面新建 .minecraft");
         if (string.IsNullOrWhiteSpace(parent)) return;
         try
         {
@@ -232,12 +232,12 @@ public partial class VersionsPage : UserControl
             Directory.CreateDirectory(target);
             SwitchDir(target);
         }
-        catch (Exception ex) { StatusText.Text = "新建失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "没建起来：" + ex.Message; }
     }
 
     private async void AddFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var folder = await PickFolderAsync("选一个已有的 .minecraft 文件夹");
+        var folder = await PickFolderAsync("挑一个现成的 .minecraft 文件夹");
         if (string.IsNullOrWhiteSpace(folder)) return;
         try
         {
@@ -248,7 +248,7 @@ public partial class VersionsPage : UserControl
                 chosen = child;
             SwitchDir(chosen);
         }
-        catch (Exception ex) { StatusText.Text = "添加失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "没加上：" + ex.Message; }
     }
 
     private async void ImportModpack_Click(object? sender, RoutedEventArgs e)
@@ -257,7 +257,7 @@ public partial class VersionsPage : UserControl
         if (top?.StorageProvider is null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选一个整合包",
+            Title = "挑个整合包",
             AllowMultiple = false,
             FileTypeFilter = new[] { new FilePickerFileType("整合包") { Patterns = new[] { "*.mrpack", "*.zip", "*.rar" } } }
         });
@@ -265,15 +265,15 @@ public partial class VersionsPage : UserControl
         if (string.IsNullOrWhiteSpace(archive)) return;
         try
         {
-            StatusText.Text = "正在导入整合包…";
+            StatusText.Text = "等会儿，在导整合包…";
             var result = await LocalModpackService.InstallAsync(archive!, System.IO.Path.GetFileNameWithoutExtension(archive!),
                 new Progress<DownloadProgress>(p => StatusText.Text = p.Stage + "  " + (int)Math.Round(p.Fraction * 100) + "%"),
                 CancellationToken.None);
             LauncherApp.I.Versions.Refresh();
             Reload();
-            StatusText.Text = $"整合包「{result.Name}」导入好了，共 {result.Files} 个文件。";
+            StatusText.Text = $"「{result.Name}」导进来了，一共 {result.Files} 个文件。";
         }
-        catch (Exception ex) { StatusText.Text = "导入失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "没导进来：" + ex.Message; }
     }
 
     private async Task<string?> PickFolderAsync(string title)
@@ -345,7 +345,7 @@ public partial class VersionsPage : UserControl
         _selected = version;
         if (version is null)
         {
-            TitleText.Text = "未选择实例";
+            TitleText.Text = "还没选实例";
             SubText.Text = "";
             MetaText.Text = "";
             ModsText.Text = "—";
@@ -357,8 +357,8 @@ public partial class VersionsPage : UserControl
 
         TitleText.Text = string.IsNullOrWhiteSpace(version.DisplayName) ? version.Id : version.DisplayName;
         SubText.Text = version.SubLine;
-        var java = version.JavaMajor > 0 ? $" · 建议 Java {version.JavaMajor}" : "";
-        MetaText.Text = $"{version.Id} · {version.MinecraftVersion} · {version.LoaderName} · {version.ModCount} 个 Mod{java}\n" +
+        var java = version.JavaMajor > 0 ? $"，建议 Java {version.JavaMajor}" : "";
+        MetaText.Text = $"{version.Id}，{version.MinecraftVersion}，{version.LoaderName}，{version.ModCount} 个 Mod{java}\n" +
                         $"最后修改 {version.LastWriteUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
         LoadMods(version);
     }
@@ -382,14 +382,14 @@ public partial class VersionsPage : UserControl
                 {
                     var name = string.IsNullOrWhiteSpace(mod.Name) ? mod.FileName : mod.Name;
                     var sub = string.IsNullOrWhiteSpace(mod.Version) ? mod.FileName : mod.Version;
-                    _mods.Add(new EntryRow(name, sub, mod.Enabled ? "启用中" : "已禁用",
+                    _mods.Add(new EntryRow(name, sub, mod.Enabled ? "启用中" : "已停用",
                         mod.FilePath, false, mod));
                 }
                 ModList.ItemsSource = _mods;
                 _ = LoadIconsAsync(_mods.ToList());
                 ModsText.Text = report.DisabledCount > 0
-                ? $"{report.EnabledCount} 启用 · {report.DisabledCount} 禁用"
-                : $"{report.EnabledCount} 启用";
+                ? $"{report.EnabledCount} 个启用，{report.DisabledCount} 个停用"
+                : $"{report.EnabledCount} 个启用";
                 ModStatus.Text = report.Issues.Count > 0 ? $"扫出 {report.Issues.Count} 个问题" : "";
                 return;
             }
@@ -412,7 +412,7 @@ public partial class VersionsPage : UserControl
         }
         catch (Exception ex)
         {
-            ModStatus.Text = "读目录出错了：" + ex.Message;
+            ModStatus.Text = "目录读不出来：" + ex.Message;
         }
     }
 
@@ -495,7 +495,7 @@ public partial class VersionsPage : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = "换图标失败：" + ex.Message;
+            StatusText.Text = "图标没换成：" + ex.Message;
         }
     }
 
@@ -504,7 +504,7 @@ public partial class VersionsPage : UserControl
         if (_selected is null) return;
         InstanceIconService.ClearCustom(_selected.Id);
         ReloadIcon(_selected);
-        StatusText.Text = "图标恢复成默认了。";
+        StatusText.Text = "图标换回默认了。";
     }
 
     private void ReloadIcon(VersionInfo version)
@@ -698,14 +698,14 @@ public partial class VersionsPage : UserControl
             ModStatus.Text = detail.Length > 160 ? detail[..160] + "…" : detail;
             return;
         }
-        ModStatus.Text = row.Name + " · " + row.Sub;
+        ModStatus.Text = row.Name + "，" + row.Sub;
     }
 
     private void ToggleMod_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null || ModList.SelectedItem is not EntryRow { Mod: { } info } row)
         {
-            ModStatus.Text = "先在 MODS 里挑一个。";
+            ModStatus.Text = "先在列表里挑一个。";
             return;
         }
 
@@ -716,17 +716,17 @@ public partial class VersionsPage : UserControl
             return;
         }
 
-        var action = info.Enabled ? "禁用" : "启用";
+        var done = info.Enabled ? "关掉了" : "开起来了";
         var name = row.Name;
         LoadMods(_selected);
-        ModStatus.Text = $"已经{action}：{name}";
+        ModStatus.Text = $"{done}：{name}";
     }
 
     private async void DeleteMod_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null || ModList.SelectedItem is not EntryRow row) return;
         var owner = TopLevel.GetTopLevel(this) as Window;
-        var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删掉",
+        var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删了它？",
             $"真把「{row.Name}」删了？删完得重新下。", "删", "算了", danger: true);
         if (!confirmed) return;
 
@@ -773,7 +773,7 @@ public partial class VersionsPage : UserControl
             Directory.CreateDirectory(_modsDir);
             Process.Start(new ProcessStartInfo { FileName = _modsDir, UseShellExecute = true });
         }
-        catch (Exception ex) { ModStatus.Text = "打开失败：" + ex.Message; }
+        catch (Exception ex) { ModStatus.Text = "打不开：" + ex.Message; }
     }
 
     private void QuickFolder_Click(object? sender, RoutedEventArgs e)
@@ -806,7 +806,7 @@ public partial class VersionsPage : UserControl
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
         }
-        catch (Exception ex) { StatusText.Text = "打开目录失败：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "打不开目录：" + ex.Message; }
     }
 
     private VersionInfo? RowVersion(object? sender) =>
@@ -822,7 +822,7 @@ public partial class VersionsPage : UserControl
         if (RowVersion(sender) is not { } version) return;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var saved = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, version);
-        if (saved) StatusText.Text = "实例设置存好了。";
+        if (saved) StatusText.Text = "改好了，存上了。";
     }
 
     private async void RowDelete_Click(object? sender, RoutedEventArgs e)
@@ -834,7 +834,7 @@ public partial class VersionsPage : UserControl
         if (_selected is null) return;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var saved = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, _selected);
-        if (saved) StatusText.Text = "实例设置存好了。";
+        if (saved) StatusText.Text = "改好了，存上了。";
     }
 
     private void Copy_Click(object? sender, RoutedEventArgs e)
@@ -845,7 +845,7 @@ public partial class VersionsPage : UserControl
         while (LauncherApp.I.Versions.VersionExists(newId)) newId = $"{_selected.Id}-copy{index++}";
 
         var (ok, error) = LauncherApp.I.Versions.Copy(_selected.Id, newId);
-        StatusText.Text = ok ? $"复制好了：{newId}" : "复制失败：" + error;
+        StatusText.Text = ok ? $"复制好了：{newId}" : "没复制成：" + error;
         if (ok) Reload();
     }
 
@@ -858,13 +858,13 @@ public partial class VersionsPage : UserControl
     {
         var id = version.Id;
         var owner = TopLevel.GetTopLevel(this) as Window;
-        var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删实例",
-            $"真要删「{id}」？会连同存档和 Mod 一起进回收站，删完别哭。",
-            "删除", "取消", danger: true);
+        var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删了这个实例？",
+            $"真要删「{id}」？存档和 Mod 会一起进回收站，删完别哭。",
+            "删", "算了", danger: true);
         if (!confirmed) return;
 
         var (ok, error) = LauncherApp.I.Versions.Delete(id);
-        StatusText.Text = ok ? $"删掉了 {id}（在回收站里）" : "删除失败：" + error;
+        StatusText.Text = ok ? $"删掉了 {id}，回收站里找得到。" : "没删成：" + error;
         if (ok) _selected = null;
         Reload();
     }
@@ -874,7 +874,7 @@ public partial class VersionsPage : UserControl
         var oldId = _selected.Id;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var newId = await Dialogs.InputDialog.ShowAsync(owner, "改个名",
-            $"给「{oldId}」换个名字（只能用字母、数字和 . _ -）：", oldId,
+            $"给「{oldId}」换个名，只能用字母、数字和 . _ -", oldId,
             validate: value =>
             {
                 if (string.IsNullOrWhiteSpace(value)) return "名字总得有一个吧";
@@ -886,13 +886,13 @@ public partial class VersionsPage : UserControl
         if (string.IsNullOrEmpty(newId)) return;
 
         var (ok, error) = LauncherApp.I.Versions.Rename(oldId, newId);
-        StatusText.Text = ok ? $"改好了：{newId}" : "重命名失败：" + error;
+        StatusText.Text = ok ? $"改好了：{newId}" : "没改成：" + error;
         Reload();
     }
 
     private void Refresh_Click(object? sender, RoutedEventArgs e)
     {
         Reload();
-        StatusText.Text = $"刷新完了，一共 {_all.Count} 个";
+        StatusText.Text = $"刷新完了，一共 {_all.Count} 个实例";
     }
 }

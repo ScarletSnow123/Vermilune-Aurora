@@ -63,7 +63,7 @@ public static class HttpService
                     using var response = await Client.GetAsync(candidate, HttpCompletionOption.ResponseHeadersRead, ct);
                     if (!response.IsSuccessStatusCode)
                     {
-                        last = new HttpRequestException($"{candidate} 返回 {(int)response.StatusCode}");
+                        last = new HttpRequestException($"{candidate} 返回了 {(int)response.StatusCode}");
                         continue;
                     }
                     return await response.Content.ReadAsStringAsync(ct);
@@ -75,7 +75,7 @@ public static class HttpService
             }
             if (attempt < 2) await Task.Delay(350 * (attempt + 1), ct);
         }
-        throw last ?? new HttpRequestException("网络请求失败：" + url);
+        throw last ?? new HttpRequestException("网络请求挂了：" + url);
     }
 
     public static async Task<byte[]> GetBytesAsync(string url, CancellationToken ct = default)
@@ -88,7 +88,7 @@ public static class HttpService
                 using var response = await Client.GetAsync(candidate, HttpCompletionOption.ResponseHeadersRead, ct);
                 if (!response.IsSuccessStatusCode)
                 {
-                    last = new HttpRequestException($"{candidate} 返回 {(int)response.StatusCode}");
+                    last = new HttpRequestException($"{candidate} 返回了 {(int)response.StatusCode}");
                     continue;
                 }
                 return await response.Content.ReadAsByteArrayAsync(ct);
@@ -98,7 +98,7 @@ public static class HttpService
                 last = ex;
             }
         }
-        throw last ?? new HttpRequestException("网络请求失败：" + url);
+        throw last ?? new HttpRequestException("网络请求挂了：" + url);
     }
 
     public static async Task DownloadFileAsync(string url, string destination, string expectedSha1,
@@ -110,7 +110,7 @@ public static class HttpService
     public static async Task DownloadFileAsync(IReadOnlyList<string> urls, string destination, string expectedSha1,
         IProgress<(long Done, long Total)>? progress, CancellationToken ct, int retries = 3)
     {
-        if (urls.Count == 0) throw new HttpRequestException("没有可用的下载地址。");
+        if (urls.Count == 0) throw new HttpRequestException("一个能用的下载地址都没有。");
         var parent = Path.GetDirectoryName(destination);
         if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
         // 同一目标可能被两个下载任务同时请求（例如两条启动检查撞在一起），
@@ -125,7 +125,7 @@ public static class HttpService
                 {
                     if (!await TryTransferAsync(url, temp, progress, ct))
                     {
-                        last = new HttpRequestException($"{url} 返回错误状态");
+                        last = new HttpRequestException($"{url} 返回了错误状态");
                         continue;
                     }
 
@@ -134,7 +134,7 @@ public static class HttpService
                         var actual = Sha1OfFile(temp);
                         if (!actual.Equals(expectedSha1, StringComparison.OrdinalIgnoreCase))
                         {
-                            last = new InvalidDataException("文件校验失败：" + destination);
+                            last = new InvalidDataException("文件校验没过：" + destination);
                             TryDelete(temp);
                             continue;
                         }
@@ -144,7 +144,7 @@ public static class HttpService
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
-                    last = new TimeoutException("下载长时间没有进度，已超时。");
+                    last = new TimeoutException("下了半天没动静，超时了。");
                     TryDelete(temp);
                 }
                 catch (OperationCanceledException) { throw; }
@@ -156,7 +156,7 @@ public static class HttpService
             }
             if (attempt + 1 < retries) await Task.Delay(400 * (attempt + 1), ct);
         }
-        throw last ?? new HttpRequestException("下载失败：" + destination);
+        throw last ?? new HttpRequestException("没下下来：" + destination);
     }
 
     /// <summary>

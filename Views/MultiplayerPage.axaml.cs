@@ -79,7 +79,7 @@ public partial class MultiplayerPage : UserControl
         StatusText.Text = Server.IsRunning
             ? "服务器已经在跑。"
             : App.Frp.IsRunning || App.Vox.IsRunning
-                ? "中继/房间还在跑，服务端却没了。"
+                ? "中继或者房间还在跑，服务端却没了。"
                 : "还没开服。";
     }
 
@@ -139,8 +139,8 @@ public partial class MultiplayerPage : UserControl
 
     private void OnReady() => Dispatcher.UIThread.Post(() =>
     {
-        StatusText.Text = $"开好了 · 本地 {Server.LocalAddress ?? "?"}" +
-                          (string.IsNullOrEmpty(Server.PublicAddress) ? "" : $" · 公网 {Server.PublicAddress}");
+        StatusText.Text = $"开好了，本地 {Server.LocalAddress ?? "?"}" +
+                          (string.IsNullOrEmpty(Server.PublicAddress) ? "" : $"，公网 {Server.PublicAddress}");
         VoxPortBox.Text = (Server.Port > 0 ? Server.Port : App.Settings.ServerPort).ToString();
         UpdateFrpState();
         UpdateVoxState();
@@ -223,7 +223,7 @@ public partial class MultiplayerPage : UserControl
         }
 
         StartButton.IsEnabled = false;
-        StatusText.Text = "正在准备服务端…";
+        StatusText.Text = "先把服务端支起来…";
         _log.Clear();
         LogText.Text = "";
         _cts = new CancellationTokenSource();
@@ -234,7 +234,7 @@ public partial class MultiplayerPage : UserControl
             var progress = new Progress<DownloadProgress>(p =>
             {
                 task.Report(p);
-                Dispatcher.UIThread.Post(() => StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail));
+                Dispatcher.UIThread.Post(() => StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail));
             });
 
             await App.Server.StartAsync(target.Version, memory, port, true,
@@ -248,7 +248,7 @@ public partial class MultiplayerPage : UserControl
 
             StopButton.IsEnabled = true;
             VoxPortBox.Text = port.ToString();
-            StatusText.Text = $"开好了 · 本地 {Server.LocalAddress ?? "?"}";
+            StatusText.Text = $"开好了，本地 {Server.LocalAddress ?? "?"}";
             UpdateFrpState();
             UpdateVoxState();
         }
@@ -258,7 +258,7 @@ public partial class MultiplayerPage : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = "开服失败：" + ex.Message;
+            StatusText.Text = "开服没成：" + ex.Message;
             Log.Error(ex, "开服失败");
         }
         finally
@@ -282,7 +282,7 @@ public partial class MultiplayerPage : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = "关服失败：" + ex.Message;
+            StatusText.Text = "没关掉：" + ex.Message;
             Log.Error(ex, "关服失败");
         }
         finally
@@ -312,7 +312,7 @@ public partial class MultiplayerPage : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = "映射失败：" + ex.Message;
+            StatusText.Text = "端口没开成：" + ex.Message;
         }
     }
 
@@ -338,7 +338,7 @@ public partial class MultiplayerPage : UserControl
         var localPort = Server.Port > 0 ? Server.Port : App.Settings.ServerPort;
         var head = string.IsNullOrWhiteSpace(address)
             ? $"{provider} 中继在线（地址看面板）"
-            : $"{provider} 中继在线 · 朋友连 {address}";
+            : $"{provider} 中继在线，朋友连 {address}";
         return head + $"\n本机 127.0.0.1:{localPort} 已经转出去了。";
     }
 
@@ -417,12 +417,12 @@ public partial class MultiplayerPage : UserControl
         FrpInfoText.Text = "正在连中继…";
         StatusText.Text = "正在连中继…";
 
-        var task = TaskCenter.Begin(custom ? "FRP 中继 · 自建" : "FRP 中继 · OpenFrp");
+        var task = TaskCenter.Begin(custom ? "FRP 中继（自建）" : "FRP 中继（OpenFrp）");
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
             Dispatcher.UIThread.Post(() =>
-                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail));
+                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail));
         });
 
         try
@@ -470,7 +470,7 @@ public partial class MultiplayerPage : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = "停中继失败：" + ex.Message;
+            StatusText.Text = "中继没停掉：" + ex.Message;
             Log.Error(ex, "停止 FRP 中继失败");
         }
         finally
@@ -490,13 +490,13 @@ public partial class MultiplayerPage : UserControl
         {
             var port = Server.Port > 0 ? Server.Port : App.Settings.ServerPort;
             var code = string.IsNullOrWhiteSpace(vox.RoomCode) ? "（等房间号…）" : vox.RoomCode;
-            return $"房间号 {code} · 朋友加房间，你进 127.0.0.1:{port}。";
+            return $"房间号 {code}，朋友用这个号加房间，你进 127.0.0.1:{port}。";
         }
         if (!string.IsNullOrWhiteSpace(vox.BridgeAddress))
-            return $"已进房间 · 游戏里连 {vox.BridgeAddress}。";
+            return $"已进房间，游戏里连 {vox.BridgeAddress}。";
         if (!string.IsNullOrWhiteSpace(vox.RoomCode))
-            return $"房间号 {vox.RoomCode} · 正在等桥接地址…";
-        return string.IsNullOrWhiteSpace(vox.Status) ? "" : "VoxLink · " + vox.Status;
+            return $"房间号 {vox.RoomCode}，正在等桥接地址…";
+        return string.IsNullOrWhiteSpace(vox.Status) ? "" : "VoxLink：" + vox.Status;
     }
 
     private void UpdateVoxState()
@@ -560,7 +560,7 @@ public partial class MultiplayerPage : UserControl
         {
             task.Report(p);
             Dispatcher.UIThread.Post(() =>
-                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail));
+                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail));
         });
 
         try
@@ -581,7 +581,7 @@ public partial class MultiplayerPage : UserControl
         catch (Exception ex)
         {
             task.Fail(ex.Message);
-            StatusText.Text = "VoxLink 失败：" + ex.Message;
+            StatusText.Text = "VoxLink 没弄成：" + ex.Message;
             VoxInfoText.Text = "房间没开成：" + ex.Message;
             Log.Error(ex, "VoxLink 失败");
         }
@@ -604,7 +604,7 @@ public partial class MultiplayerPage : UserControl
         }
         catch (Exception ex)
         {
-            StatusText.Text = "关房间失败：" + ex.Message;
+            StatusText.Text = "房间没关掉：" + ex.Message;
             Log.Error(ex, "停止 VoxLink 失败");
         }
         finally
@@ -619,6 +619,6 @@ public partial class MultiplayerPage : UserControl
         public ServerTarget(VersionInfo version) => Version = version;
         public VersionInfo Version { get; }
         public override string ToString()
-            => $"{Version.Id} · {Version.MinecraftVersion} · {Version.LoaderBadge}";
+            => $"{Version.Id}（{Version.MinecraftVersion}，{Version.LoaderBadge}）";
     }
 }

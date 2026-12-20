@@ -353,7 +353,7 @@ public static class WallpaperEngineService
                 {
                     ZipFile.ExtractToDirectory(zip, temp, true);
                     var found = Directory.EnumerateFiles(temp, "RePKG.exe", SearchOption.AllDirectories).FirstOrDefault();
-                    if (found is null) throw new InvalidOperationException("RePKG 压缩包里没有 RePKG.exe");
+                    if (found is null) throw new InvalidOperationException("RePKG 压缩包里没找到 RePKG.exe，包可能不对");
                     File.Copy(found, exe, true);
                     return exe;
                 }

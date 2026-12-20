@@ -72,7 +72,7 @@ public sealed class AccountService
             catch (Exception ex) { last = ex; }
             if (attempt < 2) await Task.Delay(400 * (attempt + 1), ct);
         }
-        throw new AuthException("无法连接 Microsoft 登录服务：" + (last?.Message ?? "网络错误") + "\n请检查网络或代理后重试。");
+        throw new AuthException("连不上 Microsoft 登录服务：" + (last?.Message ?? "网络不太对") + "\n看看网络或者代理，再试一次。");
     }
 
     public async Task<DeviceCodeInfo> StartDeviceCodeAsync(CancellationToken ct)
@@ -83,7 +83,7 @@ public sealed class AccountService
             ["scope"] = Scope
         }, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        var root = JsonNode.Parse(text) as JsonObject ?? throw new AuthException("微软返回了无法解析的数据。");
+        var root = JsonNode.Parse(text) as JsonObject ?? throw new AuthException("微软回了一堆看不懂的数据。");
         return new DeviceCodeInfo
         {
             DeviceCode = root["device_code"]?.GetValue<string>() ?? "",
@@ -110,7 +110,7 @@ public sealed class AccountService
             catch (Exception ex) { last = ex; }
             if (attempt < 2) await Task.Delay(400 * (attempt + 1), ct);
         }
-        throw new AuthException("无法连接 Microsoft 登录服务：" + (last?.Message ?? "网络错误") + "\n请检查网络或代理后重试。");
+        throw new AuthException("连不上 Microsoft 登录服务：" + (last?.Message ?? "网络不太对") + "\n看看网络或者代理，再试一次。");
     }
 
     public async Task<MicrosoftProfile> LoginMicrosoftAsync(IProgress<DeviceCodeInfo>? deviceCode,
@@ -118,7 +118,7 @@ public sealed class AccountService
     {
         var code = await StartDeviceCodeAsync(ct);
         deviceCode?.Report(code);
-        status?.Report("等待在浏览器中完成微软登录…");
+        status?.Report("等你在浏览器里把微软登录走完…");
         var deadline = DateTime.UtcNow.AddSeconds(code.ExpiresIn);
         var interval = code.Interval;
         while (DateTime.UtcNow < deadline)
@@ -135,22 +135,22 @@ public sealed class AccountService
             {
                 var access = root["access_token"]?.GetValue<string>() ?? "";
                 var refresh = root["refresh_token"]?.GetValue<string>() ?? "";
-                if (string.IsNullOrEmpty(access)) throw new AuthException("微软登录未返回访问令牌。");
+                if (string.IsNullOrEmpty(access)) throw new AuthException("微软登录完没给访问令牌。");
                 return await CompleteXboxLoginAsync(access, refresh, ct);
             }
             var error = root?["error"]?.GetValue<string>() ?? "";
-            if (error is "authorization_pending") { status?.Report("已打开登录页，等待确认…"); continue; }
+            if (error is "authorization_pending") { status?.Report("登录页开好了，等你点确认…"); continue; }
             if (error is "slow_down") { interval += 2; continue; }
-            if (error is "expired_token") throw new AuthException("登录代码已过期，请重新登录。");
-            if (error is "authorization_declined") throw new AuthException("登录已被拒绝。");
-            throw new AuthException("微软登录失败：" + FriendlyError(text));
+            if (error is "expired_token") throw new AuthException("登录码过期了，重新来一遍吧。");
+            if (error is "authorization_declined") throw new AuthException("登录被拒了。");
+            throw new AuthException("微软登录没成：" + FriendlyError(text));
         }
-        throw new AuthException("登录超时，请重新尝试。");
+        throw new AuthException("登录等太久了，再试一次吧。");
     }
 
     public async Task<MicrosoftProfile> RefreshAsync(string refreshToken, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(refreshToken)) throw new AuthException("没有可用的刷新令牌，请重新登录。");
+        if (string.IsNullOrEmpty(refreshToken)) throw new AuthException("刷新令牌没了，重新登录一下吧。");
         var (ok, text) = await PostTokenAsync(TokenUrl, new Dictionary<string, string>
         {
             ["client_id"] = ClientId,
@@ -160,7 +160,7 @@ public sealed class AccountService
         }, ct);
         var root = TryParse(text);
         if (!ok || root is null)
-            throw new AuthException("微软登录已失效，请重新登录：" + FriendlyError(text));
+            throw new AuthException("微软登录失效了，重新登一下：" + FriendlyError(text));
         var access = root["access_token"]?.GetValue<string>() ?? "";
         var newRefresh = root["refresh_token"]?.GetValue<string>() ?? refreshToken;
         return await CompleteXboxLoginAsync(access, newRefresh, ct);
@@ -181,7 +181,7 @@ public sealed class AccountService
             ["TokenType"] = "JWT"
         };
         var xbl = await PostJsonAsync("https://user.auth.xboxlive.com/user/authenticate", xblBody, ct);
-        var xblToken = xbl["Token"]?.GetValue<string>() ?? throw new AuthException("Xbox Live 认证失败。");
+        var xblToken = xbl["Token"]?.GetValue<string>() ?? throw new AuthException("Xbox Live 认证没过。");
         var uhs = xbl["DisplayClaims"]?["xui"]?[0]?["uhs"]?.GetValue<string>() ?? "";
 
         // 2. XSTS
@@ -201,12 +201,12 @@ public sealed class AccountService
             var xerr = xsts["XErr"]?.GetValue<long>() ?? 0;
             throw new AuthException(xerr switch
             {
-                2148916233 => "该微软账号没有 Xbox 账号，请先在 xbox.com 创建。",
-                2148916235 => "该账号所在地区无法使用 Xbox Live。",
-                2148916236 or 2148916237 => "该账号需要进行成人验证。",
-                2148916238 => "该账号是儿童账号，需要由家庭组批准。",
-                2148916227 => "该账号已被 Xbox Live 封禁。",
-                _ => "Xbox 认证失败" + (xerr != 0 ? $"（XErr {xerr}）" : "") + "。"
+                2148916233 => "这个微软账号还没有 Xbox 账号，先去 xbox.com 建一个。",
+                2148916235 => "这个账号所在的地区用不了 Xbox Live。",
+                2148916236 or 2148916237 => "这个账号得先过成人验证。",
+                2148916238 => "这是儿童账号，得让家庭组那边点头。",
+                2148916227 => "这个账号被 Xbox Live 封了。",
+                _ => "Xbox 认证没过" + (xerr != 0 ? $"（XErr {xerr}）" : "") + "。"
             });
         }
         var xstsToken = xsts["Token"]!.GetValue<string>();
@@ -217,7 +217,7 @@ public sealed class AccountService
         var mc = await PostJsonAsync("https://api.minecraftservices.com/authentication/login_with_xbox", mcBody, ct, allowError: true);
         var mcToken = mc["access_token"]?.GetValue<string>() ?? "";
         if (string.IsNullOrEmpty(mcToken))
-            throw new AuthException("Minecraft 服务拒绝了登录，请确认账号已购买 Minecraft。");
+            throw new AuthException("Minecraft 服务不让登录，先确认这个账号买了 Minecraft 没有。");
 
         // 4. 档案
         using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.minecraftservices.com/minecraft/profile");
@@ -227,10 +227,10 @@ public sealed class AccountService
         if (!profileResponse.IsSuccessStatusCode)
         {
             if (profileResponse.StatusCode == HttpStatusCode.NotFound)
-                throw new AuthException("该账号没有 Minecraft: Java Edition 档案。");
-            throw new AuthException("读取 Minecraft 档案失败：" + FriendlyError(profileText));
+                throw new AuthException("这个账号下查不到 Minecraft: Java Edition 档案。");
+            throw new AuthException("读 Minecraft 档案没读出来：" + FriendlyError(profileText));
         }
-        var profile = TryParse(profileText) ?? throw new AuthException("Minecraft 档案格式异常。");
+        var profile = TryParse(profileText) ?? throw new AuthException("Minecraft 档案的格式不对劲。");
         var name = profile["name"]?.GetValue<string>() ?? "";
         var uuid = profile["id"]?.GetValue<string>() ?? "";
         var skin = "";
@@ -320,9 +320,9 @@ public sealed class AccountService
     public static string GetAccessToken()
     {
         var account = LauncherApp.I.Settings.Account;
-        if (!account.IsMicrosoft) throw new AuthException("请先登录 Microsoft 账号。");
+        if (!account.IsMicrosoft) throw new AuthException("先登一下 Microsoft 账号吧。");
         var token = Dpapi.Unprotect(account.AccessTokenProtected);
-        if (string.IsNullOrWhiteSpace(token)) throw new AuthException("登录已失效，请重新登录 Microsoft 账号。");
+        if (string.IsNullOrWhiteSpace(token)) throw new AuthException("登录过期了，重新登一下 Microsoft 账号。");
         return token;
     }
 
@@ -393,7 +393,7 @@ public sealed class AccountService
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GetAccessToken());
         using var response = await HttpService.Client.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode) throw new AuthException("读取披风列表失败：" + FriendlyError(text));
+        if (!response.IsSuccessStatusCode) throw new AuthException("披风列表没读出来：" + FriendlyError(text));
         var root = TryParse(text) as JsonObject ?? new JsonObject();
         var list = new List<MinecraftCape>();
         if (root["capes"] is JsonArray capes)
@@ -460,7 +460,7 @@ public sealed class AccountService
         }
         using var response = await HttpService.Client.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode) throw new AuthException("切换披风失败：" + FriendlyError(text));
+        if (!response.IsSuccessStatusCode) throw new AuthException("换披风没换成：" + FriendlyError(text));
         var capes = await GetCapesAsync(ct);
         var active = capes.FirstOrDefault(c => c.Active);
         LauncherApp.I.Settings.Account.CapeUrl = active?.Url ?? "";
@@ -491,7 +491,7 @@ public sealed class AccountService
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         using var response = await HttpService.Client.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode) throw new AuthException("上传皮肤失败：" + FriendlyError(text));
+        if (!response.IsSuccessStatusCode) throw new AuthException("皮肤没传上去：" + FriendlyError(text));
 
         var root = TryParse(text) as JsonObject;
         var account = LauncherApp.I.Settings.Account;

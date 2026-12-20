@@ -23,7 +23,7 @@ public partial class SyncPage : UserControl
 
     private static readonly Dictionary<string, string> ChineseNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["config"] = "配置",
+        ["config"] = "设置",
         ["saves"] = "存档",
         ["resourcepacks"] = "资源包文件夹",
         ["shaderpacks"] = "光影包",
@@ -31,13 +31,13 @@ public partial class SyncPage : UserControl
         ["screenshots"] = "截图",
         ["XaeroWaypoints"] = "Xaero 路点",
         ["XaeroWorldMap"] = "Xaero 世界地图",
-        ["xaero"] = "Xaero 配置",
+        ["xaero"] = "Xaero 设置",
         ["journeymap"] = "JourneyMap 缓存",
-        ["schematics"] = "投影 / 结构文件",
+        ["schematics"] = "投影和结构文件",
         ["replay_recordings"] = "回放录像",
         ["packs"] = "数据包",
         ["datapacks"] = "数据包",
-        ["local"] = "本地配置",
+        ["local"] = "本地设置",
         ["crash-reports"] = "崩溃报告",
         ["texturepacks"] = "材质包",
         ["modpacks"] = "整合包缓存",
@@ -85,7 +85,7 @@ public partial class SyncPage : UserControl
         DetectFolders();
         StatusText.Text = _versions.Count < 2
             ? "就一个实例，没东西可同步。"
-            : $"源实例的数据会复制到目标实例，共 {_versions.Count} 个实例可选。";
+            : $"源实例的数据会复制到目标实例，现在一共 {_versions.Count} 个实例可选。";
         _loading = false;
     }
 
@@ -219,7 +219,7 @@ public partial class SyncPage : UserControl
         var target = _versions[TargetBox.SelectedIndex];
         if (source.Id == target.Id)
         {
-            StatusText.Text = "源和目标是一个实例，换一个。";
+            StatusText.Text = "源和目标挑成同一个了，换一个。";
             return;
         }
         _ = RunSyncAsync(source, new[] { target });
@@ -232,7 +232,7 @@ public partial class SyncPage : UserControl
         var targets = _versions.Where(v => v.Id != source.Id).ToList();
         if (targets.Count == 0)
         {
-            StatusText.Text = "没有别的实例可同步。";
+            StatusText.Text = "没有别的实例可以同步。";
             return;
         }
         _ = RunSyncAsync(source, targets);
@@ -282,14 +282,14 @@ public partial class SyncPage : UserControl
         }
         catch (Exception ex) when (stage == "备份")
         {
-            StatusText.Text = "备份失败，目标实例没有改动。";
-            ErrorText.Text = "· " + ex.Message;
+            StatusText.Text = "备份没成，目标实例没动过。";
+            ErrorText.Text = ex.Message;
             ErrorText.IsVisible = true;
             Log.Error(ex, "同步前备份失败");
         }
         catch (Exception ex)
         {
-            StatusText.Text = "同步失败：" + ex.Message;
+            StatusText.Text = "同步没成：" + ex.Message;
             Log.Error(ex, "同步失败");
         }
         finally
@@ -302,7 +302,7 @@ public partial class SyncPage : UserControl
 
     private void ShowResult(DataSyncResult result)
     {
-        var summary = $"完成：{result.TargetsChanged} 个实例、{result.FilesCopied} 个文件";
+        var summary = $"同步完了：{result.TargetsChanged} 个实例有改动，{result.FilesCopied} 个文件";
         summary += result.Errors.Count == 0
             ? (result.TargetsChanged == 0 ? "，源实例没有这些数据" : "，没有遗漏")
             : $"，{result.Errors.Count} 个文件没同步成功";
@@ -311,9 +311,9 @@ public partial class SyncPage : UserControl
         if (result.Errors.Count == 0) return;
 
         var shown = result.Errors.Take(5).ToList();
-        ErrorText.Text = string.Join("\n", shown.Select(error => "· " + error));
+        ErrorText.Text = string.Join("\n", shown.Select((error, i) => $"{i + 1}. {error}"));
         if (result.Errors.Count > shown.Count)
-            ErrorText.Text += $"\n…还有 {result.Errors.Count - shown.Count} 条，详见日志";
+            ErrorText.Text += $"\n还有 {result.Errors.Count - shown.Count} 条没列出来，日志里都记着";
         ErrorText.IsVisible = true;
         foreach (var error in result.Errors) Log.Warn("同步：" + error);
     }
@@ -322,7 +322,7 @@ public partial class SyncPage : UserControl
     {
         if (_backupDir is null || !Directory.Exists(_backupDir))
         {
-            StatusText.Text = "备份目录不存在，可能已被删除。";
+            StatusText.Text = "备份目录没了，可能被删了。";
             return;
         }
         Shell.OpenFolder(_backupDir);

@@ -48,7 +48,7 @@ public partial class CapeDialog : Window
 
     private async Task LoadAsync()
     {
-        AccountText.Text = LauncherApp.I.Settings.Account.Name;
+        AccountText.Text = "账号：" + LauncherApp.I.Settings.Account.Name;
         UpdateLocalCapeText();
         Preview.SetView(-24, 6);
         try
@@ -71,13 +71,13 @@ public partial class CapeDialog : Window
             CapeList.SelectedItem = list.FirstOrDefault(c => c.IsActive) ?? list.FirstOrDefault();
             LoadingText.IsVisible = false;
             ApplyButton.IsEnabled = true;
-            if (capes.Count == 0) StatusText.Text = "这个账号现在没有可用的披风。";
+            if (capes.Count == 0) StatusText.Text = "这个账号现在没披风可挑。";
             await RefreshPreviewAsync();
         }
         catch (Exception ex)
         {
             LoadingText.IsVisible = false;
-            StatusText.Text = "读取披风失败：" + ex.Message;
+            StatusText.Text = "披风没读出来：" + ex.Message;
             Log.Warn("读取披风失败：" + ex.Message);
         }
     }
@@ -87,12 +87,12 @@ public partial class CapeDialog : Window
         if (CapeList.SelectedItem is not CapeChoice choice) return;
         if (!choice.IsNone && string.IsNullOrEmpty(choice.Id))
         {
-            StatusText.Text = "网络只读到了正在用的披风，没法切别的。";
+            StatusText.Text = "网络只拿到了正在用的披风，切不了别的。";
             return;
         }
 
         ApplyButton.IsEnabled = false;
-        StatusText.Text = choice.IsNone ? "正在取消披风…" : "正在切换披风…";
+        StatusText.Text = choice.IsNone ? "正在摘披风…" : "正在换披风…";
         try
         {
             LauncherApp.I.Skins.ClearLocalCape();
@@ -123,7 +123,7 @@ public partial class CapeDialog : Window
         if (CapeList.SelectedItem is not CapeChoice choice)
         {
             Preview.SetTextures(null, null, false);
-            SelectedName.Text = "未选择";
+            SelectedName.Text = "还没选";
             return;
         }
 
@@ -158,7 +158,7 @@ public partial class CapeDialog : Window
     {
         var skins = LauncherApp.I.Skins;
         LocalCapeText.Text = skins.HasLocalCape
-            ? Path.GetFileName(LauncherApp.I.Settings.CapePath) + "（只影响预览，游戏内需要披风 Mod）"
+            ? Path.GetFileName(LauncherApp.I.Settings.CapePath) + "（只影响预览，进游戏得装披风 Mod）"
             : "没有，先用账号披风";
     }
 
@@ -168,7 +168,7 @@ public partial class CapeDialog : Window
         if (owner is null) return;
         var files = await owner.StorageProvider.OpenFilePickerAsync(new global::Avalonia.Platform.Storage.FilePickerOpenOptions
         {
-            Title = "选择披风图片",
+            Title = "选一张披风图",
             AllowMultiple = false,
             FileTypeFilter = new[] { new global::Avalonia.Platform.Storage.FilePickerFileType("PNG") { Patterns = new[] { "*.png" } } }
         });
@@ -179,12 +179,12 @@ public partial class CapeDialog : Window
         var saved = skins.ImportLocalCape(source!, out var error);
         if (saved is null)
         {
-            StatusText.Text = "导入失败：" + error;
+            StatusText.Text = "没导进来：" + error.TrimEnd('。');
             return;
         }
         skins.UseLocalCape(saved);
         UpdateLocalCapeText();
-        StatusText.Text = "本地披风设好了（只影响预览，游戏内需要披风 Mod）。";
+        StatusText.Text = "本地披风设好了（只影响预览，进游戏得装披风 Mod）。";
         await RefreshPreviewAsync();
     }
 

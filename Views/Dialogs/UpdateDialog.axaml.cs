@@ -24,9 +24,9 @@ public partial class UpdateDialog : Window
     public static UpdateDialog Create(UpdateInfo info)
     {
         var dialog = new UpdateDialog { _info = info };
-        // 文案沿用 Aurora 第一版的写法
-        dialog.TitleText.Text = "有新版本 " + info.Version;
-        dialog.BodyText.Text = "去「更多」页点一下就能下载。";
+        // 文案短一点，像随口提醒
+        dialog.TitleText.Text = $"有新版本 {info.Version} 了";
+        dialog.BodyText.Text = "想下载的话，去「更多」页点一下。";
         return dialog;
     }
 

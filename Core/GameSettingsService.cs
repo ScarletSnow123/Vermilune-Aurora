@@ -30,7 +30,7 @@ public static class GameSettingsService
     public static Result Apply(VersionInfo source, IEnumerable<VersionInfo> targets, GameSettingsScope scope)
     {
         var sourcePath = OptionsPath(source);
-        if (!File.Exists(sourcePath)) throw new InvalidOperationException("源实例没有 options.txt，先进一次游戏再同步。");
+        if (!File.Exists(sourcePath)) throw new InvalidOperationException("源实例里没有 options.txt，先进一次游戏，再回来同步。");
         var sourceLines = File.ReadAllLines(sourcePath);
         var sourceValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in sourceLines)
@@ -42,7 +42,7 @@ public static class GameSettingsService
         var picked = sourceValues
             .Where(pair => Matches(pair.Key, scope))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
-        if (picked.Count == 0) throw new InvalidOperationException("源实例里没有可同步的选项。");
+        if (picked.Count == 0) throw new InvalidOperationException("源实例里没东西可同步，换个同步项试试，或者看看是不是选错实例了。");
 
         var targetCount = 0;
         string? backupPath = null;

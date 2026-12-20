@@ -13,19 +13,19 @@
 
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="实例设置" />
+          <TextBlock Classes="section" FontSize="14" Text="改改它" />
           <TextBlock x:Name="InstanceText" Classes="muted" Text="" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+        <Button Grid.Column="1" Classes="ghost" Content="不改了" Click="Cancel_Click" />
       </Grid>
 
       <ScrollViewer Grid.Row="1" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
-            <TextBlock Classes="muted" Text="内存（MB）" VerticalAlignment="Center" />
-            <TextBox Grid.Column="1" x:Name="MemoryBox" Watermark="留空就跟着全局设置走" />
+            <TextBlock Classes="muted" Text="给多少内存（MB）" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" x:Name="MemoryBox" Watermark="不填就听全局的" />
 
-            <TextBlock Grid.Row="1" Classes="muted" Text="窗口尺寸" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="窗口多大" VerticalAlignment="Center" />
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
               <TextBox x:Name="WidthBox" Width="110" Watermark="宽" />
               <TextBlock Classes="muted" Text="×" VerticalAlignment="Center" />
@@ -33,15 +33,15 @@
               <CheckBox x:Name="FullscreenCheck" Content="全屏" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
 
-            <TextBlock Grid.Row="2" Classes="muted" Text="Java 路径" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="Java 在哪儿" VerticalAlignment="Center" />
             <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
-              <TextBox x:Name="JavaBox" Watermark="留空就自动找" />
-              <Button Grid.Column="1" Classes="soft" Content="浏览…" Margin="8,0,0,0" Click="BrowseJava_Click" />
-              <CheckBox Grid.Column="2" x:Name="AutoJavaCheck" Content="自动" Margin="10,0,0,0" VerticalAlignment="Center" />
+              <TextBox x:Name="JavaBox" Watermark="不填就自己找" />
+              <Button Grid.Column="1" Classes="soft" Content="找一下…" Margin="8,0,0,0" Click="BrowseJava_Click" />
+              <CheckBox Grid.Column="2" x:Name="AutoJavaCheck" Content="让它自己找" Margin="10,0,0,0" VerticalAlignment="Center" />
             </Grid>
 
-            <TextBlock Grid.Row="3" Classes="muted" Text="优化 JVM" VerticalAlignment="Center" />
-            <CheckBox Grid.Row="3" Grid.Column="1" x:Name="OptimizeCheck" Content="用推荐参数（G1、内存对齐等）" />
+            <TextBlock Grid.Row="3" Classes="muted" Text="调一下 JVM" VerticalAlignment="Center" />
+            <CheckBox Grid.Row="3" Grid.Column="1" x:Name="OptimizeCheck" Content="用推荐参数（G1、内存对齐之类的）" />
           </Grid>
 
           <StackPanel Spacing="6">
@@ -61,10 +61,10 @@
       </ScrollViewer>
 
       <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
-        <TextBlock Classes="muted" Text="留空的项目会跟着全局设置走。" VerticalAlignment="Center" />
+        <TextBlock Classes="muted" Text="没填的，就跟着全局设置走。" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-          <Button Classes="soft" Content="取消" Click="Cancel_Click" />
-          <Button Classes="primary" Height="34" Content="保存" Click="Save_Click" />
+          <Button Classes="soft" Content="算了" Click="Cancel_Click" />
+          <Button Classes="primary" Height="34" Content="存上" Click="Save_Click" />
         </StackPanel>
       </Grid>
     </Grid>

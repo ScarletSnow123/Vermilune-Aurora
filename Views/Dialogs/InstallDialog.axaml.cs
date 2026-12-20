@@ -37,7 +37,7 @@ public partial class InstallDialog : Window
         dialog._loaderIndex = Math.Clamp(presetLoader, 0, 9);
         dialog._presetMcVersion = presetMcVersion;
         if (dialog._loaderIndex > 0)
-            dialog.DialogSubtitle.Text = $"要装 {LoaderNames[dialog._loaderIndex]}，挑个版本、再挑个装的地方。";
+            dialog.DialogSubtitle.Text = $"要装 {LoaderNames[dialog._loaderIndex]}，挑个版本，再挑个装的地方。";
         return await dialog.ShowDialog<bool>(owner);
     }
 
@@ -74,7 +74,7 @@ public partial class InstallDialog : Window
         catch (Exception ex)
         {
             StatusText.Text = "版本清单没拉到：" + ex.Message;
-            HintText.Text = "网不行？关掉重开一次试试";
+            HintText.Text = "网不行？关了重开一次试试";
         }
     }
 
@@ -108,7 +108,7 @@ public partial class InstallDialog : Window
         }
 
         SelectedText.Text = $"Minecraft {_selected.Id}";
-        SelectedSub.Text = $"{_selected.DisplayType} · 发布于 {_selected.ReleaseTime.ToLocalTime():yyyy-MM-dd}";
+        SelectedSub.Text = $"{_selected.DisplayType}，{_selected.ReleaseTime.ToLocalTime():yyyy-MM-dd} 发布";
         if (!_nameEdited) InstanceNameBox.Text = BuildInstanceName(_selected.Id);
         InstallButton.IsEnabled = !_busy;
     }
@@ -130,8 +130,8 @@ public partial class InstallDialog : Window
         if (_loaderIndex is 1 or 4 or 8 or 9)
         {
             var name = LoaderNames[_loaderIndex];
-            StatusText.Text = $"{name} 没接自动装，自己去官网下安装器吧；装好了左边列表就有。";
-            HintText.Text = "现在能自动装的只有原版 / Forge / NeoForge / Fabric / Legacy Fabric / Quilt";
+            StatusText.Text = $"{name} 没接自动装，自己去官网下安装器吧；装好了左边列表里就有。";
+            HintText.Text = "现在能自动装的只有原版、Forge、NeoForge、Fabric、Legacy Fabric、Quilt。";
             return;
         }
 
@@ -143,14 +143,14 @@ public partial class InstallDialog : Window
         InstallButton.IsEnabled = false;
         InstallBar.Value = 0;
         _cts = new CancellationTokenSource();
-        var task = TaskCenter.Begin($"安装 Minecraft {remote.Id}");
+        var task = TaskCenter.Begin($"装 Minecraft {remote.Id}");
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
             Dispatcher.UIThread.Post(() =>
             {
                 InstallBar.Value = p.Fraction * 100;
-                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : " · " + p.Detail);
+                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail);
                 HintText.Text = $"装到 {(int)(p.Fraction * 100)}% 了，点「算了」能停";
             });
         });
@@ -159,18 +159,18 @@ public partial class InstallDialog : Window
         {
             if (_loaderIndex > 0)
             {
-                StatusText.Text = "先把原版按上…";
+                StatusText.Text = "先把原版装上…";
                 await app.Downloads.EnsureVanillaAsync(remote.Id, _mcDir, progress, _cts.Token);
 
                 string installed;
                 switch (_loaderIndex)
                 {
                     case 5:
-                        StatusText.Text = "加 Fabric 呢…";
+                        StatusText.Text = "在加 Fabric…";
                         installed = await app.Downloads.InstallFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 6:
-                        StatusText.Text = "加 Legacy Fabric 呢…";
+                        StatusText.Text = "在加 Legacy Fabric…";
                         installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 2:
@@ -178,10 +178,10 @@ public partial class InstallDialog : Window
                         StatusText.Text = "翻 Forge 版本…";
                         var forge = await app.Forge.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = forge.FirstOrDefault(v => v.Recommended) ?? forge.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有可用的 Forge");
+                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 Forge");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
+                        if (java is null) throw new InvalidOperationException("找不到能用的 Java，先装一个");
                         installed = await app.Forge.InstallAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
@@ -190,10 +190,10 @@ public partial class InstallDialog : Window
                         StatusText.Text = "翻 NeoForge 版本…";
                         var neo = await app.Forge.GetNeoForgeVersionsAsync(remote.Id, _cts.Token);
                         var pick = neo.FirstOrDefault(v => v.Latest) ?? neo.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有可用的 NeoForge");
+                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 NeoForge");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
+                        if (java is null) throw new InvalidOperationException("找不到能用的 Java，先装一个");
                         installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
@@ -202,15 +202,15 @@ public partial class InstallDialog : Window
                         StatusText.Text = "翻 Quilt 版本…";
                         var quilt = await app.Quilt.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = quilt.FirstOrDefault(v => v.Latest) ?? quilt.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有可用的 Quilt");
+                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 Quilt");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("没有可用的 Java，先装一个");
+                        if (java is null) throw new InvalidOperationException("找不到能用的 Java，先装一个");
                         installed = await app.Quilt.InstallAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     default:
-                        throw new InvalidOperationException("未知的加载器");
+                        throw new InvalidOperationException("这加载器我不认识");
                 }
 
                 installed = ApplyInstanceName(installed);
@@ -245,7 +245,7 @@ public partial class InstallDialog : Window
             _busy = false;
             InstallButton.IsEnabled = true;
             InstallButton.Content = "开装";
-            HintText.Text = "任务会写进下载页的任务列表";
+            HintText.Text = "去下载页能看进度";
         }
     }
 
@@ -255,7 +255,7 @@ public partial class InstallDialog : Window
         if (owner is null) return;
         var folders = await owner.StorageProvider.OpenFolderPickerAsync(new global::Avalonia.Platform.Storage.FolderPickerOpenOptions
         {
-            Title = "选一个 Minecraft 游戏目录",
+            Title = "挑个 Minecraft 游戏目录",
             AllowMultiple = false
         });
         var folder = folders.FirstOrDefault()?.Path.LocalPath;

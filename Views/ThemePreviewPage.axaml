@@ -10,7 +10,7 @@
 
       <StackPanel Spacing="2">
         <TextBlock Classes="display" Text="主题预览" />
-        <TextBlock Classes="sub" Text="控件样式预览" />
+        <TextBlock Classes="sub" Text="控件长什么样，先拿这页瞧瞧" />
       </StackPanel>
 
       <Border Classes="card">
@@ -19,7 +19,7 @@
             <Button Classes="primary" Content="启动游戏" />
             <Button Classes="soft" Content="切换账号" />
             <Button Classes="ghost" Content="打开目录" />
-            <Button Classes="link" Content="了解更多" />
+            <Button Classes="link" Content="看看详情" />
             <Button Classes="danger" Content="卸载" />
           </StackPanel>
         </StackPanel>
@@ -28,7 +28,7 @@
       <Grid ColumnDefinitions="*,14,320">
         <Border Classes="card">
           <StackPanel Spacing="12">
-            <TextBox Watermark="输入实例名称…" Text="Vermilune 26.3" />
+            <TextBox Watermark="给实例起个名…" Text="Vermilune 26.3" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <ToggleSwitch IsChecked="True" />
               <TextBlock Classes="sub" Text="高级视觉效果" VerticalAlignment="Center" />
@@ -51,7 +51,7 @@
             </StackPanel>
             <ProgressBar Value="62" />
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="mono" Text="正在校验资源…" />
+              <TextBlock Classes="mono" Text="正在核对资源…" />
               <TextBlock Grid.Column="1" Classes="mono" Text="62%" />
             </Grid>
           </StackPanel>
@@ -59,7 +59,7 @@
       </Grid>
 
       <TextBlock Classes="micro" Margin="2,2,0,0"
-                 Text="这个页面只是控件的展示台，后面会被真正的设置页 / 版本页替换" />
+                 Text="这页就是个控件展示台，后面会被真正的设置页、版本页替掉。" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

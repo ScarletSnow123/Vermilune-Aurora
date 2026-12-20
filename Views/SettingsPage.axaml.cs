@@ -120,7 +120,7 @@ public partial class SettingsPage : UserControl
         LauncherApp.I.Save();
     }
 
-    // ---------- 全局模式 / 自定义主题 ----------
+    // ---------- 全局模式、自定义主题 ----------
 
     private static string GetCustom(AppSettings s, string tag) => tag switch
     {
@@ -204,7 +204,7 @@ public partial class SettingsPage : UserControl
         AvatarRadiusRow.IsVisible = shape == "rounded";
         AvatarCustomRow.IsVisible = shape == "custom";
         AvatarCustomHint.Text = AvatarImageService.Exists()
-            ? "当前用着自定义图片，可以随时换"
+            ? "现在用的是自定义图片，想换随时换"
             : "还没选图，选一张图开始裁剪";
         AvatarCustomRadiusRow.IsVisible = shape == "custom" && Settings.HomeAvatarCustomShape != "circle";
         AvatarRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
@@ -292,7 +292,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception ex)
         {
-            AvatarCustomHint.Text = "换头像失败：" + ex.Message;
+            AvatarCustomHint.Text = "头像没换成：" + ex.Message;
         }
     }
 
@@ -473,7 +473,7 @@ public partial class SettingsPage : UserControl
     {
         foreach (var radio in this.GetVisualDescendants().OfType<RadioButton>())
         {
-            // 顶部页签用 Tag 区分：appearance / launch / download / data / advanced
+            // 顶部页签用 Tag 区分：appearance、launch、download、data、advanced
             if (radio.GroupName == "SettingsTab" && radio.Tag as string == "advanced")
                 radio.IsChecked = true;
         }
@@ -498,7 +498,7 @@ public partial class SettingsPage : UserControl
         var changed = await Dialogs.GameFolderDialog.ShowAsync(owner);
         GameDirText.Text = LauncherApp.I.MinecraftDir;
         if (changed)
-            LauncherApp.I.Notify("游戏目录", "已切换到：" + LauncherApp.I.MinecraftDir);
+            LauncherApp.I.Notify("游戏目录", "换好了：" + LauncherApp.I.MinecraftDir);
     }
     private void OpenGameDir_Click(object? sender, RoutedEventArgs e)
     {
@@ -509,21 +509,21 @@ public partial class SettingsPage : UserControl
 
     private void UpdateWikiStatus()
     {
-        AdvWikiStatusText.Text = "来源：" + ChineseSearch.WikiSourceText +
-                                 (ChineseSearch.WikiEntryCount > 0 ? $" · 已加载 {ChineseSearch.WikiEntryCount} 条" : "");
+        AdvWikiStatusText.Text = "现在用的是：" + ChineseSearch.WikiSourceText +
+                                 (ChineseSearch.WikiEntryCount > 0 ? $"，已经装了 {ChineseSearch.WikiEntryCount} 条" : "");
     }
 
     private async void AdvUpdateWiki_Click(object? sender, RoutedEventArgs e)
     {
-        AdvWikiStatusText.Text = "正在下载中文名库…（连不上会换镜像）";
+        AdvWikiStatusText.Text = "正在下中文名库…（连不上就换镜像）";
         var (ok, message) = await ChineseSearch.UpdateWikiDataAsync();
-        AdvWikiStatusText.Text = message + "；" + "来源：" + ChineseSearch.WikiSourceText;
+        AdvWikiStatusText.Text = $"{message}；现在用的是：{ChineseSearch.WikiSourceText}";
     }
 
     private void AdvResetWiki_Click(object? sender, RoutedEventArgs e)
     {
         ChineseSearch.ClearWikiCache();
-        AdvWikiStatusText.Text = "已删掉更新版，下次搜索会用内置快照。";
+        AdvWikiStatusText.Text = "更新版已经删了，下次搜索会先用自带的那份。";
     }
     private void AdvClearCache_Click(object? sender, RoutedEventArgs e)
     {
@@ -548,7 +548,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception ex)
         {
-            AdvCacheSizeText.Text = "清理失败：" + ex.Message;
+            AdvCacheSizeText.Text = "没清掉：" + ex.Message;
         }
     }
 
@@ -617,7 +617,7 @@ public partial class SettingsPage : UserControl
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("图片 / 动图 / 网页")
+                new FilePickerFileType("图片、动图、网页")
                 {
                     Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.html", "*.htm" }
                 }

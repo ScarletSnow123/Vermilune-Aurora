@@ -34,7 +34,7 @@
 
     <!-- 文件夹列表 -->
     <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
-      <TextBlock Classes="section" Text="文件夹列表" />
+      <TextBlock Classes="section" Text="从哪儿找" />
       <Border Grid.Row="1" Classes="cardTight" Padding="4" Margin="0,6,0,0">
         <ListBox x:Name="FolderList" SelectionChanged="Folder_SelectionChanged"
                  ScrollViewer.VerticalScrollBarVisibility="Auto">
@@ -47,7 +47,7 @@
                 </StackPanel>
                 <Border Grid.Column="1" CornerRadius="9" Padding="6,1" VerticalAlignment="Center"
                         Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
-                  <TextBlock Text="当前" FontSize="9" Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="正在用" FontSize="9" Foreground="{DynamicResource AccentBrush}" />
                 </Border>
               </Grid>
             </DataTemplate>
@@ -55,12 +55,12 @@
         </ListBox>
       </Border>
       <StackPanel Grid.Row="2" Spacing="5" Margin="0,8,0,0">
-        <TextBlock Classes="micro" Text="添加或导入" />
-        <Button Classes="soft" Content="＋ 新建 .minecraft" HorizontalAlignment="Stretch"
+        <TextBlock Classes="micro" Text="再加一个" />
+        <Button Classes="soft" Content="＋ 新建一个 .minecraft" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left" Click="NewFolder_Click" />
-        <Button Classes="soft" Content="＋ 添加已有文件夹" HorizontalAlignment="Stretch"
+        <Button Classes="soft" Content="＋ 用已有的文件夹" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left" Click="AddFolder_Click" />
-        <Button Classes="soft" Content="⬆ 导入整合包" HorizontalAlignment="Stretch"
+        <Button Classes="soft" Content="⬆ 把整合包丢进来" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
       </StackPanel>
     </Grid>
@@ -93,18 +93,18 @@
               <StackPanel Grid.Column="2" Classes="rowActions" Orientation="Horizontal" Spacing="1"
                           VerticalAlignment="Center">
                 <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowDetails_Click"
-                        ToolTip.Tip="实例详情">
+                        ToolTip.Tip="看看详情">
                   <Path Data="M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 11 V17 M12 7 V7.6"
                         Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
                         StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
                 </Button>
                 <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowOpenDir_Click"
-                        ToolTip.Tip="打开目录">
+                        ToolTip.Tip="开目录">
                   <Path Data="M3 6 H9 L11 8 H20 V19 H4 Z" Stroke="{DynamicResource TextSubBrush}"
                         StrokeThickness="1.5" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
                 </Button>
                 <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowSettings_Click"
-                        ToolTip.Tip="实例设置">
+                        ToolTip.Tip="改改它">
                   <Path Data="M4 7 H20 M4 12 H20 M4 17 H20 M9 5 V9 M15 10 V14 M7 15 V19"
                         Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
                         StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
@@ -129,14 +129,14 @@
             BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,0">
       <Grid RowDefinitions="Auto,*">
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-          <TextBlock Classes="section" Text="实例详情" />
-          <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="CloseDetails_Click" />
+          <TextBlock Classes="section" Text="这个实例" />
+          <Button Grid.Column="1" Classes="ghost" Content="收起" Click="CloseDetails_Click" />
         </Grid>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="14">
         <Border Classes="panel">
           <StackPanel Spacing="10">
-            <TextBlock x:Name="TitleText" Classes="display" FontSize="30" Text="未选择实例" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TitleText" Classes="display" FontSize="30" Text="还没选实例" TextTrimming="CharacterEllipsis" />
             <TextBlock x:Name="SubText" Classes="sub" Text="" />
             <TextBlock x:Name="MetaText" Classes="mono" Text="" TextWrapping="Wrap" />
           </StackPanel>
@@ -146,15 +146,15 @@
           <StackPanel Spacing="12">
             <WrapPanel>
               <Button Classes="soft" Content="开目录" Click="OpenDir_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="实例设置" Click="InstanceSettings_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="重命名" Click="Rename_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="改改它" Click="InstanceSettings_Click" Margin="0,0,8,8" />
+              <Button Classes="soft" Content="改个名" Click="Rename_Click" Margin="0,0,8,8" />
               <Button Classes="soft" Content="复制一份" Click="Copy_Click" Margin="0,0,8,8" />
-              <Button Classes="ghost" Content="更多" Margin="0,0,8,8">
+              <Button Classes="ghost" Content="还有别的" Margin="0,0,8,8">
                 <Button.Flyout>
                   <MenuFlyout>
                     <MenuItem Header="刷新一下" Click="Refresh_Click" />
                     <MenuItem Header="换图标" Click="ChangeIcon_Click" />
-                    <MenuItem Header="恢复图标" Click="ResetIcon_Click" />
+                    <MenuItem Header="换回默认图标" Click="ResetIcon_Click" />
                     <Separator />
                     <MenuItem Header="删掉这个实例" Click="Delete_Click" />
                   </MenuFlyout>
@@ -167,7 +167,7 @@
 
         <Border Classes="panel">
           <StackPanel Spacing="10">
-            <TextBlock Classes="section" Text="实例文件夹" />
+            <TextBlock Classes="section" Text="想翻哪儿" />
             <WrapPanel>
               <Button Classes="soft" Content="Mods" Tag="mods" Click="QuickFolder_Click" Margin="0,0,8,8" />
               <Button Classes="soft" Content="光影" Tag="shaderpacks" Click="QuickFolder_Click" Margin="0,0,8,8" />
@@ -183,7 +183,7 @@
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <RadioButton x:Name="ModsTab" Classes="seg" GroupName="ResTab" Tag="mods" Content="MODS" IsChecked="True" Checked="ResTab_Checked" />
+                <RadioButton x:Name="ModsTab" Classes="seg" GroupName="ResTab" Tag="mods" Content="Mods" IsChecked="True" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="resourcepacks" Content="资源包" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="saves" Content="存档" Checked="ResTab_Checked" />
                 <RadioButton Classes="seg" GroupName="ResTab" Tag="shaderpacks" Content="光影" Checked="ResTab_Checked" />
@@ -211,10 +211,10 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Orientation="Horizontal" Spacing="10">
-              <Button x:Name="ToggleButton" Classes="soft" Content="启用 / 禁用" Click="ToggleMod_Click" />
+              <Button x:Name="ToggleButton" Classes="soft" Content="开或关" Click="ToggleMod_Click" />
               <Button x:Name="DownloadButton" Classes="soft" Content="装 Mod…" Click="InstallMod_Click" />
               <Button Classes="soft" Content="删掉" Click="DeleteMod_Click" />
-              <Button Classes="ghost" Content="打开目录" Click="OpenModsDir_Click" />
+              <Button Classes="ghost" Content="开这个文件夹" Click="OpenModsDir_Click" />
               <Button Classes="ghost" Content="刷新" Click="RefreshResources_Click" />
             </StackPanel>
             <TextBlock x:Name="ModStatus" Classes="muted" Text="" TextWrapping="Wrap" />
