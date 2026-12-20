@@ -762,6 +762,8 @@ public partial class DownloadPage : UserControl
         if (McmodPanel is null) return;
         McmodPanel.IsVisible = false;
         McmodList.ItemsSource = null;
+        McmodList.IsVisible = true;
+        McmodToggleButton.Content = "收起";
         McmodHintText.Text = "";
     }
 
@@ -815,6 +817,13 @@ public partial class DownloadPage : UserControl
         return string.IsNullOrWhiteSpace(first) ? raw : first.Trim();
     }
 
+    private void McmodToggle_Click(object? sender, RoutedEventArgs e)
+    {
+        var collapse = McmodList.IsVisible;
+        McmodList.IsVisible = !collapse;
+        McmodToggleButton.Content = collapse ? "展开" : "收起";
+        McmodToggleButton.SetValue(ToolTip.TipProperty, collapse ? "把这几条再展开" : "把这几条收起来");
+    }
     private void McmodOpen_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: McmodEntry entry }) return;

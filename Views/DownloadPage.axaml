@@ -65,10 +65,13 @@
           <Border x:Name="McmodPanel" Grid.Row="0" Classes="cardTight" Padding="0" Margin="0,0,0,8"
                   IsVisible="False">
             <StackPanel>
-              <Grid ColumnDefinitions="*,Auto" Margin="12,7,12,7">
+              <Grid ColumnDefinitions="*,Auto,Auto" Margin="12,7,12,7">
                 <TextBlock Classes="section" Text="MC 百科那边也有几条" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" x:Name="McmodHintText" Classes="micro" Text=""
                            VerticalAlignment="Center" />
+                <Button Grid.Column="2" x:Name="McmodToggleButton" Classes="ghost" Content="收起"
+                        FontSize="11" Padding="8,2" Margin="10,0,0,0" Click="McmodToggle_Click"
+                        ToolTip.Tip="把这几条收起来" />
               </Grid>
               <ItemsControl x:Name="McmodList">
                 <ItemsControl.ItemTemplate>
