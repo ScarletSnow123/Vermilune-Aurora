@@ -47,6 +47,10 @@ public partial class DownloadPage : UserControl
     private int _depVersion;
     private string _depKey = "";
     private List<DependencyEntry> _depEntries = new();
+    private readonly Dictionary<string, string> _depOverrides = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _depExpanded = new(StringComparer.OrdinalIgnoreCase);
+    private string _depFileKey = "";
+    private string _depTargetId = "";
 
     public DownloadPage()
     {
@@ -528,6 +532,10 @@ public partial class DownloadPage : UserControl
         _depCts = null;
         _depKey = "";
         _depEntries.Clear();
+        _depOverrides.Clear();
+        _depExpanded.Clear();
+        _depFileKey = "";
+        _depTargetId = "";
         if (DependencyPanel is null) return;
         DependencyPanel.IsVisible = false;
         RequiredDepList.ItemsSource = null;
@@ -548,7 +556,7 @@ public partial class DownloadPage : UserControl
     }
 
     /// <summary>按当前文件 + 目标实例解析前置；会递归展开必要前置，可选/不兼容/内置也列出来。</summary>
-    private async Task LoadDependenciesAsync(ResourceProject project, ResourceFileInfo? file)
+    private async Task LoadDependenciesAsync(ResourceProject project, ResourceFileInfo? file, bool keepVisible = false)
     {
         if (project.Type != ResourceType.Mod || file is null)
         {
@@ -556,7 +564,18 @@ public partial class DownloadPage : UserControl
             return;
         }
         var target = SelectedTarget;
-        var key = $"{project.Id}|{file.Id}|{target?.Id}";
+        var targetId = target?.Id ?? "";
+        var fileKey = project.Id + "|" + file.Id;
+        if (!string.Equals(fileKey, _depFileKey, StringComparison.Ordinal) ||
+            !string.Equals(targetId, _depTargetId, StringComparison.Ordinal))
+        {
+            // 换了本体版本或目标实例，之前手动挑的前置版本不再作数
+            _depOverrides.Clear();
+            _depExpanded.Clear();
+            _depFileKey = fileKey;
+            _depTargetId = targetId;
+        }
+        var key = $"{project.Id}|{file.Id}|{targetId}";
         if (key == _depKey) return;
         _depKey = key;
         _depVersion++;
@@ -564,14 +583,14 @@ public partial class DownloadPage : UserControl
         try { _depCts?.Cancel(); } catch { }
         var cts = new CancellationTokenSource();
         _depCts = cts;
-        if (DependencyPanel is not null) DependencyPanel.IsVisible = false;
+        if (!keepVisible && DependencyPanel is not null) DependencyPanel.IsVisible = false;
 
         try
         {
             var app = LauncherApp.I;
             var deps = project.Source == ResourceSource.CurseForge
-                ? await app.CurseForge.ResolveDependenciesAsync(project, file, target, cts.Token)
-                : await app.Modrinth.ResolveDependenciesAsync(project, file, target, cts.Token);
+                ? await app.CurseForge.ResolveDependenciesAsync(project, file, target, cts.Token, _depOverrides)
+                : await app.Modrinth.ResolveDependenciesAsync(project, file, target, cts.Token, _depOverrides);
             if (version != _depVersion || cts.IsCancellationRequested) return;
             var entries = deps.Select(d => BuildDependencyEntry(d, target)).ToList();
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -615,7 +634,7 @@ public partial class DownloadPage : UserControl
                 : IsDependencyInstalled(target, dep.File) ? "已装"
                 : "会一起装"
         };
-        return new DependencyEntry(dep, detail, state);
+        return new DependencyEntry(dep, detail, state, target, _depExpanded.Contains(dep.ProjectId));
     }
 
     private static bool IsDependencyInstalled(VersionInfo target, ResourceFileInfo file)
@@ -644,6 +663,28 @@ public partial class DownloadPage : UserControl
         DependencyPanel.IsVisible = entries.Count > 0;
     }
 
+    private void DependencyToggle_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DependencyEntry entry }) return;
+        entry.IsExpanded = !entry.IsExpanded;
+        if (entry.IsExpanded) _depExpanded.Add(entry.Dep.ProjectId);
+        else _depExpanded.Remove(entry.Dep.ProjectId);
+    }
+
+    private async void DependencyVersion_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DependencyCandidate candidate }) return;
+        var owner = candidate.Owner;
+        var pid = owner.Dep.ProjectId;
+        if (string.IsNullOrEmpty(pid)) return;
+        _depOverrides[pid] = candidate.File.Id;
+        _depExpanded.Add(pid);
+        if (CommunityList.SelectedItem is not CommunityEntry entry) return;
+        var idx = CommunityVersionBox.SelectedIndex;
+        if (idx < 0 || idx >= _communityFiles.Count) return;
+        _depKey = "";
+        await LoadDependenciesAsync(entry.Project, _communityFiles[idx], keepVisible: true);
+    }
     private async Task LoadDependencyIconAsync(DependencyEntry entry, int version, CancellationToken ct)
     {
         try
@@ -1169,19 +1210,59 @@ public partial class DownloadPage : UserControl
         await CommunitySearchAsync();
     }
 
+    private sealed class DependencyCandidate
+    {
+        public DependencyEntry Owner { get; init; } = null!;
+        public ResourceFileInfo File { get; init; } = null!;
+        public string Display { get; init; } = "";
+        public string Mark { get; init; } = "";
+    }
+
     private sealed class DependencyEntry : INotifyPropertyChanged
     {
-        public DependencyEntry(ResolvedDependency dep, string detail, string state)
+        private bool _expanded;
+
+        public DependencyEntry(ResolvedDependency dep, string detail, string state, VersionInfo? target, bool expanded)
         {
             Dep = dep;
             Detail = detail;
             State = state;
+            _expanded = expanded;
+            var chosenId = dep.File?.Id;
+            Candidates = dep.Kind == "required"
+                ? dep.Candidates.Select(f => new DependencyCandidate
+                {
+                    Owner = this,
+                    File = f,
+                    Display = f.DisplayFor(target?.MinecraftVersion),
+                    Mark = string.Equals(f.Id, chosenId, StringComparison.OrdinalIgnoreCase) ? "正在用" : ""
+                }).ToList()
+                : new();
+            CandidatesNote = dep.CandidatesTruncated ? "只列了 12 个版本，多的没展开" : "";
         }
 
         public ResolvedDependency Dep { get; }
         public string Title => Dep.Project.DisplayTitle;
         public string Detail { get; }
         public string State { get; }
+        public List<DependencyCandidate> Candidates { get; }
+        public string CandidatesNote { get; }
+        public bool HasCandidatesNote => CandidatesNote.Length > 0;
+        public bool CanChoose => Dep.Kind == "required" && Candidates.Count > 1;
+        public string ToggleText => _expanded ? "收起" : "换版本";
+
+        public bool IsExpanded
+        {
+            get => _expanded;
+            set
+            {
+                if (_expanded == value) return;
+                _expanded = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ToggleText)));
+            }
+        }
+
         private Bitmap? _icon;
         public Bitmap? Icon
         {
@@ -1473,8 +1554,8 @@ public partial class DownloadPage : UserControl
                     ? await app.CurseForge.InstallModpackAsync(project, file, progress, CancellationToken.None)
                     : await app.Modrinth.InstallModpackAsync(project, file, progress, CancellationToken.None),
                 ResourceType.Mod => isCurseForge
-                    ? await app.CurseForge.InstallModAsync(project, file, target!, progress, CancellationToken.None)
-                    : await app.Modrinth.InstallModAsync(project, file, target!, progress, CancellationToken.None),
+                    ? await app.CurseForge.InstallModAsync(project, file, target!, progress, CancellationToken.None, _depOverrides)
+                    : await app.Modrinth.InstallModAsync(project, file, target!, progress, CancellationToken.None, _depOverrides),
                 _ => isCurseForge
                     ? await app.CurseForge.InstallResourceAsync(project, file, target!, type, progress, CancellationToken.None)
                     : await app.Modrinth.InstallResourceAsync(project, file, target!, type, progress, CancellationToken.None)

@@ -195,7 +195,7 @@ public sealed class ModrinthService
     }
 
     public async Task<ResourceInstallResult> InstallModAsync(ResourceProject project, ResourceFileInfo file,
-        VersionInfo target, IProgress<DownloadProgress>? progress, CancellationToken ct)
+        VersionInfo target, IProgress<DownloadProgress>? progress, CancellationToken ct, IReadOnlyDictionary<string, string>? overrides = null)
     {
         var instance = LauncherApp.I.Versions.GetInstance(target.Id);
         var gameDir = LauncherApp.I.Versions.GetGameDir(target.Id, instance, LauncherApp.I.Settings.VersionIsolation);
@@ -207,7 +207,7 @@ public sealed class ModrinthService
         await DownloadModJarAsync(file, folder, progress, installed, ct, "把 Mod 下下来");
 
         List<ResolvedDependency> deps;
-        try { deps = await ResolveDependenciesAsync(project, file, target, ct); }
+        try { deps = await ResolveDependenciesAsync(project, file, target, ct, overrides); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.Warn("解析前置失败：" + ex.Message);
@@ -322,42 +322,76 @@ public sealed class ModrinthService
         return LoaderMatches(file.Loaders, ResourceText.LoaderTag(target.Loader));
     }
 
-    private async Task<(ResourceFileInfo? File, bool Fits)> PickDependencyFileAsync(string projectId, ResourceFileInfo? pinned,
-        VersionInfo? target, CancellationToken ct)
+    private async Task<(ResourceFileInfo? File, bool Fits, List<ResourceFileInfo> Candidates, bool Truncated)> PickDependencyFileAsync(
+        string projectId, ResourceFileInfo? pinned, string? overrideFileId, VersionInfo? target, CancellationToken ct)
     {
-        if (pinned is not null && (target is null || FileFitsTarget(pinned, target))) return (pinned, true);
         var dummy = new ResourceProject { Id = projectId, Type = ResourceType.Mod, Source = ResourceSource.Modrinth };
+        var compatible = new List<ResourceFileInfo>();
+        var all = new List<ResourceFileInfo>();
         if (target is not null)
         {
             try
             {
                 var filtered = await GetFilesAsync(dummy, target.MinecraftVersion, ResourceText.LoaderTag(target.Loader), ct);
-                var match = filtered.FirstOrDefault(f => FileFitsTarget(f, target));
-                if (match is not null) return (match, true);
+                compatible = filtered.Where(f => FileFitsTarget(f, target)).ToList();
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("查前置版本失败：" + projectId + " " + ex.Message); }
-            if (pinned is not null) return (pinned, false);
+            if (compatible.Count == 0)
+            {
+                try { all = await GetFilesAsync(dummy, null, null, ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("查前置全部版本失败：" + projectId + " " + ex.Message); }
+            }
         }
-        try
+        else
         {
-            var all = await GetFilesAsync(dummy, null, null, ct);
-            var pick = target is null ? all.FirstOrDefault() : (all.FirstOrDefault(f => FileFitsTarget(f, target)) ?? all.FirstOrDefault());
-            if (pick is null) return (null, true);
-            return (pick, target is null || FileFitsTarget(pick, target));
+            try { all = await GetFilesAsync(dummy, null, null, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("查前置全部版本失败：" + projectId + " " + ex.Message); }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Log.Warn("查前置文件失败：" + projectId + " " + ex.Message);
-            return (null, true);
-        }
-    }
 
+        var pool = compatible.Count > 0 ? compatible : all;
+        ResourceFileInfo? chosen = null;
+
+        // 用户手动选过的版本优先
+        if (!string.IsNullOrEmpty(overrideFileId))
+        {
+            chosen = pool.FirstOrDefault(f => string.Equals(f.Id, overrideFileId, StringComparison.OrdinalIgnoreCase));
+            if (chosen is null)
+            {
+                var fetched = await GetFileByIdAsync(overrideFileId, ct);
+                if (fetched is not null && (target is null || FileFitsTarget(fetched, target)))
+                {
+                    chosen = fetched;
+                    pool = new List<ResourceFileInfo> { fetched }
+                        .Concat(pool.Where(f => !string.Equals(f.Id, fetched.Id, StringComparison.OrdinalIgnoreCase)))
+                        .ToList();
+                }
+            }
+        }
+
+        // 作者钉的版本，能用就用
+        if (chosen is null && pinned is not null && (target is null || FileFitsTarget(pinned, target)))
+        {
+            chosen = pool.FirstOrDefault(f => string.Equals(f.Id, pinned.Id, StringComparison.OrdinalIgnoreCase)) ?? pinned;
+            if (!pool.Any(f => string.Equals(f.Id, chosen.Id, StringComparison.OrdinalIgnoreCase))) pool.Insert(0, chosen);
+        }
+
+        chosen ??= pool.FirstOrDefault();
+        var fits = target is null || (chosen is not null && FileFitsTarget(chosen, target));
+
+        var ordered = new List<ResourceFileInfo>();
+        if (chosen is not null) ordered.Add(chosen);
+        ordered.AddRange(pool
+            .Where(f => chosen is null || !string.Equals(f.Id, chosen.Id, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(f => f.Published));
+        var truncated = ordered.Count > 12;
+        return (chosen, fits, ordered.Take(12).ToList(), truncated);
+    }
     /// <summary>
     /// 解析一个文件的前置：必要前置会递归展开，可选/不兼容/内置只列出来；
     /// 版本按目标实例的 MC 和加载器挑，挑不到才退回最新版并标记 FitsTarget=false。
     /// </summary>
     public async Task<List<ResolvedDependency>> ResolveDependenciesAsync(ResourceProject project, ResourceFileInfo file,
-        VersionInfo? target, CancellationToken ct)
+        VersionInfo? target, CancellationToken ct, IReadOnlyDictionary<string, string>? overrides = null)
     {
         var required = new List<ResolvedDependency>();
         var optional = new List<ResolvedDependency>();
@@ -407,11 +441,17 @@ public sealed class ModrinthService
 
                 ResourceFileInfo? chosen = null;
                 var fits = true;
+                var candidates = new List<ResourceFileInfo>();
+                var truncated = false;
                 if (kind is "required" or "optional")
                 {
-                    var picked = await PickDependencyFileAsync(pid, pinned, target, ct);
+                    string? overrideId = null;
+                    overrides?.TryGetValue(pid, out overrideId);
+                    var picked = await PickDependencyFileAsync(pid, pinned, overrideId, target, ct);
                     chosen = picked.File;
                     fits = picked.Fits;
+                    candidates = picked.Candidates;
+                    truncated = picked.Truncated;
                 }
 
                 var entry = new ResolvedDependency
@@ -424,7 +464,9 @@ public sealed class ModrinthService
                     File = chosen,
                     RequiredBy = parent,
                     Transitive = depth > 0,
-                    FitsTarget = fits
+                    FitsTarget = fits,
+                    Candidates = candidates,
+                    CandidatesTruncated = truncated
                 };
                 if (kind == "required")
                 {

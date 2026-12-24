@@ -178,15 +178,36 @@
                       <ItemsControl x:Name="RequiredDepList">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
-                              <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,2">
+                              <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top" Margin="0,2,0,0">
                                 <Image Source="{Binding Icon}" Stretch="UniformToFill" />
                               </Border>
-                              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                              <StackPanel Grid.Column="1" Spacing="1">
                                 <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Detail}" Classes="micro" Foreground="{DynamicResource TextSubBrush}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel IsVisible="{Binding IsExpanded}" Spacing="2" Margin="0,5,0,1">
+                                  <ItemsControl ItemsSource="{Binding Candidates}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate>
+                                        <Button Classes="ghost" Height="26" Padding="6,0" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch" Click="DependencyVersion_Click">
+                                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <TextBlock Text="{Binding Display}" FontSize="11.5" Foreground="{DynamicResource TextBrush}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Mark}" FontSize="10.5"
+                                                       Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                          </Grid>
+                                        </Button>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                  <TextBlock Text="{Binding CandidatesNote}" Classes="micro" IsVisible="{Binding HasCandidatesNote}"
+                                             Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
                               </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding State}" Classes="micro" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                              <TextBlock Grid.Column="2" Text="{Binding State}" Classes="micro" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{DynamicResource AccentBrush}" />
+                              <Button Grid.Column="3" Classes="ghost" Content="{Binding ToggleText}" IsVisible="{Binding CanChoose}"
+                                      Click="DependencyToggle_Click" FontSize="10.5" Height="26" Padding="6,0" VerticalAlignment="Top" />
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
