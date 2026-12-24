@@ -131,7 +131,7 @@
           </Grid>
 
           <Border Grid.Column="1" Classes="panel" Padding="0,0,0,10">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="DetailScroll" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="10">
                 <!-- 用 Grid 给文字列一个确定宽度，标题/作者/加载器放不下时才会出省略号，而不是被硬切。 -->
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
@@ -154,7 +154,7 @@
 
                 <StackPanel Spacing="6">
                   <TextBlock Classes="micro" Text="哪个版本" />
-                  <ComboBox x:Name="CommunityVersionBox" HorizontalAlignment="Stretch" />
+                  <ComboBox x:Name="CommunityVersionBox" HorizontalAlignment="Stretch" SelectionChanged="CommunityVersion_Changed" />
                 </StackPanel>
 
                 <StackPanel x:Name="TargetPanel" Spacing="6">
@@ -168,6 +168,71 @@
                   </ComboBox>
                   <TextBlock Classes="micro" TextWrapping="Wrap" Text="这边应该有段文本" />
                 </StackPanel>
+
+                <!-- 前置：按当前选中的文件和目标实例自动解析，必要前置递归展开 -->
+                <Border x:Name="DependencyPanel" IsVisible="False" Background="{DynamicResource Surface2Brush}"
+                        CornerRadius="7" Padding="10,9">
+                  <StackPanel Spacing="8">
+                    <StackPanel x:Name="RequiredDepBlock" Spacing="5" IsVisible="False">
+                      <TextBlock Classes="micro" Text="必要前置" />
+                      <ItemsControl x:Name="RequiredDepList">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
+                              <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
+                                <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                              </Border>
+                              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" Classes="micro" Foreground="{DynamicResource TextSubBrush}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding State}" Classes="micro" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Classes="micro" Text="点装进去会连它们一起装上。" Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                    <StackPanel x:Name="OptionalDepBlock" Spacing="5" IsVisible="False">
+                      <TextBlock Classes="micro" Text="可选前置" />
+                      <ItemsControl x:Name="OptionalDepList">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
+                              <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
+                                <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                              </Border>
+                              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" Classes="micro" Foreground="{DynamicResource TextSubBrush}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding State}" Classes="micro" VerticalAlignment="Center" Foreground="{DynamicResource TextSubBrush}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <StackPanel x:Name="IncompatibleDepBlock" Spacing="5" IsVisible="False">
+                      <TextBlock Classes="micro" Text="不能一起装" />
+                      <ItemsControl x:Name="IncompatibleDepList">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,2">
+                              <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
+                                <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                              </Border>
+                              <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" Classes="micro" Foreground="{DynamicResource TextSubBrush}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding State}" Classes="micro" VerticalAlignment="Center" Foreground="{DynamicResource TextSubBrush}" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
 
                 <Button x:Name="CommunityInstallButton" Classes="primary" Height="36"
                         Content="装进去" IsEnabled="False" HorizontalAlignment="Stretch"

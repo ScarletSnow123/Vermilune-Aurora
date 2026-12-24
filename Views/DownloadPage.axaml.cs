@@ -43,6 +43,10 @@ public partial class DownloadPage : UserControl
     private bool _suppressTargetReload;
     private bool _communitySearchPending;
     private string? _detailProjectId;
+    private CancellationTokenSource? _depCts;
+    private int _depVersion;
+    private string _depKey = "";
+    private List<DependencyEntry> _depEntries = new();
 
     public DownloadPage()
     {
@@ -481,6 +485,7 @@ public partial class DownloadPage : UserControl
         _communityFiles = files;
         CommunityVersionBox.ItemsSource = files.Select(f => f.DisplayFor(target?.MinecraftVersion)).ToList();
         CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
+        _ = LoadDependenciesAsync(project, files.Count > 0 ? files[0] : null);
 
         if (files.Count == 0) CommunityStatus.Text = "这个项目下没翻到可下载的文件。";
         else if (project.Type == ResourceType.Mod && target is null)
@@ -504,6 +509,155 @@ public partial class DownloadPage : UserControl
 
         CommunityInstallButton.IsEnabled = !_busy && files.Count > 0 &&
             (project.Type == ResourceType.Modpack || target is not null);
+
+        // 自动选实例时 ComboBox 可能把详情滚到中间，这里拉回顶部；不然标题会被滚出去。
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (DetailScroll is not null && string.Equals(_detailProjectId, project.Id, StringComparison.Ordinal))
+                    DetailScroll.Offset = default;
+            }
+            catch { }
+        }, DispatcherPriority.Background);
+    }
+    private void ResetDependencies()
+    {
+        _depVersion++;
+        try { _depCts?.Cancel(); } catch { }
+        _depCts = null;
+        _depKey = "";
+        _depEntries.Clear();
+        if (DependencyPanel is null) return;
+        DependencyPanel.IsVisible = false;
+        RequiredDepList.ItemsSource = null;
+        OptionalDepList.ItemsSource = null;
+        IncompatibleDepList.ItemsSource = null;
+        RequiredDepBlock.IsVisible = false;
+        OptionalDepBlock.IsVisible = false;
+        IncompatibleDepBlock.IsVisible = false;
+    }
+
+    private void CommunityVersion_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready) return;
+        if (CommunityList.SelectedItem is not CommunityEntry entry) return;
+        var idx = CommunityVersionBox.SelectedIndex;
+        if (idx >= 0 && idx < _communityFiles.Count)
+            _ = LoadDependenciesAsync(entry.Project, _communityFiles[idx]);
+    }
+
+    /// <summary>按当前文件 + 目标实例解析前置；会递归展开必要前置，可选/不兼容/内置也列出来。</summary>
+    private async Task LoadDependenciesAsync(ResourceProject project, ResourceFileInfo? file)
+    {
+        if (project.Type != ResourceType.Mod || file is null)
+        {
+            ResetDependencies();
+            return;
+        }
+        var target = SelectedTarget;
+        var key = $"{project.Id}|{file.Id}|{target?.Id}";
+        if (key == _depKey) return;
+        _depKey = key;
+        _depVersion++;
+        var version = _depVersion;
+        try { _depCts?.Cancel(); } catch { }
+        var cts = new CancellationTokenSource();
+        _depCts = cts;
+        if (DependencyPanel is not null) DependencyPanel.IsVisible = false;
+
+        try
+        {
+            var app = LauncherApp.I;
+            var deps = project.Source == ResourceSource.CurseForge
+                ? await app.CurseForge.ResolveDependenciesAsync(project, file, target, cts.Token)
+                : await app.Modrinth.ResolveDependenciesAsync(project, file, target, cts.Token);
+            if (version != _depVersion || cts.IsCancellationRequested) return;
+            var entries = deps.Select(d => BuildDependencyEntry(d, target)).ToList();
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (version != _depVersion) return;
+                ApplyDependencyEntries(entries);
+            });
+            foreach (var entry in entries)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.Dep.Project.IconUrl))
+                    _ = LoadDependencyIconAsync(entry, version, cts.Token);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            _depKey = "";
+            Log.Warn("解析前置失败：" + ex.Message);
+        }
+    }
+
+    private DependencyEntry BuildDependencyEntry(ResolvedDependency dep, VersionInfo? target)
+    {
+        var parts = new List<string>();
+        if (dep.File is not null)
+            parts.Add(dep.File.DisplayFor(target?.MinecraftVersion));
+        parts.Add("来自 " + (dep.Source == ResourceSource.CurseForge ? "CurseForge" : "Modrinth"));
+        if (dep.Transitive && !string.IsNullOrWhiteSpace(dep.RequiredBy))
+            parts.Add("给「" + dep.RequiredBy + "」当前置");
+        var detail = string.Join("，", parts);
+
+        var state = dep.Kind switch
+        {
+            "incompatible" => "不能一起装",
+            "embedded" => "已内置",
+            "tool" => "工具前置",
+            "optional" => "可选",
+            _ => target is null ? "选好实例再定"
+                : !dep.FitsTarget ? "没找到适配版本"
+                : dep.File is null ? "没找到"
+                : IsDependencyInstalled(target, dep.File) ? "已装"
+                : "会一起装"
+        };
+        return new DependencyEntry(dep, detail, state);
+    }
+
+    private static bool IsDependencyInstalled(VersionInfo target, ResourceFileInfo file)
+    {
+        try
+        {
+            var instance = LauncherApp.I.Versions.GetInstance(target.Id);
+            var gameDir = LauncherApp.I.Versions.GetGameDir(target.Id, instance, LauncherApp.I.Settings.VersionIsolation);
+            return File.Exists(Path.Combine(gameDir, "mods", Path.GetFileName(file.FileName)));
+        }
+        catch { return false; }
+    }
+
+    private void ApplyDependencyEntries(List<DependencyEntry> entries)
+    {
+        _depEntries = entries;
+        var required = entries.Where(e => e.Dep.Kind == "required").ToList();
+        var optional = entries.Where(e => e.Dep.Kind is "optional" or "embedded" or "tool").ToList();
+        var incompatible = entries.Where(e => e.Dep.Kind == "incompatible").ToList();
+        RequiredDepList.ItemsSource = required;
+        OptionalDepList.ItemsSource = optional;
+        IncompatibleDepList.ItemsSource = incompatible;
+        RequiredDepBlock.IsVisible = required.Count > 0;
+        OptionalDepBlock.IsVisible = optional.Count > 0;
+        IncompatibleDepBlock.IsVisible = incompatible.Count > 0;
+        DependencyPanel.IsVisible = entries.Count > 0;
+    }
+
+    private async Task LoadDependencyIconAsync(DependencyEntry entry, int version, CancellationToken ct)
+    {
+        try
+        {
+            var bytes = await HttpService.GetBytesAsync(entry.Dep.Project.IconUrl, ct);
+            if (bytes.Length == 0 || version != _depVersion) return;
+            var bitmap = DecodeIcon(bytes);
+            if (bitmap is null) return;
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (version == _depVersion) entry.Icon = bitmap;
+            });
+        }
+        catch { }
     }
     private void CommunityOpenWebsite_Click(object? sender, RoutedEventArgs e)
     {
@@ -1015,6 +1169,31 @@ public partial class DownloadPage : UserControl
         await CommunitySearchAsync();
     }
 
+    private sealed class DependencyEntry : INotifyPropertyChanged
+    {
+        public DependencyEntry(ResolvedDependency dep, string detail, string state)
+        {
+            Dep = dep;
+            Detail = detail;
+            State = state;
+        }
+
+        public ResolvedDependency Dep { get; }
+        public string Title => Dep.Project.DisplayTitle;
+        public string Detail { get; }
+        public string State { get; }
+        private Bitmap? _icon;
+        public Bitmap? Icon
+        {
+            get => _icon;
+            set
+            {
+                _icon = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+            }
+        }
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
     private sealed class TargetOption
     {
         public TargetOption(VersionInfo version) => Version = version;
@@ -1094,6 +1273,7 @@ public partial class DownloadPage : UserControl
             CommunityVersionBox.ItemsSource = null;
             _communityFiles = new();
             _communityAllFiles = new();
+            ResetDependencies();
             TargetPanel.IsVisible = true;
             ApplyTargetOptions(null);
             return;
@@ -1107,6 +1287,7 @@ public partial class DownloadPage : UserControl
         var project = entry.Project;
         if (string.Equals(_detailProjectId, project.Id, StringComparison.Ordinal)) return;
         _detailProjectId = project.Id;
+        ResetDependencies();
         DetailTitle.Text = project.DisplayTitle;
         DetailMeta.Text = BuildDetailMeta(entry);
         DetailSummary.Text = project.Summary;
@@ -1300,11 +1481,25 @@ public partial class DownloadPage : UserControl
             };
 
             task.Done();
-            CommunityStatus.Text = $"装好了，{result.Name}" + (result.Files > 0 ? $"，一共 {result.Files} 个文件" : "");
+            var warning = result.Warnings.Count > 0
+                ? "；有 " + result.Warnings.Count + " 个前置没装上：" + string.Join("、", result.Warnings.Take(2)) + (result.Warnings.Count > 2 ? " 等" : "")
+                : "";
+            CommunityStatus.Text = $"装好了，{result.Name}" + (result.Files > 0 ? $"，一共 {result.Files} 个文件" : "") + warning;
             if (type == ResourceType.Modpack)
             {
                 app.Versions.Refresh();
                 FillTargets();
+            }
+            else if (type == ResourceType.Mod)
+            {
+                // 前置状态刷新一下（装好的显示「已装」）
+                var entryNow = CommunityList.SelectedItem as CommunityEntry;
+                var idx = CommunityVersionBox.SelectedIndex;
+                if (entryNow is not null && idx >= 0 && idx < _communityFiles.Count)
+                {
+                    _depKey = "";
+                    _ = LoadDependenciesAsync(entryNow.Project, _communityFiles[idx]);
+                }
             }
         }
         catch (Exception ex)

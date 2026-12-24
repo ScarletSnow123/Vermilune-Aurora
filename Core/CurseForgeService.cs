@@ -171,7 +171,7 @@ public sealed class CurseForgeService
                         {
                             ProjectId = d["modId"]?.GetValue<int>().ToString() ?? "",
                             VersionId = d["fileId"]?.GetValue<int>().ToString() ?? "",
-                            Kind = (d["relationType"]?.GetValue<int>() ?? 3) == 3 ? "required" : "optional"
+                            Kind = DependencyKind(d)
                         });
                 }
                 var (gameVersions, loaders) = ReadGameTags(node["gameVersions"] as JsonArray);
@@ -214,7 +214,7 @@ public sealed class CurseForgeService
                 {
                     ProjectId = d["modId"]?.GetValue<int>().ToString() ?? "",
                     VersionId = d["fileId"]?.GetValue<int>().ToString() ?? "",
-                    Kind = (d["relationType"]?.GetValue<int>() ?? 3) == 3 ? "required" : "optional"
+                    Kind = DependencyKind(d)
                 });
         }
         var (gameVersions, loaders) = ReadGameTags(o["gameVersions"] as JsonArray);
@@ -244,16 +244,45 @@ public sealed class CurseForgeService
         var gameDir = LauncherApp.I.Versions.GetGameDir(target.Id, instance, LauncherApp.I.Settings.VersionIsolation);
         var folder = Path.Combine(gameDir, "mods");
         Directory.CreateDirectory(folder);
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { project.Id };
         var installed = new List<string>();
-        await InstallRecursiveAsync(file, folder, seen, progress, ct, installed);
-        return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = folder, Files = installed.Count };
+        var warnings = new List<string>();
+
+        await InstallModJarAsync(file, folder, progress, installed, ct, "把 Mod 下下来");
+
+        List<ResolvedDependency> deps;
+        try { deps = await ResolveDependenciesAsync(project, file, target, ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("解析前置失败：" + ex.Message);
+            deps = new();
+        }
+        foreach (var dep in deps.Where(d => d.Kind == "required"))
+        {
+            if (dep.File is null || !dep.FitsTarget)
+            {
+                warnings.Add(dep.Project.DisplayTitle);
+                Log.Warn($"前置没有适配版本：{dep.Project.Title}");
+                continue;
+            }
+            try
+            {
+                await InstallModJarAsync(dep.File, folder, progress, installed, ct, "把前置下下来");
+                Log.Info($"已装前置：{dep.Project.Title} {dep.File.FileName}");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                warnings.Add(dep.Project.DisplayTitle);
+                Log.Warn($"前置没装上：{dep.Project.Title}：{ex.Message}");
+            }
+        }
+
+        progress?.Report(new DownloadProgress { Stage = "Mod 装好了", Current = 1, Total = 1, Detail = file.FileName });
+        return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = folder, Files = installed.Count, Warnings = warnings };
     }
 
-    private async Task InstallRecursiveAsync(ResourceFileInfo file, string folder, HashSet<string> seen,
-        IProgress<DownloadProgress>? progress, CancellationToken ct, List<string> installed, int depth = 0)
+    private async Task InstallModJarAsync(ResourceFileInfo file, string folder, IProgress<DownloadProgress>? progress,
+        List<string> installed, CancellationToken ct, string stage)
     {
-        if (depth > 5) return;
         if (!string.IsNullOrWhiteSpace(file.ProjectId) && !string.IsNullOrWhiteSpace(file.Id))
         {
             try
@@ -263,42 +292,230 @@ public sealed class CurseForgeService
             }
             catch { }
         }
-        var target = Path.Combine(folder, Path.GetFileName(file.FileName));
-        var existing = File.Exists(target) && (file.Size <= 0 || new FileInfo(target).Length == file.Size);
-        if (!existing)
+        if (string.IsNullOrWhiteSpace(file.FileName))
+            throw new InvalidOperationException("这个文件没名字，装不了。");
+        var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
+        var exists = File.Exists(targetPath) && (file.Size <= 0 || new FileInfo(targetPath).Length == file.Size);
+        if (!exists)
         {
-            if (string.IsNullOrWhiteSpace(file.Url))
-                throw new InvalidOperationException(
-                    $"CurseForge 没给 {file.FileName} 的自动下载地址。去文件页手动下一份，丢进 {folder} 就行。");
-            progress?.Report(new DownloadProgress { Stage = "把 Mod 下下来", Detail = file.FileName });
-            try
-            {
-                await HttpService.DownloadFileAsync(file.Url, target, file.Sha1, null, ct);
-            }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
-            {
-                if (!File.Exists(target) || (file.Size > 0 && new FileInfo(target).Length != file.Size))
-                    throw new InvalidOperationException(
-                        $"{file.FileName} 没下下来，可能得手动下一份丢进 {folder}：{ex.Message}");
-            }
+            var url = file.Url;
+            if (string.IsNullOrWhiteSpace(url) && !string.IsNullOrWhiteSpace(file.ProjectId) && !string.IsNullOrWhiteSpace(file.Id))
+                url = await ResolveDownloadUrlAsync(file.ProjectId, file.Id, file.FileName, null, ct) ?? "";
+            if (string.IsNullOrWhiteSpace(url))
+                throw new InvalidOperationException($"CurseForge 没给 {file.FileName} 的自动下载地址，可能作者关了第三方下载，得手动下一份丢进 {folder}。");
+            progress?.Report(new DownloadProgress { Stage = stage, Detail = file.FileName });
+            await HttpService.DownloadFileAsync(url, targetPath, file.Sha1, null, ct);
         }
-        installed.Add(file.FileName);
-        foreach (var dep in file.Dependencies.Where(d => d.Kind == "required"))
+        if (!installed.Contains(file.FileName, StringComparer.OrdinalIgnoreCase)) installed.Add(file.FileName);
+    }
+
+    private static string DependencyKind(JsonObject d)
+    {
+        // CurseForge: 1 Embedded, 2 Optional, 3 Required, 4 Tool, 5 Incompatible, 6 Include
+        var relation = d["relationType"]?.GetValue<int>() ?? 3;
+        return relation switch
         {
-            if (string.IsNullOrEmpty(dep.ProjectId) || !seen.Add(dep.ProjectId)) continue;
-            ResourceFileInfo? depFile = null;
-            if (!string.IsNullOrEmpty(dep.VersionId))
-                depFile = await GetFileAsync(dep.ProjectId, dep.VersionId, ct);
-            if (depFile is null)
+            1 or 6 => "embedded",
+            2 => "optional",
+            4 => "tool",
+            5 => "incompatible",
+            _ => "required"
+        };
+    }
+
+    private static string NormalizeDepKind(string? kind) => (kind ?? "").Trim().ToLowerInvariant() switch
+    {
+        "required" => "required",
+        "optional" => "optional",
+        "incompatible" => "incompatible",
+        "embedded" => "embedded",
+        "tool" => "tool",
+        _ => "optional"
+    };
+
+    private static readonly Dictionary<string, (ResourceProject Project, DateTime Time)> ProjectCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object ProjectCacheLock = new();
+
+    public async Task<ResourceProject?> GetProjectInfoAsync(string id, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        lock (ProjectCacheLock)
+        {
+            if (ProjectCache.TryGetValue(id, out var cached) && DateTime.UtcNow - cached.Time < TimeSpan.FromMinutes(15))
+                return cached.Project;
+        }
+        try
+        {
+            var root = await GetJsonAsync($"{Base}/mods/{id}", ct);
+            if (root["data"] is not JsonObject o) return null;
+            var classId = o["classId"]?.GetValue<int>() ?? 6;
+            var type = classId switch
             {
-                var dummy = new ResourceProject { Id = dep.ProjectId, Type = ResourceType.Mod };
-                depFile = (await GetFilesAsync(dummy, null, null, ct)).FirstOrDefault();
-            }
-            if (depFile is not null)
-                await InstallRecursiveAsync(depFile, folder, seen, progress, ct, installed, depth + 1);
+                4471 => ResourceType.Modpack,
+                12 => ResourceType.ResourcePack,
+                6552 => ResourceType.Shader,
+                _ => ResourceType.Mod
+            };
+            var slug = o["slug"]?.GetValue<string>() ?? id;
+            var logo = o["logo"] as JsonObject;
+            var authors = o["authors"] as JsonArray;
+            var project = new ResourceProject
+            {
+                Source = ResourceSource.CurseForge,
+                Id = o["id"]?.GetValue<int>().ToString() ?? id,
+                Slug = slug,
+                Title = o["name"]?.GetValue<string>() ?? id,
+                Summary = o["summary"]?.GetValue<string>() ?? "",
+                Author = authors?.OfType<JsonObject>().FirstOrDefault()?["name"]?.GetValue<string>() ?? "",
+                IconUrl = logo?["thumbnailUrl"]?.GetValue<string>() ?? logo?["url"]?.GetValue<string>() ?? "",
+                Downloads = o["downloadCount"]?.GetValue<long>() ?? 0,
+                Type = type,
+                WebsiteUrl = o["links"]?["websiteUrl"]?.GetValue<string>() ?? ""
+            };
+            lock (ProjectCacheLock) ProjectCache[id] = (project, DateTime.UtcNow);
+            return project;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("读取 CurseForge 项目信息失败：" + id + " " + ex.Message);
+            return null;
         }
     }
 
+    private static bool LoaderMatches(IReadOnlyList<string> loaders, string? tag)
+    {
+        if (tag is null) return true;
+        var list = loaders.Select(x => (x ?? "").Trim().ToLowerInvariant()).ToList();
+        if (tag == "quilt") return list.Contains("quilt") || list.Contains("fabric");
+        return list.Contains(tag);
+    }
+
+    private static bool FileFitsTarget(ResourceFileInfo file, VersionInfo target)
+    {
+        if (!file.GameVersions.Any(v => string.Equals(v, target.MinecraftVersion, StringComparison.OrdinalIgnoreCase))) return false;
+        var tag = ResourceText.LoaderTag(target.Loader);
+        if (tag is null) return true;
+        // CF 偶尔有文件没标加载器，先按 MC 版本放行，别把能用的前置直接判死。
+        return file.Loaders.Count == 0 || LoaderMatches(file.Loaders, tag);
+    }
+
+    private async Task<(ResourceFileInfo? File, bool Fits)> PickDependencyFileAsync(string projectId, string? pinnedVersionId,
+        VersionInfo? target, CancellationToken ct)
+    {
+        ResourceFileInfo? pinned = null;
+        if (!string.IsNullOrEmpty(pinnedVersionId))
+        {
+            try { pinned = await GetFileAsync(projectId, pinnedVersionId, ct); } catch { }
+        }
+        if (pinned is not null && (target is null || FileFitsTarget(pinned, target))) return (pinned, true);
+        var dummy = new ResourceProject { Id = projectId, Type = ResourceType.Mod, Source = ResourceSource.CurseForge };
+        if (target is not null)
+        {
+            try
+            {
+                var filtered = await GetFilesAsync(dummy, target.MinecraftVersion, ResourceText.LoaderTag(target.Loader), ct);
+                var match = filtered.FirstOrDefault(f => FileFitsTarget(f, target));
+                if (match is not null) return (match, true);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("查前置版本失败：" + projectId + " " + ex.Message); }
+            if (pinned is not null) return (pinned, false);
+        }
+        try
+        {
+            var all = await GetFilesAsync(dummy, null, null, ct);
+            var pick = target is null ? all.FirstOrDefault() : (all.FirstOrDefault(f => FileFitsTarget(f, target)) ?? all.FirstOrDefault());
+            if (pick is null) return (null, true);
+            return (pick, target is null || FileFitsTarget(pick, target));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("查前置文件失败：" + projectId + " " + ex.Message);
+            return (null, true);
+        }
+    }
+
+    /// <summary>递归解析前置：必要前置展开；可选/内置/不兼容只列出来。挑版本会按目标实例的 MC 和加载器来。</summary>
+    public async Task<List<ResolvedDependency>> ResolveDependenciesAsync(ResourceProject project, ResourceFileInfo file,
+        VersionInfo? target, CancellationToken ct)
+    {
+        var required = new List<ResolvedDependency>();
+        var optional = new List<ResolvedDependency>();
+        var others = new List<ResolvedDependency>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { project.Id };
+        var seenOthers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try { await ChineseNames.EnsureLoadedAsync(); } catch { }
+        var queue = new Queue<(ResourceFileInfo File, string Parent, int Depth)>();
+        queue.Enqueue((file, "", 0));
+
+        while (queue.Count > 0 && required.Count + optional.Count + others.Count < 40)
+        {
+            var (current, parent, depth) = queue.Dequeue();
+            foreach (var dep in current.Dependencies)
+            {
+                if (ct.IsCancellationRequested) break;
+                var kind = NormalizeDepKind(dep.Kind);
+                var pid = dep.ProjectId?.Trim() ?? "";
+                if (string.IsNullOrEmpty(pid) && string.IsNullOrEmpty(dep.VersionId)) continue;
+                var key = string.IsNullOrEmpty(pid) ? "v:" + dep.VersionId : pid;
+                if (kind is "required" or "optional")
+                {
+                    if (!seen.Add(key)) continue;
+                }
+                else
+                {
+                    if (!seenOthers.Add(key)) continue;
+                }
+
+                ResourceFileInfo? chosen = null;
+                var fits = true;
+                if (kind is "required" or "optional" && !string.IsNullOrEmpty(pid))
+                {
+                    var picked = await PickDependencyFileAsync(pid, dep.VersionId, target, ct);
+                    chosen = picked.File;
+                    fits = picked.Fits;
+                }
+                if (string.IsNullOrEmpty(pid)) pid = chosen?.ProjectId ?? "";
+                if (string.IsNullOrEmpty(pid)) continue;
+
+                var info = await GetProjectInfoAsync(pid, ct);
+                if (info is null)
+                    info = new ResourceProject { Source = ResourceSource.CurseForge, Id = pid, Title = "前置项目 " + pid, Type = ResourceType.Mod };
+                else
+                {
+                    try
+                    {
+                        var cn = ChineseNames.Find(info.Title, info.Slug);
+                        if (!string.IsNullOrWhiteSpace(cn)) info.ChineseTitle = cn!;
+                    }
+                    catch { }
+                }
+
+                var entry = new ResolvedDependency
+                {
+                    ProjectId = pid,
+                    VersionId = dep.VersionId,
+                    Kind = kind,
+                    Source = ResourceSource.CurseForge,
+                    Project = info,
+                    File = chosen,
+                    RequiredBy = parent,
+                    Transitive = depth > 0,
+                    FitsTarget = fits
+                };
+                if (kind == "required")
+                {
+                    required.Add(entry);
+                    if (chosen is not null && depth < 4) queue.Enqueue((chosen, info.DisplayTitle, depth + 1));
+                }
+                else if (kind == "optional") optional.Add(entry);
+                else others.Add(entry);
+            }
+        }
+
+        required.AddRange(optional);
+        required.AddRange(others);
+        return required;
+    }
     public async Task<ResourceInstallResult> InstallResourceAsync(ResourceProject project, ResourceFileInfo file,
         VersionInfo target, ResourceType type, IProgress<DownloadProgress>? progress, CancellationToken ct)
     {

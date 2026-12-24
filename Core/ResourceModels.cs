@@ -40,6 +40,16 @@ public sealed class ResourceProject
 /// <summary>资源展示用的小工具：把 Modrinth / CurseForge 里的加载器代号写成给人看的名字。</summary>
 public static class ResourceText
 {
+    /// <summary>版本加载器 → Modrinth / CurseForge 用的加载器代号。</summary>
+    public static string? LoaderTag(LoaderKind loader) => loader switch
+    {
+        LoaderKind.Fabric => "fabric",
+        LoaderKind.Forge => "forge",
+        LoaderKind.Quilt => "quilt",
+        LoaderKind.NeoForge => "neoforge",
+        _ => null
+    };
+
     public static string LoaderName(string? loader)
     {
         var raw = (loader ?? "").Trim();
@@ -65,6 +75,21 @@ public sealed class ResourceDependency
     public string ProjectId { get; init; } = "";
     public string VersionId { get; init; } = "";
     public string Kind { get; init; } = ""; // required / optional / embedded / incompatible
+}
+
+/// <summary>解析后的前置依赖：项目信息、挑好的文件和关系，详情页和安装器共用。</summary>
+public sealed class ResolvedDependency
+{
+    public string ProjectId { get; init; } = "";
+    public string VersionId { get; init; } = "";
+    public string Kind { get; init; } = "required"; // required / optional / embedded / incompatible / tool
+    public ResourceSource Source { get; init; }
+    public ResourceProject Project { get; init; } = new();
+    public ResourceFileInfo? File { get; init; }
+    /// <summary>传递前置的上一级名字；直接前置为空。</summary>
+    public string RequiredBy { get; init; } = "";
+    public bool Transitive { get; init; }
+    public bool FitsTarget { get; init; } = true;
 }
 
 public sealed class ResourceFileInfo
@@ -113,6 +138,8 @@ public sealed class ResourceInstallResult
     public string Name { get; init; } = "";
     public string Path { get; init; } = "";
     public int Files { get; init; }
+    /// <summary>装完了但有前置没装上时，把前置名字带回来给界面提示。</summary>
+    public List<string> Warnings { get; init; } = new();
 }
 
 public sealed class PackFile

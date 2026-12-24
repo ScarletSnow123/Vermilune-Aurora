@@ -31,6 +31,13 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private string _indexText = "—";
     private string _launchSub = "先挑个实例";
     private string _dateText = "";
+    private string _launchButtonText = "启动游戏";
+    private bool _launchEnabled = true;
+    private double _launchProgress;
+    private bool _launchProgressVisible;
+    private bool _launchBusy;
+    private bool _gameRunning;
+    private bool _launchHooked;
     private DispatcherTimer? _javaTimer;
 
     public LaunchPage()
@@ -98,6 +105,29 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         }
     }
 
+    public string LaunchButtonText
+    {
+        get => _launchButtonText;
+        set => Set(ref _launchButtonText, value);
+    }
+
+    public bool LaunchEnabled
+    {
+        get => _launchEnabled;
+        set => Set(ref _launchEnabled, value);
+    }
+
+    public double LaunchFraction
+    {
+        get => _launchProgress;
+        set => Set(ref _launchProgress, value);
+    }
+
+    public bool LaunchProgressVisible
+    {
+        get => _launchProgressVisible;
+        set => Set(ref _launchProgressVisible, value);
+    }
     public string InstanceTitle { get => _instanceTitle; private set => Set(ref _instanceTitle, value); }
     public string InstanceSub { get => _instanceSub; private set => Set(ref _instanceSub, value); }
     public string Meta { get => _meta; private set => Set(ref _meta, value); }
@@ -142,11 +172,37 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         };
         DateText = DateTime.Now.ToString("yyyy.MM.dd dddd");
         Status = Versions.Count == 0 ? "一个版本都没装，先去下载页装一个" : "随时可以开";
+        if (app.Launch.IsRunning)
+        {
+            _gameRunning = true;
+            LaunchButtonText = "游戏运行中";
+            LaunchEnabled = false;
+            LaunchSub = "开着了，先玩吧";
+            Status = "游戏在跑着";
+        }
 
         await LoadDollAsync();
-        app.Launch.ProgressChanged += OnProgress;
+        if (!_launchHooked)
+        {
+            _launchHooked = true;
+            app.Launch.ProgressChanged += OnProgress;
+            app.Launch.Exited += OnGameExited;
+        }
         StartJavaPolling();
         await RevealAsync();
+
+        // 截图/回归用：假装正在启动，检查按钮反馈（不会真的拉游戏）
+        if (Environment.GetCommandLineArgs().Contains("--shot-launching"))
+        {
+            _gameRunning = false;
+            _launchBusy = true;
+            LaunchEnabled = false;
+            LaunchButtonText = "正在补文件…";
+            LaunchSub = "补运行库，第 6 个，共 9 个";
+            LaunchFraction = 0.64;
+            LaunchProgressVisible = true;
+            Status = "补运行库，第 6 个，共 9 个";
+        }
     }
 
     /// <summary>错开进入动画：每个元素依次淡入，模仿参考站里逐个出现的效果。</summary>
@@ -194,14 +250,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             InstanceTitle = "还没选实例";
             InstanceSub = "先挑个实例，就能开";
             Meta = "";
-            LaunchSub = "先挑个实例";
+            if (!_launchBusy && !_gameRunning) LaunchSub = "先挑个实例";
             return;
         }
 
         var version = _selected;
         InstanceTitle = string.IsNullOrWhiteSpace(version.DisplayName) ? version.Id : version.DisplayName;
         InstanceSub = version.SubLine;
-        LaunchSub = $"{version.MinecraftVersion}，{version.LoaderName}";
+        if (!_launchBusy && !_gameRunning) LaunchSub = $"{version.MinecraftVersion}，{version.LoaderName}";
         var memory = LauncherApp.I.Initialized ? LauncherApp.I.Settings.MemoryMb : 0;
         Meta = $"{version.MinecraftVersion}，{version.LoaderName}，{version.ModCount} 个 Mod" +
                (memory > 0 ? $"，内存 {memory} MB" : "");
@@ -225,7 +281,55 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     }
 
     private void OnProgress(LaunchProgress progress)
-        => Dispatcher.UIThread.Post(() => Status = string.IsNullOrEmpty(progress.Stage) ? progress.State.ToString() : progress.Stage);
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            Status = string.IsNullOrEmpty(progress.Stage) ? progress.State.ToString() : progress.Stage;
+            if (!_launchBusy && !_gameRunning) return;
+            switch (progress.State)
+            {
+                case LaunchState.Preparing:
+                case LaunchState.Downloading:
+                case LaunchState.Starting:
+                    LaunchButtonText = progress.State switch
+                    {
+                        LaunchState.Preparing => "正在准备…",
+                        LaunchState.Downloading => "正在补文件…",
+                        LaunchState.Starting => "正在启动…",
+                        _ => "启动中…"
+                    };
+                    LaunchProgressVisible = true;
+                    if (!string.IsNullOrEmpty(progress.Stage)) LaunchSub = progress.Stage;
+                    if (progress.Fraction is double f) LaunchFraction = Math.Clamp(f, 0, 1);
+                    break;
+                case LaunchState.Running:
+                    _gameRunning = true;
+                    LaunchButtonText = "游戏运行中";
+                    LaunchEnabled = false;
+                    LaunchFraction = 1;
+                    LaunchProgressVisible = false;
+                    LaunchSub = "开着了，先玩吧";
+                    break;
+            }
+        });
+    }
+
+    private void OnGameExited(int code, string? crash)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            _gameRunning = false;
+            _launchBusy = false;
+            LaunchEnabled = true;
+            LaunchButtonText = "启动游戏";
+            LaunchProgressVisible = false;
+            LaunchFraction = 0;
+            UpdateInfo();
+            Status = code == 0
+                ? "游戏退出了"
+                : "游戏异常退出，退出码 " + code + (string.IsNullOrEmpty(crash) ? "" : "，崩溃报告已经生成了");
+        });
+    }
 
     private void OpenDir_Click(object? sender, RoutedEventArgs e)
     {
@@ -329,6 +433,16 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private async void Launch_Click(object? sender, RoutedEventArgs e)
     {
         var app = LauncherApp.I;
+        if (_launchBusy) return;
+        if (app.Launch.IsRunning)
+        {
+            _gameRunning = true;
+            LaunchButtonText = "游戏运行中";
+            LaunchEnabled = false;
+            LaunchSub = "开着了，先玩吧";
+            Status = "游戏已经在跑了，先玩这一把吧";
+            return;
+        }
         if (_selected is null)
         {
             Status = "没实例可开，先去装一个";
@@ -336,6 +450,13 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         }
 
         var version = _selected;
+        _launchBusy = true;
+        _gameRunning = false;
+        LaunchEnabled = false;
+        LaunchButtonText = "正在准备…";
+        LaunchSub = "先别急，在准备了";
+        LaunchFraction = 0;
+        LaunchProgressVisible = true;
         Status = "先看看环境齐不齐…";
         try
         {
@@ -424,6 +545,28 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         {
             Status = "游戏没开起来：" + ex.Message;
             Log.Error(ex, "Avalonia 启动失败");
+        }
+        finally
+        {
+            _launchBusy = false;
+            if (app.Launch.IsRunning)
+            {
+                _gameRunning = true;
+                LaunchButtonText = "游戏运行中";
+                LaunchEnabled = false;
+                LaunchFraction = 1;
+                LaunchProgressVisible = false;
+                LaunchSub = "开着了，先玩吧";
+            }
+            else
+            {
+                _gameRunning = false;
+                LaunchEnabled = true;
+                LaunchButtonText = "启动游戏";
+                LaunchFraction = 0;
+                LaunchProgressVisible = false;
+                UpdateInfo();
+            }
         }
     }
 

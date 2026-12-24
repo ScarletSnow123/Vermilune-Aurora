@@ -26,6 +26,9 @@
       <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
+    <Style Selector="Button.flat:disabled">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="56,*,58">
@@ -113,18 +116,23 @@
         </StackPanel>
 
         <StackPanel x:Name="LaunchBlock" Grid.Row="3" Spacing="10" Margin="0,26,0,0" Opacity="0">
-          <Button Classes="flat" Height="82" Click="Launch_Click" HorizontalAlignment="Stretch">
+          <Button x:Name="LaunchButton" Classes="flat" Height="82" Click="Launch_Click" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding LaunchEnabled}">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <Path Data="M4 2 L16 11 L4 20 Z" Fill="#0B0C0E" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="启动游戏" FontFamily="{DynamicResource DisplayFont}"
+                <TextBlock Text="{Binding LaunchButtonText}" FontFamily="{DynamicResource DisplayFont}"
                            FontSize="24" FontWeight="Black" Foreground="#0B0C0E" />
-                <TextBlock Text="{Binding LaunchSub}" FontSize="10.5" Foreground="#990B0C0E" />
+                <TextBlock Text="{Binding LaunchSub}" FontSize="10.5" Foreground="#990B0C0E"
+                           TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <TextBlock Grid.Column="2" Text="ENTER" Classes="micro" Foreground="#990B0C0E"
                          VerticalAlignment="Center" />
             </Grid>
           </Button>
+          <ProgressBar x:Name="LaunchProgressBar" Height="4" Minimum="0" Maximum="1"
+                       Value="{Binding LaunchFraction}" IsVisible="{Binding LaunchProgressVisible}"
+                       Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource StrokeBrush}" />
           <TextBlock Classes="mono" Text="{Binding Status}" HorizontalAlignment="Right" />
         </StackPanel>
       </Grid>

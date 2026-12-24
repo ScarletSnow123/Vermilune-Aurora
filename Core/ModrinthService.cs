@@ -165,6 +165,17 @@ public sealed class ModrinthService
             var primary = files.OfType<JsonObject>().FirstOrDefault(f => f["primary"]?.GetValue<bool>() == true)
                           ?? files.OfType<JsonObject>().FirstOrDefault();
             if (primary is null) return null;
+            var deps = new List<ResourceDependency>();
+            if (o["dependencies"] is JsonArray da)
+            {
+                foreach (var d in da.OfType<JsonObject>())
+                    deps.Add(new ResourceDependency
+                    {
+                        ProjectId = d["project_id"]?.GetValue<string>() ?? "",
+                        VersionId = d["version_id"]?.GetValue<string>() ?? "",
+                        Kind = d["dependency_type"]?.GetValue<string>() ?? ""
+                    });
+            }
             return new ResourceFileInfo
             {
                 Id = versionId,
@@ -176,7 +187,8 @@ public sealed class ModrinthService
                 Sha1 = primary["hashes"]?["sha1"]?.GetValue<string>() ?? "",
                 Size = primary["size"]?.GetValue<long>() ?? 0,
                 GameVersions = (o["game_versions"] as JsonArray)?.Select(x => x?.GetValue<string>() ?? "").Where(x => x.Length > 0).ToList() ?? new(),
-                Loaders = (o["loaders"] as JsonArray)?.Select(x => x?.GetValue<string>() ?? "").Where(x => x.Length > 0).ToList() ?? new()
+                Loaders = (o["loaders"] as JsonArray)?.Select(x => x?.GetValue<string>() ?? "").Where(x => x.Length > 0).ToList() ?? new(),
+                Dependencies = deps
             };
         }
         catch { return null; }
@@ -190,12 +202,244 @@ public sealed class ModrinthService
         var folder = Path.Combine(gameDir, "mods");
         Directory.CreateDirectory(folder);
         var installed = new List<string>();
-        var seenProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { project.Id };
-        await InstallFileRecursiveAsync(file, folder, seenProjects, progress, ct, installed);
+        var warnings = new List<string>();
+
+        await DownloadModJarAsync(file, folder, progress, installed, ct, "把 Mod 下下来");
+
+        List<ResolvedDependency> deps;
+        try { deps = await ResolveDependenciesAsync(project, file, target, ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("解析前置失败：" + ex.Message);
+            deps = new();
+        }
+        foreach (var dep in deps.Where(d => d.Kind == "required"))
+        {
+            if (dep.File is null || !dep.FitsTarget)
+            {
+                warnings.Add(dep.Project.DisplayTitle);
+                Log.Warn($"前置没有适配版本：{dep.Project.Title}");
+                continue;
+            }
+            try
+            {
+                await DownloadModJarAsync(dep.File, folder, progress, installed, ct, "把前置下下来");
+                Log.Info($"已装前置：{dep.Project.Title} {dep.File.FileName}");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                warnings.Add(dep.Project.DisplayTitle);
+                Log.Warn($"前置没装上：{dep.Project.Title}：{ex.Message}");
+            }
+        }
+
         progress?.Report(new DownloadProgress { Stage = "Mod 装好了", Current = 1, Total = 1, Detail = file.FileName });
-        return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = folder, Files = installed.Count };
+        return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = folder, Files = installed.Count, Warnings = warnings };
     }
 
+    private static async Task DownloadModJarAsync(ResourceFileInfo file, string folder,
+        IProgress<DownloadProgress>? progress, List<string> installed, CancellationToken ct, string stage)
+    {
+        if (string.IsNullOrWhiteSpace(file.Url))
+            throw new InvalidOperationException("这个文件没给下载地址：" + file.FileName);
+        var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
+        var exists = File.Exists(targetPath) && (file.Size <= 0 || new FileInfo(targetPath).Length == file.Size);
+        if (!exists)
+        {
+            progress?.Report(new DownloadProgress { Stage = stage, Detail = file.FileName });
+            await HttpService.DownloadFileAsync(file.Url, targetPath, file.Sha1, null, ct);
+        }
+        if (!installed.Contains(file.FileName, StringComparer.OrdinalIgnoreCase)) installed.Add(file.FileName);
+    }
+
+    private static readonly Dictionary<string, (ResourceProject Project, DateTime Time)> ProjectCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object ProjectCacheLock = new();
+
+    private static ResourceType ProjectType(string? type) => (type ?? "").Trim().ToLowerInvariant() switch
+    {
+        "modpack" => ResourceType.Modpack,
+        "resourcepack" => ResourceType.ResourcePack,
+        "shader" => ResourceType.Shader,
+        _ => ResourceType.Mod
+    };
+
+    public async Task<ResourceProject?> GetProjectInfoAsync(string id, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        lock (ProjectCacheLock)
+        {
+            if (ProjectCache.TryGetValue(id, out var cached) && DateTime.UtcNow - cached.Time < TimeSpan.FromMinutes(15))
+                return cached.Project;
+        }
+        try
+        {
+            var json = await HttpService.GetStringAsync($"{Base}/project/{Uri.EscapeDataString(id)}", ct);
+            if (JsonNode.Parse(json) is not JsonObject o) return null;
+            var type = ProjectType(o["project_type"]?.GetValue<string>());
+            var slug = o["slug"]?.GetValue<string>() ?? id;
+            var project = new ResourceProject
+            {
+                Source = ResourceSource.Modrinth,
+                Id = o["id"]?.GetValue<string>() ?? id,
+                Slug = slug,
+                Title = o["title"]?.GetValue<string>() ?? id,
+                Summary = o["description"]?.GetValue<string>() ?? "",
+                IconUrl = o["icon_url"]?.GetValue<string>() ?? "",
+                Type = type,
+                WebsiteUrl = $"https://modrinth.com/{TypeName(type)}/{slug}",
+                Loaders = ReadLoaders(o)
+            };
+            lock (ProjectCacheLock) ProjectCache[id] = (project, DateTime.UtcNow);
+            return project;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("读取 Modrinth 项目信息失败：" + id + " " + ex.Message);
+            return null;
+        }
+    }
+
+    private static string NormalizeDepKind(string? kind) => (kind ?? "").Trim().ToLowerInvariant() switch
+    {
+        "required" => "required",
+        "optional" => "optional",
+        "incompatible" => "incompatible",
+        "embedded" => "embedded",
+        _ => "optional"
+    };
+
+    private static bool LoaderMatches(IReadOnlyList<string> loaders, string? tag)
+    {
+        if (tag is null) return true;
+        var list = loaders.Select(x => (x ?? "").Trim().ToLowerInvariant()).ToList();
+        if (tag == "quilt") return list.Contains("quilt") || list.Contains("fabric");
+        return list.Contains(tag);
+    }
+
+    private static bool FileFitsTarget(ResourceFileInfo file, VersionInfo target)
+    {
+        if (!file.GameVersions.Any(v => string.Equals(v, target.MinecraftVersion, StringComparison.OrdinalIgnoreCase))) return false;
+        return LoaderMatches(file.Loaders, ResourceText.LoaderTag(target.Loader));
+    }
+
+    private async Task<(ResourceFileInfo? File, bool Fits)> PickDependencyFileAsync(string projectId, ResourceFileInfo? pinned,
+        VersionInfo? target, CancellationToken ct)
+    {
+        if (pinned is not null && (target is null || FileFitsTarget(pinned, target))) return (pinned, true);
+        var dummy = new ResourceProject { Id = projectId, Type = ResourceType.Mod, Source = ResourceSource.Modrinth };
+        if (target is not null)
+        {
+            try
+            {
+                var filtered = await GetFilesAsync(dummy, target.MinecraftVersion, ResourceText.LoaderTag(target.Loader), ct);
+                var match = filtered.FirstOrDefault(f => FileFitsTarget(f, target));
+                if (match is not null) return (match, true);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("查前置版本失败：" + projectId + " " + ex.Message); }
+            if (pinned is not null) return (pinned, false);
+        }
+        try
+        {
+            var all = await GetFilesAsync(dummy, null, null, ct);
+            var pick = target is null ? all.FirstOrDefault() : (all.FirstOrDefault(f => FileFitsTarget(f, target)) ?? all.FirstOrDefault());
+            if (pick is null) return (null, true);
+            return (pick, target is null || FileFitsTarget(pick, target));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("查前置文件失败：" + projectId + " " + ex.Message);
+            return (null, true);
+        }
+    }
+
+    /// <summary>
+    /// 解析一个文件的前置：必要前置会递归展开，可选/不兼容/内置只列出来；
+    /// 版本按目标实例的 MC 和加载器挑，挑不到才退回最新版并标记 FitsTarget=false。
+    /// </summary>
+    public async Task<List<ResolvedDependency>> ResolveDependenciesAsync(ResourceProject project, ResourceFileInfo file,
+        VersionInfo? target, CancellationToken ct)
+    {
+        var required = new List<ResolvedDependency>();
+        var optional = new List<ResolvedDependency>();
+        var others = new List<ResolvedDependency>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { project.Id };
+        var seenOthers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try { await ChineseNames.EnsureLoadedAsync(); } catch { }
+        var queue = new Queue<(ResourceFileInfo File, string Parent, int Depth)>();
+        queue.Enqueue((file, "", 0));
+
+        while (queue.Count > 0 && required.Count + optional.Count + others.Count < 40)
+        {
+            var (current, parent, depth) = queue.Dequeue();
+            foreach (var dep in current.Dependencies)
+            {
+                if (ct.IsCancellationRequested) break;
+                var kind = NormalizeDepKind(dep.Kind);
+                var pid = dep.ProjectId?.Trim() ?? "";
+                ResourceFileInfo? pinned = null;
+                if (!string.IsNullOrEmpty(dep.VersionId))
+                {
+                    pinned = await GetFileByIdAsync(dep.VersionId, ct);
+                    if (string.IsNullOrEmpty(pid) && pinned is not null) pid = pinned.ProjectId;
+                }
+                if (string.IsNullOrEmpty(pid)) continue;
+                if (kind is "required" or "optional")
+                {
+                    if (!seen.Add(pid)) continue;
+                }
+                else
+                {
+                    if (!seenOthers.Add(pid)) continue;
+                }
+
+                var info = await GetProjectInfoAsync(pid, ct);
+                if (info is null)
+                    info = new ResourceProject { Source = ResourceSource.Modrinth, Id = pid, Title = "前置项目 " + pid, Type = ResourceType.Mod };
+                else
+                {
+                    try
+                    {
+                        var cn = ChineseNames.Find(info.Title, info.Slug);
+                        if (!string.IsNullOrWhiteSpace(cn)) info.ChineseTitle = cn!;
+                    }
+                    catch { }
+                }
+
+                ResourceFileInfo? chosen = null;
+                var fits = true;
+                if (kind is "required" or "optional")
+                {
+                    var picked = await PickDependencyFileAsync(pid, pinned, target, ct);
+                    chosen = picked.File;
+                    fits = picked.Fits;
+                }
+
+                var entry = new ResolvedDependency
+                {
+                    ProjectId = pid,
+                    VersionId = dep.VersionId,
+                    Kind = kind,
+                    Source = ResourceSource.Modrinth,
+                    Project = info,
+                    File = chosen,
+                    RequiredBy = parent,
+                    Transitive = depth > 0,
+                    FitsTarget = fits
+                };
+                if (kind == "required")
+                {
+                    required.Add(entry);
+                    if (chosen is not null && depth < 4) queue.Enqueue((chosen, info.DisplayTitle, depth + 1));
+                }
+                else if (kind == "optional") optional.Add(entry);
+                else others.Add(entry);
+            }
+        }
+
+        required.AddRange(optional);
+        required.AddRange(others);
+        return required;
+    }
     public async Task<ResourceInstallResult> InstallResourceAsync(ResourceProject project, ResourceFileInfo file,
         VersionInfo target, ResourceType type, IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
