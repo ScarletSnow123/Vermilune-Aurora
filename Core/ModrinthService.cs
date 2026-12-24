@@ -322,7 +322,7 @@ public sealed class ModrinthService
         return LoaderMatches(file.Loaders, ResourceText.LoaderTag(target.Loader));
     }
 
-    private async Task<(ResourceFileInfo? File, bool Fits, List<ResourceFileInfo> Candidates, bool Truncated)> PickDependencyFileAsync(
+    private async Task<(ResourceFileInfo? File, bool Fits, List<ResourceFileInfo> Candidates, bool Unused)> PickDependencyFileAsync(
         string projectId, ResourceFileInfo? pinned, string? overrideFileId, VersionInfo? target, CancellationToken ct)
     {
         var dummy = new ResourceProject { Id = projectId, Type = ResourceType.Mod, Source = ResourceSource.Modrinth };
@@ -383,8 +383,7 @@ public sealed class ModrinthService
         ordered.AddRange(pool
             .Where(f => chosen is null || !string.Equals(f.Id, chosen.Id, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(f => f.Published));
-        var truncated = ordered.Count > 12;
-        return (chosen, fits, ordered.Take(12).ToList(), truncated);
+        return (chosen, fits, ordered, false);
     }
     /// <summary>
     /// 解析一个文件的前置：必要前置会递归展开，可选/不兼容/内置只列出来；
@@ -402,7 +401,7 @@ public sealed class ModrinthService
         var queue = new Queue<(ResourceFileInfo File, string Parent, int Depth)>();
         queue.Enqueue((file, "", 0));
 
-        while (queue.Count > 0 && required.Count + optional.Count + others.Count < 40)
+        while (queue.Count > 0 && required.Count + optional.Count + others.Count < 200)
         {
             var (current, parent, depth) = queue.Dequeue();
             foreach (var dep in current.Dependencies)
@@ -442,7 +441,6 @@ public sealed class ModrinthService
                 ResourceFileInfo? chosen = null;
                 var fits = true;
                 var candidates = new List<ResourceFileInfo>();
-                var truncated = false;
                 if (kind is "required" or "optional")
                 {
                     string? overrideId = null;
@@ -451,7 +449,6 @@ public sealed class ModrinthService
                     chosen = picked.File;
                     fits = picked.Fits;
                     candidates = picked.Candidates;
-                    truncated = picked.Truncated;
                 }
 
                 var entry = new ResolvedDependency
@@ -465,13 +462,12 @@ public sealed class ModrinthService
                     RequiredBy = parent,
                     Transitive = depth > 0,
                     FitsTarget = fits,
-                    Candidates = candidates,
-                    CandidatesTruncated = truncated
+                    Candidates = candidates
                 };
                 if (kind == "required")
                 {
                     required.Add(entry);
-                    if (chosen is not null && depth < 4) queue.Enqueue((chosen, info.DisplayTitle, depth + 1));
+                    if (chosen is not null && depth < 8) queue.Enqueue((chosen, info.DisplayTitle, depth + 1));
                 }
                 else if (kind == "optional") optional.Add(entry);
                 else others.Add(entry);

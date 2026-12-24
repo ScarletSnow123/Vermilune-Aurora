@@ -1238,7 +1238,6 @@ public partial class DownloadPage : UserControl
                     Mark = string.Equals(f.Id, chosenId, StringComparison.OrdinalIgnoreCase) ? "正在用" : ""
                 }).ToList()
                 : new();
-            CandidatesNote = dep.CandidatesTruncated ? "只列了 12 个版本，多的没展开" : "";
         }
 
         public ResolvedDependency Dep { get; }
@@ -1246,8 +1245,6 @@ public partial class DownloadPage : UserControl
         public string Detail { get; }
         public string State { get; }
         public List<DependencyCandidate> Candidates { get; }
-        public string CandidatesNote { get; }
-        public bool HasCandidatesNote => CandidatesNote.Length > 0;
         public bool CanChoose => Dep.Kind == "required" && Candidates.Count > 1;
         public string ToggleText => _expanded ? "收起" : "换版本";
 

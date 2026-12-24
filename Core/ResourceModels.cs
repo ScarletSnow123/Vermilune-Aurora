@@ -90,9 +90,8 @@ public sealed class ResolvedDependency
     public string RequiredBy { get; init; } = "";
     public bool Transitive { get; init; }
     public bool FitsTarget { get; init; } = true;
-    /// <summary>可选版本（已按目标实例筛选，当前选中的排第一）。</summary>
+    /// <summary>全部可选版本（已按目标实例筛选，当前选中的排第一）。</summary>
     public List<ResourceFileInfo> Candidates { get; init; } = new();
-    public bool CandidatesTruncated { get; init; }
 }
 
 public sealed class ResourceFileInfo

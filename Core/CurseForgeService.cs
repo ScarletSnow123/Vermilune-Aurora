@@ -399,7 +399,7 @@ public sealed class CurseForgeService
         return file.Loaders.Count == 0 || LoaderMatches(file.Loaders, tag);
     }
 
-    private async Task<(ResourceFileInfo? File, bool Fits, List<ResourceFileInfo> Candidates, bool Truncated)> PickDependencyFileAsync(
+    private async Task<(ResourceFileInfo? File, bool Fits, List<ResourceFileInfo> Candidates, bool Unused)> PickDependencyFileAsync(
         string projectId, string? pinnedVersionId, string? overrideFileId, VersionInfo? target, CancellationToken ct)
     {
         var dummy = new ResourceProject { Id = projectId, Type = ResourceType.Mod, Source = ResourceSource.CurseForge };
@@ -473,8 +473,7 @@ public sealed class CurseForgeService
         ordered.AddRange(pool
             .Where(f => chosen is null || !string.Equals(f.Id, chosen.Id, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(f => f.Published));
-        var truncated = ordered.Count > 12;
-        return (chosen, fits, ordered.Take(12).ToList(), truncated);
+        return (chosen, fits, ordered, false);
     }
     /// <summary>递归解析前置：必要前置展开；可选/内置/不兼容只列出来。挑版本会按目标实例的 MC 和加载器来。</summary>
     public async Task<List<ResolvedDependency>> ResolveDependenciesAsync(ResourceProject project, ResourceFileInfo file,
@@ -489,7 +488,7 @@ public sealed class CurseForgeService
         var queue = new Queue<(ResourceFileInfo File, string Parent, int Depth)>();
         queue.Enqueue((file, "", 0));
 
-        while (queue.Count > 0 && required.Count + optional.Count + others.Count < 40)
+        while (queue.Count > 0 && required.Count + optional.Count + others.Count < 200)
         {
             var (current, parent, depth) = queue.Dequeue();
             foreach (var dep in current.Dependencies)
@@ -511,7 +510,6 @@ public sealed class CurseForgeService
                 ResourceFileInfo? chosen = null;
                 var fits = true;
                 var candidates = new List<ResourceFileInfo>();
-                var truncated = false;
                 if (kind is "required" or "optional" && !string.IsNullOrEmpty(pid))
                 {
                     string? overrideId = null;
@@ -520,7 +518,6 @@ public sealed class CurseForgeService
                     chosen = picked.File;
                     fits = picked.Fits;
                     candidates = picked.Candidates;
-                    truncated = picked.Truncated;
                 }
                 if (string.IsNullOrEmpty(pid)) pid = chosen?.ProjectId ?? "";
                 if (string.IsNullOrEmpty(pid)) continue;
@@ -549,13 +546,12 @@ public sealed class CurseForgeService
                     RequiredBy = parent,
                     Transitive = depth > 0,
                     FitsTarget = fits,
-                    Candidates = candidates,
-                    CandidatesTruncated = truncated
+                    Candidates = candidates
                 };
                 if (kind == "required")
                 {
                     required.Add(entry);
-                    if (chosen is not null && depth < 4) queue.Enqueue((chosen, info.DisplayTitle, depth + 1));
+                    if (chosen is not null && depth < 8) queue.Enqueue((chosen, info.DisplayTitle, depth + 1));
                 }
                 else if (kind == "optional") optional.Add(entry);
                 else others.Add(entry);
