@@ -16,6 +16,7 @@
         <RadioButton Classes="tab" GroupName="SettingsTab" Tag="download" Content="下载" Checked="Tab_Checked" />
         <RadioButton Classes="tab" GroupName="SettingsTab" Tag="data" Content="数据" Checked="Tab_Checked" />
         <RadioButton Classes="tab" GroupName="SettingsTab" Tag="advanced" Content="高级" Checked="Tab_Checked" />
+        <RadioButton Classes="tab" GroupName="SettingsTab" Tag="keys" Content="快捷键" Checked="Tab_Checked" />
       </StackPanel>
 
       <!-- 外观 -->
@@ -567,6 +568,25 @@
               <Button Grid.Column="1" Classes="soft" Content="立即检查" Click="AdvCheckUpdate_Click" VerticalAlignment="Center" />
             </Grid>
           </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- 快捷键 -->
+      <Border x:Name="PanelKeys" Classes="panel" IsVisible="False">
+        <StackPanel>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="section" Text="页面快捷键" />
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="点右边的键就能改：按 Backspace 清掉，Esc 取消。改完自动保存。" />
+                <TextBlock x:Name="ShortcutStatusText" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Text="在输入框或下拉框里操作时不会触发这些快捷键；弹窗里的回车和 Esc 也不在这里改。" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="恢复默认" Click="ResetShortcuts_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <StackPanel x:Name="ShortcutRows" Spacing="0" />
         </StackPanel>
       </Border>
 

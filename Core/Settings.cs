@@ -217,6 +217,8 @@ public sealed class AppSettings
     public bool FirstRun { get; set; } = true;
     /// <summary>仅个人内部构建显示提醒，不影响公开分发包。</summary>
     public List<RecentEntry> Recent { get; set; } = new();
+    /// <summary>主窗口快捷键；没写的键用默认值，空字符串表示用户清掉了。</summary>
+    public Dictionary<string, string> ShortcutKeys { get; set; } = new();
     public List<AccountSettings> Accounts { get; set; } = new();
     public AccountSettings Account { get; set; } = new();
 
@@ -225,6 +227,7 @@ public sealed class AppSettings
 
     public void Normalize()
     {
+        ShortcutKeys ??= new();
         if (string.IsNullOrWhiteSpace(MinecraftDir)) MinecraftDir = AppPaths.DefaultMinecraftDir();
         if (string.IsNullOrWhiteSpace(Accent) || !Accent.StartsWith('#')) Accent = "#8FD6B4";
         if (UiFont is null) UiFont = "";

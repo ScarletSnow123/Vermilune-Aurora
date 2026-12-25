@@ -13,6 +13,7 @@ using Avalonia.Media;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -1126,14 +1127,53 @@ public partial class MainWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        // 页面快捷键：用户正在输入时不能抢键（比如搜 jk 或输数字）。
+        if (e.Handled) return;
+        if (e.KeyModifiers != KeyModifiers.None) return;
+        if (IsTextInputFocused()) return;
+
+        var token = Shortcuts.Token(e.Key);
+        if (token is null) return;
+        var app = LauncherApp.I;
+        if (app.Settings is null) return;
+        var settings = app.Settings;
+
         var index = Math.Max(0, Array.IndexOf(PageKeys, _page));
-        if (e.Key is Key.J or Key.Down) index = Math.Min(PageKeys.Length - 1, index + 1);
-        else if (e.Key is Key.K or Key.Up) index = Math.Max(0, index - 1);
-        else if (e.Key >= Key.D1 && e.Key <= Key.D8) index = e.Key - Key.D1;
-        else return;
+        if (Shortcuts.Matches(settings, "next", token) || Shortcuts.Matches(settings, "nextArrow", token))
+            index = Math.Min(PageKeys.Length - 1, index + 1);
+        else if (Shortcuts.Matches(settings, "prev", token) || Shortcuts.Matches(settings, "prevArrow", token))
+            index = Math.Max(0, index - 1);
+        else
+        {
+            var direct = -1;
+            for (var i = 0; i < PageKeys.Length; i++)
+            {
+                if (Shortcuts.Matches(settings, "page:" + PageKeys[i], token))
+                {
+                    direct = i;
+                    break;
+                }
+            }
+            if (direct < 0) return;
+            index = direct;
+        }
 
         e.Handled = true;
         ShowPage(PageKeys[index]);
+    }
+
+    private bool IsTextInputFocused()
+    {
+        try
+        {
+            var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            for (var current = focused as Visual; current is not null; current = current.GetVisualParent())
+            {
+                if (current is TextBox or AutoCompleteBox or NumericUpDown or ComboBox) return true;
+            }
+            return focused is TextBox or AutoCompleteBox or NumericUpDown or ComboBox;
+        }
+        catch { return false; }
     }
 
     private void Nav_Click(object? sender, RoutedEventArgs e)

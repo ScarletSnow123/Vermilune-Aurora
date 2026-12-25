@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Avalonia.Media;
@@ -19,11 +20,15 @@ public partial class SettingsPage : UserControl
     private bool _loading;
     private bool _ready;
     private bool _railPickerHooked;
+    private string? _capturingShortcut;
+    private string _shortcutError = "";
+    private readonly Dictionary<string, Button> _shortcutButtons = new(StringComparer.Ordinal);
 
     public SettingsPage()
     {
         InitializeComponent();
         Loaded += (_, _) => LoadSettings();
+        AddHandler(KeyDownEvent, OnShortcutCaptureKey, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     private AppSettings Settings => LauncherApp.I.Settings;
@@ -106,6 +111,11 @@ public partial class SettingsPage : UserControl
             BgDefaultRadio.IsChecked = Settings.BackgroundMode == "default";
             BgCustomRadio.IsChecked = Settings.BackgroundMode == "custom";
             BgWallpaperRadio.IsChecked = Settings.BackgroundMode == "wallpaper";
+
+            EnsureShortcutRows();
+            _capturingShortcut = null;
+            _shortcutError = "";
+            RefreshShortcutButtons();
         }
         finally
         {
@@ -120,6 +130,135 @@ public partial class SettingsPage : UserControl
         LauncherApp.I.Save();
     }
 
+    // ---------- 快捷键 ----------
+
+    private void EnsureShortcutRows()
+    {
+        if (ShortcutRows is null || _shortcutButtons.Count > 0) return;
+        ShortcutRows.Children.Clear();
+        _shortcutButtons.Clear();
+        for (var i = 0; i < Shortcuts.All.Count; i++)
+        {
+            var action = Shortcuts.All[i];
+            var row = new Border();
+            row.Classes.Add("row");
+            if (i == Shortcuts.All.Count - 1) row.Classes.Add("last");
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            var text = new StackPanel { Spacing = 2 };
+            var title = new TextBlock { Text = action.Label };
+            title.Classes.Add("section");
+            var hint = new TextBlock { Text = action.Hint };
+            hint.Classes.Add("muted");
+            text.Children.Add(title);
+            text.Children.Add(hint);
+            var button = new Button
+            {
+                Tag = action.Id,
+                MinWidth = 108,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            button.Classes.Add("soft");
+            button.Click += ShortcutKey_Click;
+            grid.Children.Add(text);
+            Grid.SetColumn(button, 1);
+            grid.Children.Add(button);
+            row.Child = grid;
+            ShortcutRows.Children.Add(row);
+            _shortcutButtons[action.Id] = button;
+        }
+        RefreshShortcutButtons();
+    }
+
+    private void RefreshShortcutButtons()
+    {
+        if (_shortcutButtons.Count == 0) return;
+        foreach (var action in Shortcuts.All)
+        {
+            if (!_shortcutButtons.TryGetValue(action.Id, out var button)) continue;
+            var capturing = string.Equals(_capturingShortcut, action.Id, StringComparison.Ordinal);
+            button.Content = capturing
+                ? (_shortcutError.Length > 0 ? "换个键" : "按一个键…")
+                : Shortcuts.Display(Shortcuts.Get(Settings, action.Id));
+            ToolTip.SetTip(button, capturing
+                ? (_shortcutError.Length > 0 ? _shortcutError : "Esc 取消，Backspace 清掉")
+                : "点一下改键");
+        }
+    }
+
+    private void ShortcutKey_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id }) return;
+        _capturingShortcut = string.Equals(_capturingShortcut, id, StringComparison.Ordinal) ? null : id;
+        _shortcutError = "";
+        RefreshShortcutButtons();
+        ShortcutStatusText.Text = _capturingShortcut is null
+            ? "没改。"
+            : $"给「{Shortcuts.LabelFor(id)}」按一个新键；Esc 取消，Backspace 清掉。";
+    }
+
+    private void OnShortcutCaptureKey(object? sender, KeyEventArgs e)
+    {
+        if (_capturingShortcut is null) return;
+        var id = _capturingShortcut;
+        e.Handled = true;
+
+        if (e.Key == Key.Escape)
+        {
+            _capturingShortcut = null;
+            _shortcutError = "";
+            RefreshShortcutButtons();
+            ShortcutStatusText.Text = "没改。";
+            return;
+        }
+        if (e.Key is Key.Back or Key.Delete)
+        {
+            Settings.ShortcutKeys[id] = "";
+            LauncherApp.I.Save();
+            _capturingShortcut = null;
+            _shortcutError = "";
+            RefreshShortcutButtons();
+            ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」的快捷键清掉了，已经自动保存。";
+            return;
+        }
+
+        _shortcutError = "";
+        var token = Shortcuts.Capture(e.Key, e.KeyModifiers, out var error);
+        if (token is null)
+        {
+            _shortcutError = error;
+            RefreshShortcutButtons();
+            ShortcutStatusText.Text = error;
+            return;
+        }
+        var conflict = Shortcuts.All.FirstOrDefault(a =>
+            !string.Equals(a.Id, id, StringComparison.Ordinal) &&
+            string.Equals(Shortcuts.Get(Settings, a.Id), token, StringComparison.OrdinalIgnoreCase));
+        if (conflict is not null)
+        {
+            _shortcutError = $"「{Shortcuts.Display(token)}」已经给「{conflict.Label}」用了，换一个，或者先把那边清掉。";
+            RefreshShortcutButtons();
+            ShortcutStatusText.Text = _shortcutError;
+            return;
+        }
+
+        Settings.ShortcutKeys[id] = token;
+        LauncherApp.I.Save();
+        _capturingShortcut = null;
+        _shortcutError = "";
+        RefreshShortcutButtons();
+        ShortcutStatusText.Text = $"改好了：「{Shortcuts.LabelFor(id)}」现在是 {Shortcuts.Display(token)}，已经自动保存。";
+    }
+
+    private void ResetShortcuts_Click(object? sender, RoutedEventArgs e)
+    {
+        Shortcuts.ResetDefaults(Settings);
+        LauncherApp.I.Save();
+        _capturingShortcut = null;
+        _shortcutError = "";
+        RefreshShortcutButtons();
+        ShortcutStatusText.Text = "快捷键都恢复默认了，已经自动保存。";
+    }
     // ---------- 全局模式、自定义主题 ----------
 
     private static string GetCustom(AppSettings s, string tag) => tag switch
@@ -364,6 +503,7 @@ public partial class SettingsPage : UserControl
         PanelDownload.IsVisible = tag == "download";
         PanelData.IsVisible = tag == "data";
         PanelAdvanced.IsVisible = tag == "advanced";
+        PanelKeys.IsVisible = tag == "keys";
     }
 
     private void HomeLayout_Checked(object? sender, RoutedEventArgs e)
