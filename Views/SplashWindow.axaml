@@ -15,7 +15,7 @@
       <!-- 顶部：黄块 + 终端字样 -->
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="24,20,24,0">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <TextBlock Classes="fieldKicker" Text="FIELD TERMINAL" Foreground="{DynamicResource TextSubBrush}" />
+          <TextBlock x:Name="FieldTerminalText" Classes="fieldKicker" Text="FIELD TERMINAL" Foreground="{DynamicResource TextSubBrush}" />
         </StackPanel>
         <TextBlock Grid.Column="1" x:Name="VersionText" Classes="micro" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
       </Grid>

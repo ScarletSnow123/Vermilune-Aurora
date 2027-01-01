@@ -13,6 +13,12 @@ public partial class SplashWindow : Window
     {
         InitializeComponent();
         VersionText.Text = "v" + UpdateService.CurrentVersion;
+        try
+        {
+            // “FIELD TERMINAL” 只在旧版终末地模式显示；默认模式保持干净
+            FieldTerminalText.IsVisible = SettingsStore.Load().LegacyEndfieldUi;
+        }
+        catch { FieldTerminalText.IsVisible = false; }
     }
 
     /// <summary>初始化进度的小字，给用户一点“在动”的感觉。</summary>
