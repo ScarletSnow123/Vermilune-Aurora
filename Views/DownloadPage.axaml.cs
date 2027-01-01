@@ -170,7 +170,7 @@ public partial class DownloadPage : UserControl
 
     private async Task LoadManifestAsync()
     {
-        ManifestText.Text = "版本清单还在路上…";
+        ManifestText.Text = "正在加载版本清单…";
         try
         {
             _manifest = await LauncherApp.I.Downloads.GetVersionManifestAsync(false, CancellationToken.None);
@@ -209,7 +209,7 @@ public partial class DownloadPage : UserControl
 
         VersionList.ItemsSource = items;
         CountText.Text = $"{items.Count} 个";
-        ManifestText.Text = $"一共 {_manifest.Count} 个版本，装了 {_manifest.Count(v => v.Installed)} 个";
+        ManifestText.Text = $"共 {_manifest.Count} 个版本，已装 {_manifest.Count(v => v.Installed)} 个。";
         if (items.Count > 0 && (_selected is null || !items.Contains(_selected)))
             VersionList.SelectedIndex = 0;
     }
@@ -219,15 +219,15 @@ public partial class DownloadPage : UserControl
         _selected = VersionList.SelectedItem as RemoteVersion;
         if (_selected is null)
         {
-            SelectedTitle.Text = "没选版本";
-            SelectedSub.Text = "左边挑一个";
+            SelectedTitle.Text = "未选择版本";
+            SelectedSub.Text = "从左侧选择。";
             InstallButton.IsEnabled = false;
             return;
         }
 
         SelectedTitle.Text = $"Minecraft {_selected.Id}";
         SelectedSub.Text = $"{_selected.DisplayType}，{_selected.ReleaseDateText}" +
-                           (_selected.Installed ? "，已经装过" : "");
+                           (_selected.Installed ? "，已安装" : "");
         InstallButton.IsEnabled = !_busy;
     }
 
@@ -491,25 +491,25 @@ public partial class DownloadPage : UserControl
         CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
         _ = LoadDependenciesAsync(project, files.Count > 0 ? files[0] : null);
 
-        if (files.Count == 0) CommunityStatus.Text = "这个项目下没翻到可下载的文件。";
+        if (files.Count == 0) CommunityStatus.Text = "未找到可下载文件。";
         else if (project.Type == ResourceType.Mod && target is null)
-            CommunityStatus.Text = "你还没装带加载器的实例。先去版本页装个 Forge、Fabric、NeoForge 或 Quilt 的实例，再回来装 Mod。";
+            CommunityStatus.Text = "需要带加载器的实例，请先在版本页安装。";
         else if (target is null && project.Type != ResourceType.Modpack)
-            CommunityStatus.Text = "还没装任何实例，先去版本页弄一个，再回来装。";
+            CommunityStatus.Text = "暂无可用实例，请先在版本页创建。";
         else if (relaxed && loaderMissing && target is not null && target.Loader == LoaderKind.Vanilla)
-            CommunityStatus.Text = "你现在选的是原版实例，这 Mod 得装进 Forge、Fabric、NeoForge 之类的实例里。下面先列出全部版本。";
+            CommunityStatus.Text = "原版实例无法安装 Mod，需要加载器实例；以下列出全部版本。";
         else if (relaxed && loaderMissing && target is not null)
-            CommunityStatus.Text = $"这个项目没有 {target.LoaderName} 的版本，下面先列出全部版本，装之前自己看看合不合适。";
+            CommunityStatus.Text = $"无 {target.LoaderName} 版本，以下列出全部版本，请自行确认适配。";
         else if (relaxed)
             CommunityStatus.Text = project.Type == ResourceType.Mod
-                ? $"这个项目没适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本，下面先列出全部版本，装之前自己看看合不合适。"
-                : $"这个项目没标适配 MC {target?.MinecraftVersion}，下面先列出全部版本，装之前自己看看合不合适。";
+                ? $"未适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本，以下列出全部版本，请自行确认适配。"
+                : $"未标注适配 MC {target?.MinecraftVersion}，以下列出全部版本，请自行确认适配。";
         else if (target is not null && project.Type == ResourceType.Mod)
-            CommunityStatus.Text = "这边不出意外会自动适配mod加载器版本";
+            CommunityStatus.Text = "将自动适配 Mod 加载器版本。";
         else if (project.Type == ResourceType.Modpack)
-            CommunityStatus.Text = "整合包会自己新建实例，挑好版本直接装就行。";
+            CommunityStatus.Text = "整合包将新建实例，选择版本后安装。";
         else if (target is not null)
-            CommunityStatus.Text = "挑好了就点装进去。";
+            CommunityStatus.Text = "选择版本后点击「装进去」。";
 
         CommunityInstallButton.IsEnabled = !_busy && files.Count > 0 &&
             (project.Type == ResourceType.Modpack || target is not null);
@@ -619,20 +619,20 @@ public partial class DownloadPage : UserControl
             parts.Add(dep.File.DisplayFor(target?.MinecraftVersion));
         parts.Add("来自 " + (dep.Source == ResourceSource.CurseForge ? "CurseForge" : "Modrinth"));
         if (dep.Transitive && !string.IsNullOrWhiteSpace(dep.RequiredBy))
-            parts.Add("给「" + dep.RequiredBy + "」当前置");
+            parts.Add("为「" + dep.RequiredBy + "」的前置");
         var detail = string.Join("，", parts);
 
         var state = dep.Kind switch
         {
-            "incompatible" => "不能一起装",
+            "incompatible" => "不可同时安装",
             "embedded" => "已内置",
             "tool" => "工具前置",
             "optional" => "可选",
-            _ => target is null ? "选好实例再定"
-                : !dep.FitsTarget ? "没找到适配版本"
-                : dep.File is null ? "没找到"
-                : IsDependencyInstalled(target, dep.File) ? "已装"
-                : "会一起装"
+            _ => target is null ? "选择实例后确定"
+                : !dep.FitsTarget ? "未找到适配版本"
+                : dep.File is null ? "未找到"
+                : IsDependencyInstalled(target, dep.File) ? "已安装"
+                : "将一并安装"
         };
         return new DependencyEntry(dep, detail, state, target, _depExpanded.Contains(dep.ProjectId));
     }
@@ -762,7 +762,7 @@ public partial class DownloadPage : UserControl
         if (int.TryParse(item.Tag?.ToString(), out var index) && index is 1 or 4 or 8 or 9)
         {
             var names = new[] { "", "OptiFine", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
-            StatusText.Text = names[index] + " 还没做自动安装，先自己装一下再说。";
+            StatusText.Text = names[index] + " 暂不支持自动安装，请手动安装。";
         }
     }
     private void GoVersions_Click(object? sender, RoutedEventArgs e)
@@ -818,6 +818,16 @@ public partial class DownloadPage : UserControl
     }
 
     private void LoadMore_Click(object? sender, RoutedEventArgs e) => _ = CommunitySearchAsync(append: true);
+
+    /// <summary>新搜索回到列表顶部，别因为选中第一项把首行滚出卡片。</summary>
+    private void ResetCommunityScroll()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var viewer = CommunityList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            if (viewer is not null) viewer.Offset = new global::Avalonia.Vector(0, 0);
+        }, DispatcherPriority.Background);
+    }
 
     /// <summary>滚到底自动接着拉，跟旧版一样一直往下滑。</summary>
     private void Community_ScrollChanged(object? sender, ScrollChangedEventArgs e)
@@ -1064,16 +1074,17 @@ public partial class DownloadPage : UserControl
             var sources = new List<string>();
             if (_sawModrinth) sources.Add("Modrinth");
             if (_sawCurseForge) sources.Add("CurseForge");
-            var sourceText = sources.Count == 0 ? "" : "，来自 " + string.Join(" 和 ", sources);
+            var sourceText = sources.Count == 0 ? "" : "，来自 " + string.Join(" 与 ", sources);
 
             CommunityCountText.Text = $"{_community.Count} 个";
-            CommunityHint.Text = _community.Count == 0 ? "" : $"摆出来 {_community.Count} 个{sourceText}";
+            CommunityHint.Text = _community.Count == 0 ? "" : $"共 {_community.Count} 个{sourceText}";
             LoadMoreButton.IsVisible = false;
             if (_community.Count == 0)
-                CommunityStatus.Text = "两边都没搜到。中文名可能没收录，换英文名试试。";
+                CommunityStatus.Text = "未找到结果，中文名可能未收录，请尝试英文名。";
             if (!append && _community.Count > 0)
             {
                 CommunityList.SelectedIndex = 0;
+                ResetCommunityScroll();
                 // 新结果里第一条可能仍是“下标 0”，SelectionChanged 不一定再触发；这里显式刷一次详情。
                 if (CommunityList.SelectedItem is CommunityEntry first)
                 {
@@ -1158,7 +1169,7 @@ public partial class DownloadPage : UserControl
                     if (cts.IsCancellationRequested || version != _mcmodVersion) return;
                     _mcmodResults = top.Select(r => new McmodEntry(r)).ToList();
                     McmodList.ItemsSource = _mcmodResults;
-                    McmodHintText.Text = $"翻了 {top.Count} 条出来";
+                    McmodHintText.Text = $"找到 {top.Count} 条";
                     McmodPanel.IsVisible = true;
                 });
             }
@@ -1182,7 +1193,7 @@ public partial class DownloadPage : UserControl
         var collapse = McmodList.IsVisible;
         McmodList.IsVisible = !collapse;
         McmodToggleButton.Content = collapse ? "展开" : "收起";
-        McmodToggleButton.SetValue(ToolTip.TipProperty, collapse ? "把这几条再展开" : "把这几条收起来");
+        McmodToggleButton.SetValue(ToolTip.TipProperty, collapse ? "展开结果" : "收起结果");
     }
     private void McmodOpen_Click(object? sender, RoutedEventArgs e)
     {
@@ -1342,8 +1353,8 @@ public partial class DownloadPage : UserControl
         {
             _detailProjectId = null;
             CommunityInstallButton.IsEnabled = false;
-            DetailTitle.Text = "没选东西";
-            DetailMeta.Text = "左边挑一个";
+            DetailTitle.Text = "未选择项目";
+            DetailMeta.Text = "从左侧选择。";
             DetailSummary.Text = "";
             DetailIcon.Source = null;
             DetailBranches.Text = "";
@@ -1421,17 +1432,17 @@ public partial class DownloadPage : UserControl
     {
         var project = entry.Project;
         var source = project.Source == ResourceSource.CurseForge ? "CurseForge" : "Modrinth";
-        var author = string.IsNullOrWhiteSpace(project.Author) ? "作者没写" : project.Author.Trim();
-        var subject = string.IsNullOrWhiteSpace(project.Author) ? author : author + " 做的";
+        var author = string.IsNullOrWhiteSpace(project.Author) ? "作者未注明" : project.Author.Trim();
+        var subject = string.IsNullOrWhiteSpace(project.Author) ? author : author + " 制作";
         var title = entry.HasChinese ? project.Title + "，" : "";
-        return $"{title}{subject}，在 {source} 有 {FormatDownloads(project.Downloads)} 次下载";
+        return $"{title}{subject}\n{source} 累计下载 {FormatDownloads(project.Downloads)} 次";
     }
 
     private void SetBranches(List<string> loaders)
     {
         if (loaders.Count > 1)
         {
-            DetailBranches.Text = "能跑在：" + string.Join("、",
+            DetailBranches.Text = "支持：" + string.Join("、",
                 loaders.Select(ResourceText.LoaderName).Distinct(StringComparer.OrdinalIgnoreCase));
             DetailBranches.IsVisible = true;
         }
@@ -1517,7 +1528,7 @@ public partial class DownloadPage : UserControl
                    ?? displayedFiles.FirstOrDefault();
         if (file is null)
         {
-            CommunityStatus.Text = "这个项目下没翻到能装的文件。";
+            CommunityStatus.Text = "该项目暂无可安装文件。";
             return;
         }
 
@@ -1525,7 +1536,7 @@ public partial class DownloadPage : UserControl
         {
             var owner = TopLevel.GetTopLevel(this) as Window;
             var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "版本对不上",
-                $"这个文件是给别的加载器或 MC 版本用的，你选的实例是「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）。装进去大概率用不了，还装吗？",
+                $"此文件面向其他加载器或 MC 版本，当前实例为「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）。是否仍要安装？",
                 "硬装", "算了");
             if (!confirmed) return;
         }
@@ -1602,7 +1613,7 @@ public partial class DownloadPage : UserControl
             if (owner is null) return;
             var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "选整合包",
+                Title = "选择整合包",
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {

@@ -6,16 +6,47 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="22" Margin="8"
-          >
-    <StackPanel Spacing="14">
-      <TextBlock x:Name="TitleText" Classes="section" FontSize="14" Text="说个事" />
-      <TextBlock x:Name="BodyText" Classes="sub" TextWrapping="Wrap" MaxWidth="360" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
-        <Button x:Name="CancelButton" Classes="soft" Content="算了" Click="Cancel_Click" />
-        <Button x:Name="OkButton" Classes="primary" Height="34" Content="行" Click="Ok_Click" />
+  <Window.Styles>
+    <!-- 确认框的确定按钮带 danger 类时，按 v2Danger 的样子来，别还是一身主操作色。 -->
+    <Style Selector="Button.danger">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+      <Setter Property="BorderBrush" Value="#55EB6B6B" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="#22EB6B6B" />
+    </Style>
+    <Style Selector="Button.danger:pressed /template/ Border#Bd">
+      <Setter Property="Background" Value="#22EB6B6B" />
+    </Style>
+    <Style Selector="Button.danger:focus-visible /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
+    <Grid RowDefinitions="Auto,Auto">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,16,12,0">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="TitleText" Classes="v2CardTitle" FontSize="16"
+                     Text="说个事" TextWrapping="Wrap" />
+          <TextBlock x:Name="BodyText" FontSize="12.5"
+                     Foreground="{DynamicResource TextSubBrush}" TextWrapping="Wrap" Text="" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
+                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
+      </Grid>
+
+      <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                  Margin="20,18,20,18">
+        <Button x:Name="CancelButton" Classes="v2Soft" Content="算了" Click="Cancel_Click" />
+        <Button x:Name="OkButton" Classes="v2Primary" Content="行" Click="Ok_Click" />
       </StackPanel>
-    </StackPanel>
+    </Grid>
   </Border>
 </Window>

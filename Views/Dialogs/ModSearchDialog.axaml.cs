@@ -44,10 +44,10 @@ public partial class ModSearchDialog : Window
 
     private static string TitleFor(ResourceType type) => type switch
     {
-        ResourceType.ResourcePack => "装资源包",
-        ResourceType.Shader => "装光影",
-        ResourceType.Modpack => "装整合包",
-        _ => "装 Mod"
+        ResourceType.ResourcePack => "安装资源包",
+        ResourceType.Shader => "安装光影",
+        ResourceType.Modpack => "安装整合包",
+        _ => "安装 Mod"
     };
 
     private static string LoaderName(LoaderKind kind) => kind switch
@@ -80,6 +80,8 @@ public partial class ModSearchDialog : Window
         }
 
         StatusText.Text = "搜着呢…";
+        ResultEmpty.IsVisible = false;
+        ResultLoading.IsVisible = true;
         try
         {
             _cts?.Cancel();
@@ -113,15 +115,19 @@ public partial class ModSearchDialog : Window
             }
 
             ResultList.ItemsSource = _results;
+            ResultLoading.IsVisible = false;
+            ResultEmpty.IsVisible = _results.Count == 0;
             _ = FillChineseTitlesAsync(_results);
             StatusText.Text = _results.Count == 0
-                ? "啥也没搜到。换英文名再试试，或者直接去 CurseForge 网页上翻翻。"
+                ? "未找到结果，请尝试英文名或前往 CurseForge 搜索。"
                 : $"翻到 {_results.Count} 个";
             FileList.ItemsSource = null;
             InstallButton.IsEnabled = false;
         }
         catch (Exception ex)
         {
+            ResultLoading.IsVisible = false;
+            ResultEmpty.IsVisible = ResultList.ItemCount == 0;
             StatusText.Text = "搜索翻车了：" + ex.Message;
         }
     }
@@ -163,7 +169,7 @@ public partial class ModSearchDialog : Window
             FileList.ItemsSource = files;
             FileList.SelectedIndex = files.Count > 0 ? 0 : -1;
             InstallButton.IsEnabled = files.Count > 0;
-            StatusText.Text = files.Count == 0 ? "这个版本没有能用的文件。" : $"{files.Count} 个文件";
+            StatusText.Text = files.Count == 0 ? "该版本暂无可用的文件。" : $"{files.Count} 个文件";
 
             SelectedText.Text = (string.IsNullOrWhiteSpace(project.Summary) ? project.DisplayTitle : project.Summary);
             var branches = files.SelectMany(f => f.Loaders)
@@ -172,7 +178,7 @@ public partial class ModSearchDialog : Window
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             if (branches.Count > 1)
-                SelectedText.Text += "\n能跑在：" + string.Join("、", branches);
+                SelectedText.Text += "\n支持加载器：" + string.Join("、", branches);
         }
         catch (Exception ex)
         {

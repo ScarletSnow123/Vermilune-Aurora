@@ -3,30 +3,79 @@
         xmlns:controls="using:Vermilune.Avalonia.Controls"
         x:Class="Vermilune.Avalonia.Views.Dialogs.SkinDialog"
         x:CompileBindings="False"
-        Width="860" Height="600" CanResize="False"
+        Width="720" Height="600" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="22" Margin="8"
-          >
-    <Grid RowDefinitions="Auto,*,Auto,Auto">
+  <Window.Styles>
+    <Style Selector="TextBlock.dlgTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </Window.Styles>
 
-      <Grid ColumnDefinitions="*,Auto">
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10"
+          Padding="0" Margin="8">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+
+      <!-- 页头 -->
+      <Grid ColumnDefinitions="*,Auto" Margin="22,18,14,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="display" FontSize="22" Text="挑张皮肤" />
-          <TextBlock x:Name="CountText" Classes="muted" Text="本地皮肤 0 张" />
+          <TextBlock Classes="dlgTitle" Text="挑张皮肤" />
+          <TextBlock Classes="v2Caption" FontSize="12" Text="选择皮肤与模型。" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Center" Content="关闭" Click="Cancel_Click" />
+        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}"
+                StrokeThickness="1.6" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <Grid Grid.Row="1" ColumnDefinitions="*,16,320" Margin="0,18,0,0">
-        <Border Classes="cardTight" Padding="10">
-          <Grid>
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-              <ListBox x:Name="SkinList" SelectionChanged="Skin_SelectionChanged"
-                       Background="Transparent" BorderThickness="0">
+      <Grid Grid.Row="1" ColumnDefinitions="252,16,*" Margin="22,0,22,0">
+
+        <!-- 左：3D 预览 + 名字 / 模型 -->
+        <Grid RowDefinitions="*,Auto" RowSpacing="10">
+          <Border Classes="v2Card" Padding="8">
+            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="6" ClipToBounds="True">
+              <Grid>
+                <controls:SkinPreview3D x:Name="PreviewDoll" />
+                <TextBlock x:Name="PreviewHint" Classes="v2Caption" Text="拖动旋转。"
+                           HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                           Margin="0,0,0,8" IsHitTestVisible="False" />
+              </Grid>
+            </Border>
+          </Border>
+
+          <Border Grid.Row="1" Classes="v2Card" Padding="12,10">
+            <StackPanel Spacing="8">
+              <TextBlock x:Name="NameText" Classes="v2CardTitle" FontSize="14" Text="未选择皮肤"
+                         TextTrimming="CharacterEllipsis" />
+              <Border Classes="v2SegGroup" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                  <RadioButton x:Name="ClassicRadio" Classes="v2Seg" GroupName="SkinModel" Tag="classic"
+                               Content="经典（Steve）" Checked="Model_Changed" />
+                  <RadioButton x:Name="SlimRadio" Classes="v2Seg" GroupName="SkinModel" Tag="slim"
+                               Content="纤细（Alex）" Checked="Model_Changed" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 右：本地皮肤列表 + 导入 + 状态 -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+          <TextBlock x:Name="CountText" Classes="v2Label" Text="本地皮肤 0 张" />
+
+          <Border Grid.Row="1" Classes="v2CardFlush" Padding="6">
+            <Grid>
+              <ListBox x:Name="SkinList" Classes="v2List" SelectionChanged="Skin_SelectionChanged"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto">
                 <ListBox.ItemsPanel>
                   <ItemsPanelTemplate>
                     <WrapPanel Orientation="Horizontal" />
@@ -34,62 +83,45 @@
                 </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                   <DataTemplate>
-                    <Border Classes="skinCard" Width="112" Height="132" Margin="3" Padding="8,6"
-                            CornerRadius="8" Background="{DynamicResource Surface2Brush}">
-                      <StackPanel Spacing="4">
-                        <controls:SkinPreview Skin="{Binding Bitmap}" Slim="{Binding Slim}" FullBody="True"
-                                              Width="64" Height="86" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding Display}" Classes="micro" FontSize="9.5"
-                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
-                      </StackPanel>
-                    </Border>
+                    <StackPanel Width="100" Spacing="4">
+                      <controls:SkinPreview Skin="{Binding Bitmap}" Slim="{Binding Slim}" FullBody="True"
+                                            Width="64" Height="86" HorizontalAlignment="Center" />
+                      <TextBlock Text="{Binding Display}" FontSize="10.5"
+                                 Foreground="{DynamicResource TextSubBrush}"
+                                 TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                    </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-            </ScrollViewer>
-            <StackPanel x:Name="EmptyHint" VerticalAlignment="Center" HorizontalAlignment="Center"
-                        Spacing="6" IsVisible="False">
-              <TextBlock Classes="muted" Text="皮肤库是空的" HorizontalAlignment="Center" />
-              <TextBlock Classes="muted" Text="点下面的「导入」塞一张进来" HorizontalAlignment="Center" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <StackPanel Grid.Column="2" Spacing="12">
-          <Border Classes="cardTight" Height="292" Padding="10">
-            <Grid>
-              <controls:SkinPreview3D x:Name="PreviewDoll" />
-              <TextBlock x:Name="PreviewHint" Classes="micro" Text="拖着能转"
-                         HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+              <Border x:Name="EmptyHint" Classes="v2Empty" IsVisible="False"
+                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="v2CardTitle" Text="皮肤库为空" HorizontalAlignment="Center" />
+                  <TextBlock Classes="v2Caption" Text="点击下方「导入」添加皮肤。" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Border>
             </Grid>
           </Border>
 
-          <StackPanel Spacing="6">
-            <TextBlock x:Name="NameText" Classes="section" FontSize="14" Text="没选皮肤" TextTrimming="CharacterEllipsis" />
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <RadioButton x:Name="ClassicRadio" Classes="seg" GroupName="SkinModel" Tag="classic"
-                           Content="经典（Steve）" Checked="Model_Changed" />
-              <RadioButton x:Name="SlimRadio" Classes="seg" GroupName="SkinModel" Tag="slim"
-                           Content="纤细（Alex）" Checked="Model_Changed" />
-            </StackPanel>
-          </StackPanel>
-
-          <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
-            <Button Classes="soft" Content="取消" Click="Cancel_Click" />
-            <Button Grid.Column="1" x:Name="ApplyButton" Classes="primary" Content="就用这张"
-                    IsEnabled="False" Click="Apply_Click" />
-            <Button Grid.Column="2" Classes="soft" Content="导入" Click="Import_Click" />
-            <Button Grid.Column="3" Classes="soft" Content="导入文件夹" Click="ImportFolder_Click" />
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Button Grid.Column="1" Classes="v2Soft" Content="导入" Click="Import_Click" />
+            <Button Grid.Column="2" Classes="v2Soft" Content="导入文件夹" Click="ImportFolder_Click" />
           </Grid>
-        </StackPanel>
+
+          <TextBlock Grid.Row="3" x:Name="InfoText" Classes="v2Label" MinHeight="32" TextWrapping="Wrap" />
+        </Grid>
       </Grid>
 
-      <TextBlock Grid.Row="2" x:Name="InfoText" Classes="muted" Margin="0,10,0,0"
-                 TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-
-      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-        <TextBlock Classes="muted" Text="应用后，下次开游戏会写进离线皮肤。" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Classes="ghost" Content="用回账号皮肤" Click="AccountSkin_Click" />
+      <!-- 底部操作 -->
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="22,0,22,18">
+        <Button Classes="v2Ghost" Content="用回账号皮肤" Click="AccountSkin_Click" />
+        <TextBlock Grid.Column="1" Classes="v2Caption" Text="应用后，下次启动将写入离线皮肤。"
+                   VerticalAlignment="Center" HorizontalAlignment="Right" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button Classes="v2Soft" Content="取消" Click="Cancel_Click" />
+          <Button x:Name="ApplyButton" Classes="v2Primary" Content="就用这张"
+                  IsEnabled="False" Click="Apply_Click" />
+        </StackPanel>
       </Grid>
     </Grid>
   </Border>

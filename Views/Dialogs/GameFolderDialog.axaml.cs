@@ -38,7 +38,19 @@ public partial class GameFolderDialog : Window
     public GameFolderDialog()
     {
         InitializeComponent();
-        Opened += (_, _) => Reload();
+        Opened += (_, _) =>
+        {
+            Reload();
+            FolderList.Focus();
+        };
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && !_busy)
+            {
+                e.Handled = true;
+                Cancel_Click(this, new RoutedEventArgs());
+            }
+        };
     }
 
     public static async Task<bool> ShowAsync(Window? owner)
@@ -92,6 +104,7 @@ public partial class GameFolderDialog : Window
     private void FolderList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         _selectedFolder = (FolderList.SelectedItem as FolderItem)?.Path;
+        SelectedFolderText.Text = _selectedFolder ?? "未选择文件夹";
         _selectedInstance = null;
         UpdateBottom();
         LoadInstances();
@@ -148,7 +161,7 @@ public partial class GameFolderDialog : Window
             ? $"{_instances.Count} 个"
             : $"找到 {list.Count} 个，一共 {_instances.Count} 个";
         InstanceHint.Text = _selectedFolder is not null && _instances.Count > 0 && list.Count == 0
-            ? "没搜到，换个词试试。"
+            ? "未找到匹配项，请更换关键词。"
             : "";
     }
 

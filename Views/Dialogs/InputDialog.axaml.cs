@@ -14,6 +14,20 @@ public partial class InputDialog : Window
     {
         InitializeComponent();
         WindowDragHelper.Enable(this);
+        Opened += (_, _) =>
+        {
+            // 打开就把光标放进输入框，回车提交、Esc 取消才顺手；原来那串名字也顺手全选。
+            ValueBox.Focus();
+            ValueBox.SelectAll();
+        };
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close(null);
+            }
+        };
     }
 
     /// <summary>显示输入框；取消时返回 null。validate 返回错误文案表示不通过。</summary>
@@ -40,8 +54,16 @@ public partial class InputDialog : Window
 
     private void Value_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) Submit();
-        else if (e.Key == Key.Escape) Close(null);
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            Submit();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Close(null);
+        }
     }
 
     private void Submit()

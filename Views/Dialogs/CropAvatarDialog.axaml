@@ -7,34 +7,67 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="20" Margin="8">
-    <StackPanel Spacing="14">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="display" FontSize="22" Text="裁头像" />
-        <Button Grid.Column="1" Classes="ghost" Content="✕" Click="Cancel_Click" />
+  <Window.Styles>
+    <Style Selector="TextBlock.dlgTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10"
+          Padding="0" Margin="8">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+
+      <!-- 页头 -->
+      <Grid ColumnDefinitions="*,Auto" Margin="22,18,14,0">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="dlgTitle" Text="裁头像" />
+          <TextBlock Classes="v2Caption" FontSize="12"
+                     Text="拖动移动，滑条缩放；未铺满时自动居中裁切。" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}"
+                StrokeThickness="1.6" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <Border x:Name="Stage" Width="384" Height="384" HorizontalAlignment="Center"
-              ClipToBounds="True" CornerRadius="8" Background="#14000000">
-        <Canvas x:Name="StageCanvas" Width="384" Height="384">
-          <Image x:Name="Preview" Stretch="Fill" />
-        </Canvas>
-      </Border>
+      <!-- 裁剪区 + 缩放 -->
+      <StackPanel Grid.Row="1" Spacing="12" Margin="22,0,22,0">
+        <Border Classes="v2Card" Padding="10" HorizontalAlignment="Center">
+          <Border x:Name="Stage" Width="384" Height="384" ClipToBounds="True"
+                  CornerRadius="8" Background="#14000000">
+            <Canvas x:Name="StageCanvas" Width="384" Height="384">
+              <Image x:Name="Preview" Stretch="Fill" />
+            </Canvas>
+          </Border>
+        </Border>
 
-      <TextBlock Classes="micro" Text="拖着挪位置，滑条调大小。没填满方框的话，保存时会自动取中间那块。"
-                 HorizontalAlignment="Center" />
-
-      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-        <TextBlock Text="－" Classes="small" VerticalAlignment="Center" />
-        <Slider Grid.Column="1" x:Name="ZoomSlider" Minimum="1" Maximum="4" Value="1" ValueChanged="Zoom_Changed" />
-        <TextBlock Text="＋" Classes="small" VerticalAlignment="Center" />
-      </Grid>
-
-      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-        <Button Classes="soft" Content="取消" Click="Cancel_Click" />
-        <Button Classes="primary" Content="保存" Click="Save_Click" />
+        <Border Classes="v2Card" Padding="14,10">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+            <TextBlock Classes="v2Label" Text="缩放" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="－" FontSize="14"
+                       Foreground="{DynamicResource TextSubBrush}" VerticalAlignment="Center" />
+            <Slider Grid.Column="2" x:Name="ZoomSlider" Minimum="1" Maximum="4" Value="1"
+                    ValueChanged="Zoom_Changed" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="3" Text="＋" FontSize="14"
+                       Foreground="{DynamicResource TextSubBrush}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
       </StackPanel>
-    </StackPanel>
+
+      <!-- 底部操作 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,0,22,18">
+        <TextBlock Classes="v2Caption" Text="保存为 256×256 图片。" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Classes="v2Soft" Content="取消" Click="Cancel_Click" />
+          <Button Classes="v2Primary" Content="保存" Click="Save_Click" />
+        </StackPanel>
+      </Grid>
+    </Grid>
   </Border>
 </Window>

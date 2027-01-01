@@ -14,6 +14,10 @@ public partial class TaskListWindow : Window
     {
         InitializeComponent();
         WindowDragHelper.Enable(this);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) Close();
+        };
         TaskList.ItemsSource = TaskCenter.Tasks;
         TaskCenter.Changed += OnChanged;
         Closed += (_, _) => TaskCenter.Changed -= OnChanged;

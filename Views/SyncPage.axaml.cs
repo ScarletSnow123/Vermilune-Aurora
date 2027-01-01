@@ -85,7 +85,7 @@ public partial class SyncPage : UserControl
         DetectFolders();
         StatusText.Text = _versions.Count < 2
             ? "就一个实例，没东西可同步。"
-            : $"源实例的数据会复制到目标实例，现在一共 {_versions.Count} 个实例可选。";
+            : $"将复制到目标实例，可选 {_versions.Count} 个实例。";
         _loading = false;
     }
 

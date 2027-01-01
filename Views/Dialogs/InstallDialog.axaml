@@ -7,62 +7,119 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="20" Margin="8"
-          >
+  <Window.Styles>
+    <!-- 行高统一到 48 起，紧凑但不挤 -->
+    <Style Selector="ListBox.v2List ListBoxItem">
+      <Setter Property="MinHeight" Value="48" />
+    </Style>
+    <!-- 选中的行除了底色，左边再亮一条，别只靠颜色区分 -->
+    <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2,0,0,0" />
+    </Style>
+    <!-- 列表项用键盘走到时也要看得见焦点 -->
+    <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
     <Grid RowDefinitions="Auto,*,Auto">
 
-      <Grid ColumnDefinitions="*,Auto">
+      <!-- 页头 -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,18,14,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="装个游戏" />
-          <TextBlock x:Name="DialogSubtitle" Classes="muted" Text="官方清单里的版本，想加加载器就顺手加一个" />
+          <TextBlock Classes="v2CardTitle" FontSize="16" Text="装个游戏" />
+          <TextBlock x:Name="DialogSubtitle" Classes="v2Caption"
+                     Text="选择版本与加载器。" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="不装了" Click="Cancel_Click" />
+        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
+                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <Grid Grid.Row="1" ColumnDefinitions="340,16,*" Margin="0,16,0,0">
-        <Grid ColumnDefinitions="*" RowDefinitions="Auto,Auto,*">
-          <TextBox x:Name="SearchBox" Watermark="搜个版本号，比如 1.21.4" TextChanged="Search_Changed" />
-          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,10,0,10">
-            <CheckBox x:Name="SnapshotCheck" Content="显示快照" IsCheckedChanged="Filter_Changed" />
-            <TextBlock x:Name="CountText" Classes="muted" VerticalAlignment="Center" />
-          </StackPanel>
-          <ListBox Grid.Row="2" x:Name="VersionList" SelectionChanged="Version_SelectionChanged">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Id}" FontSize="13" />
-                  <TextBlock Grid.Column="1" Text="{Binding DisplayType}" Classes="micro" VerticalAlignment="Center" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
+      <!-- 内容：左边挑版本，右边看选项和进度 -->
+      <Grid Grid.Row="1" ColumnDefinitions="320,14,*" Margin="22,14,22,0">
+
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*">
+          <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="搜索版本号，如 1.21.4"
+                   TextChanged="Search_Changed" />
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,10,2,8">
+            <CheckBox x:Name="SnapshotCheck" Classes="v2Check" Content="显示快照"
+                      IsCheckedChanged="Filter_Changed" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" x:Name="CountText" Classes="v2Caption" VerticalAlignment="Center" />
+          </Grid>
+
+          <Border Grid.Row="2" Classes="v2CardFlush">
+            <ListBox x:Name="VersionList" Classes="v2List" Padding="6"
+                     SelectionChanged="Version_SelectionChanged"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="{Binding Id}" FontSize="13" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Border Grid.Column="1" Classes="v2Badge" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding DisplayType}" FontSize="10"
+                                 Foreground="{DynamicResource TextSubBrush}" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
         </Grid>
 
-        <Border Grid.Column="2" Classes="cardTight">
-          <StackPanel Spacing="12">
-            <TextBlock x:Name="SelectedText" Classes="section" Text="还没挑版本" />
-            <TextBlock x:Name="SelectedSub" Classes="muted" TextWrapping="Wrap" />
-            <TextBlock Classes="micro" Text="装到哪儿" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBlock x:Name="PathText" Classes="mono" TextWrapping="Wrap" VerticalAlignment="Center" />
-              <Button Grid.Column="1" Classes="ghost" Content="换个地方" Click="BrowseDir_Click" />
-            </Grid>
-            <TextBlock Classes="micro" Text="起个名字（随便改）" />
-            <TextBox x:Name="InstanceNameBox" TextChanged="InstanceName_Changed" />            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="该下的东西都会下齐。进度会挂在下载页的任务里，随时能停。OptiFine、Cleanroom、LabyMod、LiteLoader 还没接，先别指望。" />
-            <ProgressBar x:Name="InstallBar" Height="4" Minimum="0" Maximum="100" Value="0" />
-            <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" />
-          </StackPanel>
+        <Border Grid.Column="2" Classes="v2Card" Padding="16">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+              <StackPanel Spacing="3">
+                <TextBlock x:Name="SelectedText" Classes="v2CardTitle" FontSize="15" Text="未选择版本"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SelectedSub" Classes="v2Caption" Text="" />
+              </StackPanel>
+
+              <Border Classes="v2Divider" />
+
+              <StackPanel Spacing="6">
+                <TextBlock Classes="v2Label" Text="装到哪儿" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBlock x:Name="PathText" Classes="v2Mono" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="v2Ghost" Content="换个地方" Click="BrowseDir_Click"
+                          VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Spacing="6">
+                <TextBlock Classes="v2Label" Text="起个名字（随便改）" />
+                <TextBox x:Name="InstanceNameBox" Classes="v2Input" TextChanged="InstanceName_Changed" />
+              </StackPanel>
+
+              <TextBlock Classes="v2Caption" TextWrapping="Wrap"
+                         Text="依赖完整下载，可在下载页随时停止；暂不支持 OptiFine、Cleanroom、LabyMod、LiteLoader。" />
+
+              <StackPanel Spacing="6">
+                <ProgressBar x:Name="InstallBar" Height="4" Minimum="0" Maximum="100" Value="0" />
+                <TextBlock x:Name="StatusText" Classes="v2Caption" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
         </Border>
       </Grid>
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
-        <TextBlock x:Name="HintText" Classes="muted" VerticalAlignment="Center"
-                   Text="装的时候，下载页会多一个任务" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-          <Button Classes="soft" Content="算了" Click="Cancel_Click" />
-          <Button x:Name="InstallButton" Classes="primary" Height="34" Content="开装" Click="Install_Click" IsEnabled="False" />
+      <!-- 底部操作 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="22,14,22,18">
+        <TextBlock x:Name="HintText" Classes="v2Caption" VerticalAlignment="Center"
+                   TextWrapping="Wrap" Margin="0,0,12,0"
+                   Text="安装任务将显示在下载页。" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="v2Ghost" Content="算了" Click="Cancel_Click" />
+          <Button x:Name="InstallButton" Classes="v2Primary" Content="开装" Click="Install_Click"
+                  IsEnabled="False" />
         </StackPanel>
       </Grid>
     </Grid>

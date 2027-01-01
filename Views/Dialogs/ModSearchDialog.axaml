@@ -7,62 +7,143 @@
         Background="Transparent"
         x:CompileBindings="False">
 
+  <Window.Styles>
+    <Style Selector="TextBlock.body">
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.status">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="ListBox.v2List ListBoxItem">
+      <Setter Property="MinHeight" Value="48" />
+    </Style>
+    <!-- 选中行左侧留一条强调色，不单靠底色；平时也占好这 2px，切选中时不抖。 -->
+    <Style Selector="ListBox.v2List ListBoxItem /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2,0,0,0" />
+    </Style>
+    <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2,0,0,0" />
+    </Style>
+  </Window.Styles>
+
   <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="20" Margin="8"
-          >
+          BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-      <Grid ColumnDefinitions="*,Auto">
+      <!-- 页头：标题 + 说明 + 关闭 -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="22,18,14,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="装点东西" />
-          <TextBlock x:Name="TargetText" Classes="muted" Text="" />
+          <TextBlock Classes="v2CardTitle" FontSize="16" Text="装点东西" />
+          <TextBlock x:Name="TargetText" Classes="v2Caption" Text="" TextWrapping="Wrap" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Close_Click" />
+        <Button Grid.Column="1" Classes="v2Icon" Click="Close_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
+                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,14,0,10">
-        <TextBox x:Name="SearchBox" Watermark="想装啥？比如 sodium、jei…" KeyDown="Search_KeyDown" />
-        <Button Grid.Column="1" Classes="primary" Height="34" Content="找找看" Margin="10,0,0,0" Click="Search_Click" />
-      </Grid>
+      <!-- 搜索行 -->
+      <Border Grid.Row="1" Classes="v2Toolbar" Margin="22,14,22,0">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="输入名称搜索，如 sodium、jei" KeyDown="Search_KeyDown" />
+          <Button Grid.Column="1" Classes="v2Soft" Content="找找看" Click="Search_Click" />
+        </Grid>
+      </Border>
 
-      <Grid Grid.Row="2" ColumnDefinitions="1.15*,14,*">
-        <ListBox x:Name="ResultList" SelectionChanged="Result_SelectionChanged">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <StackPanel Spacing="2">
-                <TextBlock Text="{Binding DisplayTitle}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Classes="micro" Text="{Binding EnglishTitle}" IsVisible="{Binding HasChinese}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Classes="micro" Text="{Binding DownloadsText}" />
-                <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" MaxLines="2" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+      <!-- 结果列表 + 右侧文件详情 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,14,308" Margin="22,12,22,0">
 
-        <Border Grid.Column="2" Classes="cardTight">
-          <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="4">
-            <TextBlock Grid.Row="1" x:Name="SelectedText" Classes="sub" Text="先从左边挑一个" Margin="0,6,0,8" TextWrapping="Wrap" />
-            <ListBox Grid.Row="2" x:Name="FileList">
+        <Border Classes="v2CardFlush">
+          <Grid>
+            <ListBox x:Name="ResultList" Classes="v2List" Margin="6"
+                     SelectionChanged="Result_SelectionChanged"
+                     AutoScrollToSelectedItem="False"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Spacing="1">
-                    <TextBlock Text="{Binding VersionNumber}" FontSize="12" />
-                    <TextBlock Classes="micro" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Spacing="3">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding DisplayTitle}" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="v2Caption" Text="{Binding EnglishTitle}" IsVisible="{Binding HasChinese}"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding DownloadsText}" Classes="v2Mono"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Classes="v2Caption" Text="{Binding Summary}" TextWrapping="Wrap"
+                               MaxLines="2" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <Button Grid.Row="3" Classes="primary" Height="36" Content="装这个" Click="Install_Click"
-                    HorizontalAlignment="Stretch" Margin="0,10,0,0" IsEnabled="False" x:Name="InstallButton" />
+
+            <!-- 空状态 -->
+            <Border x:Name="ResultEmpty" Background="{DynamicResource SurfaceBrush}">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" Margin="18">
+                <TextBlock Classes="v2CardTitle" Text="未找到结果" HorizontalAlignment="Center" />
+                <TextBlock Classes="v2Caption" Text="输入名称搜索，英文名更准确。"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <!-- 加载状态 -->
+            <Border x:Name="ResultLoading" Background="{DynamicResource SurfaceBrush}" IsVisible="False">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="18">
+                <ProgressBar IsIndeterminate="True" Width="150" Height="3" />
+                <TextBlock Classes="v2Caption" Text="两边一起找着呢…" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <Border Grid.Column="2" Classes="v2Card" Padding="14">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+            <TextBlock x:Name="SelectedText" Classes="body" Text="选择左侧项目。" TextWrapping="Wrap"
+                       MaxLines="4" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Row="1" Classes="v2Label" Text="挑一个文件" />
+            <Border Grid.Row="2" Classes="v2CardFlush">
+              <ListBox x:Name="FileList" Classes="v2List" Margin="4"
+                       AutoScrollToSelectedItem="False"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding VersionNumber}" FontSize="12.5" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding FileName}" Classes="v2Caption" TextWrapping="NoWrap"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Border>
+            <Button Grid.Row="3" x:Name="InstallButton" Classes="v2Primary" Content="装这个"
+                    Click="Install_Click" HorizontalAlignment="Stretch" IsEnabled="False" />
           </Grid>
         </Border>
       </Grid>
 
-      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-        <TextBlock x:Name="StatusText" Classes="mono" Text="" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-          <Button Classes="ghost" Content="去网页看看" Click="OpenPage_Click" />
-          <Button Classes="ghost" Content="去 MC 百科" Click="OpenMcmod_Click" />
+      <!-- 底部：状态 + 辅助操作 -->
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,12,22,16">
+        <TextBlock x:Name="StatusText" Classes="status" Text="" VerticalAlignment="Center"
+                   MaxLines="2" TextTrimming="CharacterEllipsis" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <Button Classes="v2Ghost" Content="去网页看看" Click="OpenPage_Click" />
+          <Button Classes="v2Ghost" Content="去 MC 百科" Click="OpenMcmod_Click" />
         </StackPanel>
       </Grid>
     </Grid>

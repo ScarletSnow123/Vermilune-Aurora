@@ -86,9 +86,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Critical,
                     Code = "MOD_CORRUPT",
-                    Title = "Mod 文件坏了，读不出来",
+                    Title = "Mod 文件损坏",
                     Detail = Path.GetFileName(file) + "：" + ex.Message,
-                    Suggestion = "把这个 Mod 重新下一次；要是用下载器下的，顺手对一下文件大小和 SHA-1。",
+                    Suggestion = "请重新下载该 Mod，并核对文件大小与 SHA-1。",
                     Files = new List<string> { file }
                 });
                 continue;
@@ -101,9 +101,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Warning,
                     Code = "MOD_UNREADABLE",
-                    Title = "这 Mod 文件认不出来",
-                    Detail = Path.GetFileName(file) + " 里翻不到 fabric.mod.json、mods.toml 或 mcmod.info。",
-                    Suggestion = "先确认它到底是不是 Mod；要是整合包或者资源包，就放到该放的目录去。",
+                    Title = "Mod 文件无法识别",
+                    Detail = Path.GetFileName(file) + " 中未找到 fabric.mod.json、mods.toml 或 mcmod.info。",
+                    Suggestion = "请确认其是否为 Mod；若为整合包或资源包，请移至对应目录。",
                     Files = new List<string> { file }
                 });
             }
@@ -119,9 +119,9 @@ public static class ModScanner
             {
                 Severity = ModIssueSeverity.Critical,
                 Code = "MOD_DUPLICATE_ID",
-                Title = $"Mod ID 撞车了：{group.Key}",
-                Detail = "同一个 Mod 装了好几遍，Forge 或 Fabric 会直接拒绝启动，不然就是两份代码互掐。",
-                Suggestion = "只留一个版本（一般留新的那个），其余文件挪出 mods 文件夹。",
+                Title = $"Mod ID 冲突：{group.Key}",
+                Detail = "同一 Mod 或 Mod ID 存在多个文件，Forge 或 Fabric 将拒绝启动。",
+                Suggestion = "仅保留一个版本，其余文件移出 mods 文件夹。",
                 Files = group.Select(m => m.FilePath).ToList(),
                 ModIds = new List<string> { group.Key }
             });
@@ -136,9 +136,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Critical,
                     Code = "MOD_DUPLICATE_FILE",
-                    Title = "一模一样的 Mod 文件放了好几份",
-                    Detail = "这几个文件的 SHA-1 一模一样，游戏会当成重复 Mod。",
-                    Suggestion = "留一份就行。",
+                    Title = "Mod 文件重复",
+                    Detail = "检测到多个文件 SHA-1 相同，游戏会视为重复 Mod。",
+                    Suggestion = "仅保留一份。",
                     Files = g.Select(m => m.FilePath).ToList()
                 });
             }
@@ -153,9 +153,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Warning,
                     Code = "MOD_LOADER_MISMATCH",
-                    Title = "Forge 的 Mod 塞进了 Fabric 版本",
-                    Detail = $"{mod.FileName} 是 Forge Mod，可当前版本跑的是 Fabric。",
-                    Suggestion = "Forge Mod 在 Fabric 上跑不了。去下个 Fabric 版，或者换个 Forge 整合包。",
+                    Title = "加载器不匹配：Forge Mod",
+                    Detail = $"{mod.FileName} 是 Forge Mod，当前版本为 Fabric。",
+                    Suggestion = "Forge Mod 无法在 Fabric 上运行。请下载 Fabric 版，或改用 Forge 整合包。",
                     Files = new List<string> { mod.FilePath },
                     ModIds = new List<string> { mod.Id }
                 });
@@ -166,9 +166,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Warning,
                     Code = "MOD_LOADER_MISMATCH",
-                    Title = "Fabric 的 Mod 塞进了 Forge 版本",
-                    Detail = $"{mod.FileName} 是 Fabric Mod，可当前版本跑的是 {VersionService.LoaderDisplay(loader)}。",
-                    Suggestion = "去下个 Forge 版；要是它只是 Fabric API 的附属，那在 Forge 上一般也跑不起来。",
+                    Title = "加载器不匹配：Fabric Mod",
+                    Detail = $"{mod.FileName} 是 Fabric Mod，当前版本为 {VersionService.LoaderDisplay(loader)}。",
+                    Suggestion = "请下载 Forge 版；若仅为 Fabric API 附属 Mod，通常无法在 Forge 上运行。",
                     Files = new List<string> { mod.FilePath },
                     ModIds = new List<string> { mod.Id }
                 });
@@ -199,10 +199,10 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Critical,
                     Code = "MOD_MISSING_DEPENDENCY",
-                    Title = $"缺前置：{dep.ModId}",
-                    Detail = $"{mod.Display}（{mod.FileName}）得要 {dep.ModId}" +
-                             (string.IsNullOrEmpty(dep.Range) ? "" : $" {dep.Range}") + "，可 mods 文件夹里翻不到它。",
-                    Suggestion = $"把对应 Minecraft 版本的 {dep.ModId} 下下来装上，或者把 {mod.Display} 拿掉。",
+                    Title = $"缺少前置：{dep.ModId}",
+                    Detail = $"{mod.Display}（{mod.FileName}）需要 {dep.ModId}" +
+                             (string.IsNullOrEmpty(dep.Range) ? "" : $" {dep.Range}") + "，mods 文件夹中未找到。",
+                    Suggestion = $"请安装对应 Minecraft 版本的 {dep.ModId}，或移除 {mod.Display}。",
                     Files = new List<string> { mod.FilePath },
                     ModIds = new List<string> { mod.Id, dep.ModId }
                 });
@@ -219,9 +219,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Critical,
                     Code = "MOD_BREAKS",
-                    Title = $"Mod 自己说不兼容：{mod.Id} 和 {other}",
-                    Detail = $"{mod.Display} 自己写明了跟 {other} 合不来。",
-                    Suggestion = "删掉其中一个；要是真得一起用，找找作者有没有出兼容版本。",
+                    Title = $"Mod 声明不兼容：{mod.Id} 与 {other}",
+                    Detail = $"检测到 {mod.Display} 声明与 {other} 不兼容。",
+                    Suggestion = "移除其中一个，或寻找兼容版本。",
                     Files = new List<string> { mod.FilePath },
                     ModIds = new List<string> { mod.Id, other }
                 });
@@ -237,9 +237,9 @@ public static class ModScanner
                 {
                     Severity = ModIssueSeverity.Warning,
                     Code = "MOD_MC_VERSION",
-                    Title = "Mod 标的 Minecraft 版本对不上",
-                    Detail = $"{mod.Display} 要的是 Minecraft {mod.MinecraftRange}，可现在是 {mcVersion}。",
-                    Suggestion = "看看这 Mod 有没有当前游戏版本的构建；硬加载多半要崩。",
+                    Title = "Minecraft 版本不匹配",
+                    Detail = $"{mod.Display} 需要 Minecraft {mod.MinecraftRange}，当前为 {mcVersion}。",
+                    Suggestion = "请查找适配当前游戏版本的构建；强制加载可能导致崩溃。",
                     Files = new List<string> { mod.FilePath },
                     ModIds = new List<string> { mod.Id }
                 });
@@ -248,11 +248,11 @@ public static class ModScanner
 
         // 常见冲突
         var ids = active.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (ids.Contains("optifine") && ids.Contains("sodium")) AddConflict(report, "OptiFine 和 Sodium 冲突", "俩都要改渲染管线，一般没法一起用。", "在 Sodium 和 OptiFine 里留一个，再把对应的兼容模组装上。");
-        if (ids.Contains("optifine") && ids.Contains("embeddium")) AddConflict(report, "OptiFine 和 Embeddium 冲突", "俩都要替换渲染管线。", "留一个就行。");
-        if (ids.Contains("rubidium") && ids.Contains("sodium")) AddConflict(report, "Rubidium 和 Sodium 冲突", "它们都是同一类渲染优化模组。", "Forge 用 Rubidium 或 Embeddium，Fabric 用 Sodium，别混着装。");
+        if (ids.Contains("optifine") && ids.Contains("sodium")) AddConflict(report, "OptiFine 与 Sodium 冲突", "两者均修改渲染管线，通常无法共存。", "仅保留 Sodium 或 OptiFine 之一，并安装对应兼容模组。");
+        if (ids.Contains("optifine") && ids.Contains("embeddium")) AddConflict(report, "OptiFine 与 Embeddium 冲突", "两者均替换渲染管线。", "仅保留一个。");
+        if (ids.Contains("rubidium") && ids.Contains("sodium")) AddConflict(report, "Rubidium 与 Sodium 冲突", "两者属于同类渲染优化模组。", "Forge 使用 Rubidium 或 Embeddium，Fabric 使用 Sodium，请勿混装。");
         if (ids.Contains("fabric-api") && mods.Any(m => m.Enabled && m.Id == "fabric" && m.FileName.Contains("fabric-api", StringComparison.OrdinalIgnoreCase)))
-            AddConflict(report, "Fabric API 可能重复", "发现了不止一个 Fabric API 提供者。", "Fabric API 主文件留一个就行。");
+            AddConflict(report, "Fabric API 可能重复", "检测到多个 Fabric API 提供者。", "仅保留一个 Fabric API 主文件。");
 
         Log.Info($"Mods 扫描：{modsDir}，{mods.Count} 个文件，{report.Issues.Count} 个问题");
         foreach (var issue in report.Issues.Where(i => i.Severity == ModIssueSeverity.Critical).Take(40))

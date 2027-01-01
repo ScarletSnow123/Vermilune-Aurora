@@ -6,112 +6,158 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent" Title="账号">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="22" Margin="8"
-          >
-    <StackPanel Spacing="12">
+  <Window.Styles>
+    <Style Selector="TextBlock.dlgTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.dlgName">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </Window.Styles>
 
-      <Grid ColumnDefinitions="*,Auto">
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10"
+          Padding="0" Margin="8">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+
+      <!-- 页头 -->
+      <Grid ColumnDefinitions="*,Auto" Margin="22,18,14,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="账号" />
-          <TextBlock Classes="muted" Text="换个号，换个身份，皮肤会跟着走。" />
+          <TextBlock Classes="dlgTitle" Text="账号" />
+          <TextBlock Classes="v2Caption" FontSize="12" Text="切换账号并同步皮肤。" />
         </StackPanel>
-        <Button Grid.Column="1" x:Name="CloseButton" Classes="ghost" Content="关闭" Click="Close_Click" />
+        <Button Grid.Column="1" x:Name="CloseButton" Classes="v2Icon" Click="Close_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}"
+                StrokeThickness="1.6" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <!-- 当前账号 -->
-      <Border Classes="cardTight" Padding="16,12">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-          <Border Classes="pill" VerticalAlignment="Center">
-            <TextBlock x:Name="CurrentTypeText" FontSize="10.5" FontWeight="SemiBold"
-                       Foreground="{DynamicResource AccentBrush}" Text="离线" />
+      <!-- 内容区，面板高了就在里面滚 -->
+      <ScrollViewer Grid.Row="1" MaxHeight="560" Margin="22,0,22,0"
+                    HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="12">
+
+          <!-- 当前账号 -->
+          <Border Classes="v2Card" Padding="14,12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Classes="v2BadgeAccent" VerticalAlignment="Center">
+                <TextBlock x:Name="CurrentTypeText" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" Text="离线" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock x:Name="CurrentNameText" Classes="dlgName" Text="Player" />
+                <TextBlock x:Name="CurrentDetailText" Classes="v2Label" Text="皮肤模型：经典"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <Button Grid.Column="2" x:Name="LogoutButton" Classes="v2Danger" Content="退出登录"
+                      VerticalAlignment="Center" Click="Logout_Click"
+                      ToolTip.Tip="退出登录并清除令牌。" />
+            </Grid>
           </Border>
-          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock x:Name="CurrentNameText" Classes="title" FontSize="20" Text="Player"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="CurrentDetailText" Classes="muted" Text="皮肤模型：经典"
-                       TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-          <Button Grid.Column="2" x:Name="LogoutButton" Classes="danger" Content="退出登录"
-                  VerticalAlignment="Center" Click="Logout_Click"
-                  ToolTip.Tip="退出会把登录令牌一起清掉，然后回到离线 Player。" />
-        </Grid>
-      </Border>
 
-      <!-- 分页 -->
-      <StackPanel Orientation="Horizontal" Spacing="4">
-        <RadioButton Classes="seg" GroupName="AccountTab" Tag="saved" Content="已保存" IsChecked="True" Checked="Tab_Checked" />
-        <RadioButton Classes="seg" GroupName="AccountTab" Tag="microsoft" Content="微软" Checked="Tab_Checked" />
-        <RadioButton Classes="seg" GroupName="AccountTab" Tag="offline" Content="离线" Checked="Tab_Checked" />
-        <RadioButton Classes="seg" GroupName="AccountTab" Tag="ygg" Content="外置" Checked="Tab_Checked" />
-      </StackPanel>
+          <!-- 页签 -->
+          <Border Classes="v2SegGroup" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <RadioButton Classes="v2Seg" GroupName="AccountTab" Tag="saved" Content="已保存" IsChecked="True" Checked="Tab_Checked" />
+              <RadioButton Classes="v2Seg" GroupName="AccountTab" Tag="microsoft" Content="微软" Checked="Tab_Checked" />
+              <RadioButton Classes="v2Seg" GroupName="AccountTab" Tag="offline" Content="离线" Checked="Tab_Checked" />
+              <RadioButton Classes="v2Seg" GroupName="AccountTab" Tag="ygg" Content="外置" Checked="Tab_Checked" />
+            </StackPanel>
+          </Border>
 
-      <!-- 已保存 -->
-      <Border x:Name="PanelSaved" Classes="cardTight" Padding="16,12">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="section" Text="当前用的就是这个" />
-          <TextBlock x:Name="SavedDetailText" Classes="muted" TextWrapping="Wrap" Text="—" />
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="想换号就点上面的「微软」「离线」「外置」，登录完自动替换。" />
+          <!-- 已保存 -->
+          <Border x:Name="PanelSaved" Classes="v2Card" Padding="16,14">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="v2CardTitle" Text="当前用的就是这个" />
+              <TextBlock x:Name="SavedDetailText" Classes="v2Label" TextWrapping="Wrap" Text="—" />
+              <Border Classes="v2Inset" Padding="10,8">
+                <TextBlock Classes="v2Label" TextWrapping="Wrap"
+                           Text="选择上方页签，登录后自动替换当前账号。" />
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- 微软 -->
+          <Border x:Name="PanelMicrosoft" Classes="v2Card" Padding="16,14" IsVisible="False">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="v2CardTitle" Text="微软账号" />
+              <TextBlock Classes="v2Label" Text="正版登录，同步皮肤与披风。" />
+              <Border Classes="v2Inset" Padding="10,8">
+                <TextBlock Classes="v2Label" TextWrapping="Wrap"
+                           Text="将显示设备码，请在浏览器中输入。" />
+              </Border>
+              <Button x:Name="MicrosoftButton" Classes="v2Primary" Content="去登微软账号"
+                      HorizontalAlignment="Left" Click="Microsoft_Click" />
+            </StackPanel>
+          </Border>
+
+          <!-- 离线 -->
+          <Border x:Name="PanelOffline" Classes="v2Card" Padding="16,14" IsVisible="False">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="v2CardTitle" Text="离线账号" />
+              <TextBlock Classes="v2Label" Text="离线昵称，最多 64 个字符。" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="OfflineNameBox" Classes="v2Input" Watermark="输入昵称" MaxLength="64" />
+                <Button Grid.Column="1" x:Name="OfflineButton" Classes="v2Primary"
+                        Content="换上" Click="Offline_Click" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- 外置 -->
+          <Border x:Name="PanelYgg" Classes="v2Card" Padding="16,14" IsVisible="False">
+            <StackPanel Spacing="10">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="v2CardTitle" Text="外置登录（Yggdrasil）" />
+                <TextBlock Classes="v2Label" Text="适用于 LittleSkin 等皮肤站，请填写正确地址。" />
+              </StackPanel>
+              <Grid ColumnDefinitions="84,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                <TextBlock Classes="v2Label" Text="服务器地址" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="YggServerBox" Classes="v2Input"
+                         Watermark="https://littleskin.cn/api/yggdrasil" />
+                <TextBlock Grid.Row="1" Classes="v2Label" Text="用户名" VerticalAlignment="Center" />
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="YggUserBox" Classes="v2Input"
+                         Watermark="邮箱或用户名" />
+                <TextBlock Grid.Row="2" Classes="v2Label" Text="密码" VerticalAlignment="Center" />
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="YggPasswordBox" Classes="v2Input"
+                         Watermark="密码，不会以明文保存。" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Button x:Name="YggLoginButton" Classes="v2Primary" Content="登进去" Click="YggLogin_Click" />
+                <TextBlock Grid.Column="1" Classes="v2Caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="多角色时默认使用首个角色，暂不支持切换。" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- 消息条：错误 / 成功，跟着现有 ErrorText / StatusText 显隐 -->
+          <Border x:Name="ErrorNotice" IsVisible="False" Classes="v2Inset" Padding="10,8"
+                  Background="#1AEB6B6B" BorderBrush="#55EB6B6B">
+            <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{DynamicResource DangerBrush}"
+                       TextWrapping="Wrap" IsVisible="False" />
+          </Border>
+          <Border x:Name="StatusNotice" IsVisible="False" Classes="v2Inset" Padding="10,8"
+                  Background="#1A7BD88F" BorderBrush="#557BD88F">
+            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource SuccessBrush}"
+                       TextWrapping="Wrap" IsVisible="False" />
+          </Border>
         </StackPanel>
-      </Border>
+      </ScrollViewer>
 
-      <!-- 微软 -->
-      <Border x:Name="PanelMicrosoft" Classes="cardTight" Padding="16,12" IsVisible="False">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="section" Text="微软账号" />
-          <TextBlock Classes="muted" Text="正版登录，皮肤和披风一起同步。" />
-          <TextBlock Classes="muted" Text="会弹一个设备码窗口，去浏览器里输一下。" TextWrapping="Wrap" />
-          <Button x:Name="MicrosoftButton" Classes="soft" Content="去登微软账号"
-                  HorizontalAlignment="Left" Click="Microsoft_Click" />
-        </StackPanel>
-      </Border>
-
-      <!-- 离线 -->
-      <Border x:Name="PanelOffline" Classes="cardTight" Padding="16,12" IsVisible="False">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="section" Text="离线账号" />
-          <TextBlock Classes="muted" Text="不想买正版也能玩，名字随便起，别太长。" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox x:Name="OfflineNameBox" Watermark="起个名字" MaxLength="64" />
-            <Button Grid.Column="1" x:Name="OfflineButton" Classes="primary" Height="34"
-                    Content="换上" Click="Offline_Click" />
-          </Grid>
-        </StackPanel>
-      </Border>
-
-      <!-- 外置 -->
-      <Border x:Name="PanelYgg" Classes="cardTight" Padding="16,12" IsVisible="False">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="section" Text="外置登录（Yggdrasil）" />
-          <TextBlock Classes="muted" Text="LittleSkin 那类的皮肤站，地址别填歪。" />
-          <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
-            <TextBlock Classes="muted" Text="服务器地址" VerticalAlignment="Center" />
-            <TextBox Grid.Column="1" x:Name="YggServerBox"
-                     Watermark="https://littleskin.cn/api/yggdrasil" />
-            <TextBlock Grid.Row="1" Classes="muted" Text="用户名" VerticalAlignment="Center" />
-            <TextBox Grid.Row="1" Grid.Column="1" x:Name="YggUserBox" Watermark="邮箱或用户名" />
-            <TextBlock Grid.Row="2" Classes="muted" Text="密码" VerticalAlignment="Center" />
-            <TextBox Grid.Row="2" Grid.Column="1" x:Name="YggPasswordBox"
-                     Watermark="密码，不会明文存下来" />
-          </Grid>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-            <Button x:Name="YggLoginButton" Classes="soft" Content="登进去" Click="YggLogin_Click" />
-            <TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap"
-                       Text="有多个角色的话先用排头那个，多角色选择这套还没搬。" />
-          </Grid>
-        </StackPanel>
-      </Border>
-
-      <TextBlock x:Name="ErrorText" FontSize="11.5" Foreground="{DynamicResource DangerBrush}"
-                 TextWrapping="Wrap" IsVisible="False" />
-      <TextBlock x:Name="StatusText" FontSize="11.5" Foreground="{DynamicResource SuccessBrush}"
-                 TextWrapping="Wrap" IsVisible="False" />
-
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="muted" Text="点了就生效，没有保存按钮。" VerticalAlignment="Center" />
-        <Button Grid.Column="1" x:Name="FooterCloseButton" Classes="ghost" Content="收工" Click="Close_Click" />
+      <!-- 底部操作 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,0,22,18">
+        <TextBlock Classes="v2Caption" Text="修改立即生效。" VerticalAlignment="Center" />
+        <Button Grid.Column="1" x:Name="FooterCloseButton" Classes="v2Soft" Content="收工" Click="Close_Click" />
       </Grid>
-    </StackPanel>
+    </Grid>
   </Border>
 </Window>

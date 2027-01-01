@@ -8,10 +8,26 @@ namespace Vermilune.Avalonia.Views.Dialogs;
 
 public partial class MessageDialog : Window
 {
+    private bool _danger;
+
     public MessageDialog()
     {
         InitializeComponent();
         WindowDragHelper.Enable(this);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close(false);
+            }
+        };
+        // 危险确认默认落在「算了」上，普通提示落在「行」上，回车就能接着走。
+        Opened += (_, _) =>
+        {
+            if (_danger && CancelButton.IsVisible) CancelButton.Focus();
+            else OkButton.Focus();
+        };
     }
 
     /// <summary>显示一个确认框；返回 true 表示点了确定。</summary>
@@ -24,7 +40,11 @@ public partial class MessageDialog : Window
         dialog.OkButton.Content = okText;
         dialog.CancelButton.Content = cancelText;
         dialog.CancelButton.IsVisible = !string.IsNullOrEmpty(cancelText);
-        if (danger) dialog.OkButton.Classes.Add("danger");
+        if (danger)
+        {
+            dialog._danger = true;
+            dialog.OkButton.Classes.Add("danger");
+        }
 
         if (owner is null)
         {

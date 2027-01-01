@@ -14,18 +14,18 @@ public static class Shortcuts
 {
     public static readonly IReadOnlyList<ShortcutAction> All = new List<ShortcutAction>
     {
-        new("next", "下一页", "翻到右边那一页", "J"),
-        new("prev", "上一页", "翻回左边那一页", "K"),
-        new("nextArrow", "下一页（方向键）", "方向键往下也能翻", "Down"),
-        new("prevArrow", "上一页（方向键）", "方向键往上也能翻", "Up"),
-        new("page:launch", "启动页", "直接跳到主页", "1"),
-        new("page:settings", "设置页", "直接跳到设置", "2"),
-        new("page:download", "下载页", "直接跳到下载", "3"),
-        new("page:versions", "版本页", "直接跳到版本", "4"),
-        new("page:multiplayer", "联机页", "直接跳到联机", "5"),
-        new("page:sync", "同步页", "直接跳到同步", "6"),
-        new("page:error", "报错页", "直接跳到报错", "7"),
-        new("page:more", "更多页", "直接跳到更多", "8"),
+        new("next", "下一页", "切到下一页", "J"),
+        new("prev", "上一页", "切到上一页", "K"),
+        new("nextArrow", "下一页（方向键）", "方向键向下", "Down"),
+        new("prevArrow", "上一页（方向键）", "方向键向上", "Up"),
+        new("page:launch", "启动页", "打开主页", "1"),
+        new("page:settings", "设置页", "打开设置", "2"),
+        new("page:download", "下载页", "打开下载", "3"),
+        new("page:versions", "版本页", "打开版本", "4"),
+        new("page:multiplayer", "联机页", "打开联机", "5"),
+        new("page:sync", "同步页", "打开同步", "6"),
+        new("page:error", "报错页", "打开报错", "7"),
+        new("page:more", "更多页", "打开更多", "8"),
     };
 
     public static string DefaultKey(string id)

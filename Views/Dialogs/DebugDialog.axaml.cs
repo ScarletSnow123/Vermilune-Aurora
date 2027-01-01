@@ -17,6 +17,10 @@ public partial class DebugDialog : Window
     {
         InitializeComponent();
         WindowDragHelper.Enable(this);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) Close();
+        };
         Opened += (_, _) => RefreshStats();
     }
 

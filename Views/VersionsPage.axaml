@@ -4,225 +4,314 @@
              x:CompileBindings="False">
 
   <UserControl.Styles>
-    <Style Selector="Button.rowAction">
-      <Setter Property="Width" Value="28" />
-      <Setter Property="Height" Value="26" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
+    <!-- 行高统一到 48 起，紧凑但不挤 -->
+    <Style Selector="ListBox.v2List ListBoxItem">
+      <Setter Property="MinHeight" Value="48" />
     </Style>
-    <Style Selector="Button.rowAction:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+    <!-- 选中的行除了底色，左边再亮一条，别只靠颜色区分 -->
+    <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2,0,0,0" />
     </Style>
-    <Style Selector="StackPanel.rowActions">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="ListBox#VersionList ListBoxItem:selected /template/ Border#Bd">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox#VersionList ListBoxItem:selected:pointerover /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
-    </Style>    <Style Selector="ListBoxItem:pointerover StackPanel.rowActions">
-      <Setter Property="IsVisible" Value="True" />
+    <!-- 列表项用键盘走到时也要看得见焦点 -->
+    <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
     </Style>
   </UserControl.Styles>
 
-  <Grid ColumnDefinitions="210,14,*" Margin="34,22,34,18">
+  <Grid RowDefinitions="Auto,*" Margin="34,22,34,18">
 
-    <!-- 文件夹列表 -->
-    <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
-      <TextBlock Classes="section" Text="从哪儿找" />
-      <Border Grid.Row="1" Classes="cardTight" Padding="4" Margin="0,6,0,0">
-        <ListBox x:Name="FolderList" SelectionChanged="Folder_SelectionChanged"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <Grid ColumnDefinitions="*,Auto" Margin="4,5">
-                <StackPanel Spacing="1">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Path}" Classes="micro" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <Border Grid.Column="1" CornerRadius="9" Padding="6,1" VerticalAlignment="Center"
-                        Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding IsCurrent}">
-                  <TextBlock Text="正在用" FontSize="9" Foreground="{DynamicResource AccentBrush}" />
-                </Border>
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </Border>
-      <StackPanel Grid.Row="2" Spacing="5" Margin="0,8,0,0">
-        <TextBlock Classes="micro" Text="再加一个" />
-        <Button Classes="soft" Content="＋ 新建一个 .minecraft" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Left" Click="NewFolder_Click" />
-        <Button Classes="soft" Content="＋ 用已有的文件夹" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Left" Click="AddFolder_Click" />
-        <Button Classes="soft" Content="⬆ 把整合包丢进来" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
+    <!-- 页头 -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Classes="v2PageTitle" Text="版本" />
+        <TextBlock Classes="v2PageSub" Text="管理实例与目录。" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Margin="0,0,0,2">
+        <Button Classes="v2Soft" Content="刷新" Click="Refresh_Click" />
+        <Button Classes="v2Primary" Content="把整合包丢进来" Click="ImportModpack_Click" />
       </StackPanel>
     </Grid>
 
-    <!-- 列表 -->
-    <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
-      <StackPanel Grid.Row="1" Spacing="10" Margin="0,8,0,12">
-        <TextBlock Classes="display" Text="版本" />
-        <TextBox x:Name="SearchBox" Watermark="搜个实例…" TextChanged="Search_Changed" />
-      </StackPanel>
-      <ListBox Grid.Row="2" x:Name="VersionList" SelectionChanged="List_SelectionChanged"
-               DoubleTapped="VersionList_DoubleTapped">
-        <ListBox.ItemTemplate>
-          <DataTemplate>
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Width="30" Height="30" CornerRadius="7" Background="{Binding TileBrush}"
-                      ClipToBounds="True" Margin="0,0,10,0" VerticalAlignment="Center">
-                <Panel>
-                  <Path Data="{Binding IconGeometry}" Stroke="{Binding IconBrush}" StrokeThickness="1.6"
-                        StrokeJoin="Round" Width="17" Height="17" Stretch="Uniform"
-                        RenderTransform="{Binding IconOffset}"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowGlyph}" />
-                  <Image Source="{Binding Icon}" Stretch="UniformToFill" />
-                </Panel>
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding SubLine}" Classes="micro" />
-              </StackPanel>
-              <StackPanel Grid.Column="2" Classes="rowActions" Orientation="Horizontal" Spacing="1"
+    <Grid Grid.Row="1" ColumnDefinitions="280,14,*">
+
+      <!-- 左：从哪儿找 -->
+      <Border Grid.Column="0" Classes="v2Card" Padding="10">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Spacing="3" Margin="4,2,4,8">
+            <TextBlock Classes="v2CardTitle" Text="实例目录" />
+            <TextBlock Classes="v2Caption" Text="切换目录以查看对应实例。" />
+          </StackPanel>
+
+          <ListBox Grid.Row="1" x:Name="FolderList" Classes="v2List" Padding="0"
+                   SelectionChanged="Folder_SelectionChanged"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <Border Width="30" Height="30" CornerRadius="7" Background="{DynamicResource Surface2Brush}"
                           VerticalAlignment="Center">
-                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowDetails_Click"
-                        ToolTip.Tip="看看详情">
-                  <Path Data="M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 11 V17 M12 7 V7.6"
-                        Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
-                        StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
-                </Button>
-                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowOpenDir_Click"
-                        ToolTip.Tip="开目录">
-                  <Path Data="M3 6 H9 L11 8 H20 V19 H4 Z" Stroke="{DynamicResource TextSubBrush}"
-                        StrokeThickness="1.5" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
-                </Button>
-                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowSettings_Click"
-                        ToolTip.Tip="改改它">
-                  <Path Data="M4 7 H20 M4 12 H20 M4 17 H20 M9 5 V9 M15 10 V14 M7 15 V19"
-                        Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
-                        StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
-                </Button>
-                <Button Classes="rowAction" Tag="{Binding Version.Id}" Click="RowDelete_Click"
-                        ToolTip.Tip="删掉">
-                  <Path Data="M5 7 H19 M9 7 V5 H15 V7 M7 7 L8 20 H16 L17 7 M10 10 V17 M14 10 V17"
-                        Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
-                        StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
-                </Button>
-              </StackPanel>
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-    </Grid>
+                    <Path Data="M3 6 H9 L11 8 H20 V19 H4 Z" Stroke="{DynamicResource TextSubBrush}"
+                          StrokeThickness="1.5" StrokeJoin="Round" Width="15" Height="15" Stretch="Uniform"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Path}" Classes="v2Mono" FontSize="10.5"
+                               TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <Border Grid.Column="2" Classes="v2BadgeAccent" Padding="5,1" VerticalAlignment="Center"
+                          IsVisible="{Binding IsCurrent}">
+                    <TextBlock Text="正在用" FontSize="9.5" Foreground="{DynamicResource AccentBrush}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
 
-    <!-- 实例详情（浮层，默认收起） -->
-    <Border x:Name="DetailPane" Grid.Column="2" Width="470" IsVisible="False"
-            HorizontalAlignment="Right" VerticalAlignment="Stretch"
-            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-            BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,0">
-      <Grid RowDefinitions="Auto,*">
-        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-          <TextBlock Classes="section" Text="这个实例" />
-          <Button Grid.Column="1" Classes="ghost" Content="收起" Click="CloseDetails_Click" />
+          <StackPanel Grid.Row="2" Spacing="6" Margin="0,8,0,0">
+            <Border Classes="v2Divider" Margin="4,0" />
+            <TextBlock Classes="v2Label" Text="添加目录" Margin="2,0,0,0" />
+            <Button Classes="v2Soft" Content="＋ 新建一个 .minecraft" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left" Click="NewFolder_Click" />
+            <Button Classes="v2Soft" Content="＋ 用已有的文件夹" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left" Click="AddFolder_Click" />
+          </StackPanel>
         </Grid>
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="14">
-        <Border Classes="panel">
-          <StackPanel Spacing="10">
-            <TextBlock x:Name="TitleText" Classes="display" FontSize="30" Text="还没选实例" TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="SubText" Classes="sub" Text="" />
-            <TextBlock x:Name="MetaText" Classes="mono" Text="" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
+      </Border>
 
-        <Border Classes="panel">
-          <StackPanel Spacing="12">
-            <WrapPanel>
-              <Button Classes="soft" Content="开目录" Click="OpenDir_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="改改它" Click="InstanceSettings_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="改个名" Click="Rename_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="复制一份" Click="Copy_Click" Margin="0,0,8,8" />
-              <Button Classes="ghost" Content="还有别的" Margin="0,0,8,8">
-                <Button.Flyout>
-                  <MenuFlyout>
-                    <MenuItem Header="刷新一下" Click="Refresh_Click" />
-                    <MenuItem Header="换图标" Click="ChangeIcon_Click" />
-                    <MenuItem Header="换回默认图标" Click="ResetIcon_Click" />
-                    <Separator />
-                    <MenuItem Header="删掉这个实例" Click="Delete_Click" />
-                  </MenuFlyout>
-                </Button.Flyout>
-              </Button>
-            </WrapPanel>
-            <TextBlock x:Name="StatusText" Classes="muted" Text="" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
+      <!-- 右：实例 -->
+      <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="搜索实例…" TextChanged="Search_Changed" />
 
-        <Border Classes="panel">
-          <StackPanel Spacing="10">
-            <TextBlock Classes="section" Text="想翻哪儿" />
-            <WrapPanel>
-              <Button Classes="soft" Content="Mods" Tag="mods" Click="QuickFolder_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="光影" Tag="shaderpacks" Click="QuickFolder_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="资源包" Tag="resourcepacks" Click="QuickFolder_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="config" Tag="config" Click="QuickFolder_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="saves" Tag="saves" Click="QuickFolder_Click" Margin="0,0,8,8" />
-              <Button Classes="soft" Content="版本目录" Tag="" Click="QuickFolder_Click" Margin="0,0,8,8" />
-            </WrapPanel>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,12,2,8">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Classes="v2CardTitle" Text="实例" />
+            <Border Classes="v2Badge" VerticalAlignment="Center">
+              <TextBlock x:Name="ListCountText" Text="0 个" FontSize="10.5"
+                         Foreground="{DynamicResource TextSubBrush}" />
+            </Border>
           </StackPanel>
-        </Border>
+          <TextBlock Grid.Column="1" Classes="v2Caption" Text="双击查看详情。" VerticalAlignment="Center" />
+        </Grid>
 
-        <Border Classes="panel">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <RadioButton x:Name="ModsTab" Classes="seg" GroupName="ResTab" Tag="mods" Content="Mods" IsChecked="True" Checked="ResTab_Checked" />
-                <RadioButton Classes="seg" GroupName="ResTab" Tag="resourcepacks" Content="资源包" Checked="ResTab_Checked" />
-                <RadioButton Classes="seg" GroupName="ResTab" Tag="saves" Content="存档" Checked="ResTab_Checked" />
-                <RadioButton Classes="seg" GroupName="ResTab" Tag="shaderpacks" Content="光影" Checked="ResTab_Checked" />
-              </StackPanel>
-              <TextBlock Grid.Column="2" x:Name="ModsText" Classes="micro" Text="—" VerticalAlignment="Center" Margin="8,0,10,0" />
+        <Grid Grid.Row="2">
+          <Border Classes="v2CardFlush">
+            <Grid>
+              <ListBox x:Name="VersionList" Classes="v2List" Padding="8"
+                       SelectionChanged="List_SelectionChanged"
+                       DoubleTapped="VersionList_DoubleTapped"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                      <Border Width="38" Height="38" CornerRadius="8" Background="{Binding TileBrush}"
+                              ClipToBounds="True" VerticalAlignment="Center">
+                        <Panel>
+                          <Path Data="{Binding IconGeometry}" Stroke="{Binding IconBrush}" StrokeThickness="1.6"
+                                StrokeJoin="Round" Width="20" Height="20" Stretch="Uniform"
+                                RenderTransform="{Binding IconOffset}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                IsVisible="{Binding ShowGlyph}" />
+                          <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                        </Panel>
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding SubLine}" Classes="v2Caption" TextWrapping="NoWrap"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <Border Classes="v2BadgeAccent" VerticalAlignment="Center" Margin="0,0,4,0"
+                                IsVisible="{Binding IsCurrent}">
+                          <TextBlock Text="正在用" FontSize="10" Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                        <Button Classes="v2Icon" Tag="{Binding Version.Id}" Click="RowDetails_Click"
+                                ToolTip.Tip="查看详情">
+                          <Path Data="M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 11 V17 M12 7 V7.6"
+                                Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
+                                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                        <Button Classes="v2Icon" Tag="{Binding Version.Id}" Click="RowOpenDir_Click"
+                                ToolTip.Tip="打开目录">
+                          <Path Data="M3 6 H9 L11 8 H20 V19 H4 Z" Stroke="{DynamicResource TextSubBrush}"
+                                StrokeThickness="1.5" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                        <Button Classes="v2Icon" Tag="{Binding Version.Id}" Click="RowSettings_Click"
+                                ToolTip.Tip="修改设置">
+                          <Path Data="M4 7 H20 M4 12 H20 M4 17 H20 M9 5 V9 M15 10 V14 M7 15 V19"
+                                Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
+                                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                        <Button Classes="v2Icon" Tag="{Binding Version.Id}" Click="RowDelete_Click"
+                                ToolTip.Tip="删除实例">
+                          <Path Data="M5 7 H19 M9 7 V5 H15 V7 M7 7 L8 20 H16 L17 7 M10 10 V17 M14 10 V17"
+                                Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
+                                StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
+                        </Button>
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
+              <Border x:Name="EmptyState" Classes="v2Empty" IsVisible="False"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="330" Margin="20">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                  <TextBlock x:Name="EmptyTitle" Classes="v2CardTitle" Text="暂无实例"
+                             HorizontalAlignment="Center" />
+                  <TextBlock x:Name="EmptyHint" Classes="v2Caption" TextAlignment="Center"
+                             Text="请导入整合包，或在左侧新建 .minecraft。" />
+                </StackPanel>
+              </Border>
             </Grid>
-            <ListBox x:Name="ModList" Height="230" SelectionChanged="Mod_SelectionChanged">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Border Width="30" Height="30" CornerRadius="6" Background="{DynamicResource Surface2Brush}"
-                            ClipToBounds="True" Margin="0,0,10,0" VerticalAlignment="Center">
-                      <Panel>
-                        <TextBlock Text="{Binding Initial}" Classes="micro" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <Image Source="{Binding Icon}" Stretch="UniformToFill" />
-                      </Panel>
+          </Border>
+
+          <!-- 实例详情（浮层，默认收起；只盖住列表区，搜索、左边的目录区和底部状态都还看得到） -->
+          <Border x:Name="DetailPane" Width="460" IsVisible="False"
+                  HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                  Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+                  BorderThickness="1" CornerRadius="10" Padding="0"
+                  BoxShadow="0 12 32 0 #66000000">
+            <Grid RowDefinitions="Auto,*">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="18,16,12,10">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="v2Caption" Text="实例详情" />
+                  <TextBlock x:Name="TitleText" FontFamily="{DynamicResource DisplayFont}" FontSize="20"
+                             FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
+                             Text="未选择实例" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="SubText" Classes="v2Caption" Text="" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="v2Ghost" Content="收起" Click="CloseDetails_Click"
+                        VerticalAlignment="Top" />
+              </Grid>
+
+              <ScrollViewer Grid.Row="1" x:Name="DetailScroll" HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12" Margin="18,2,18,10">
+                  <StackPanel Spacing="10">
+                    <Border Classes="v2Inset">
+                      <TextBlock x:Name="MetaText" Classes="v2Mono" Text="" TextWrapping="Wrap" />
                     </Border>
-                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="micro" Text="{Binding Sub}" />
+                    <WrapPanel>
+                      <Button Classes="v2Soft" Content="开目录" Click="OpenDir_Click" Margin="0,0,8,8" />
+                      <Button Classes="v2Soft" Content="改改它" Click="InstanceSettings_Click" Margin="0,0,8,8" />
+                      <Button Classes="v2Soft" Content="改个名" Click="Rename_Click" Margin="0,0,8,8" />
+                      <Button Classes="v2Soft" Content="复制一份" Click="Copy_Click" Margin="0,0,8,8" />
+                      <Button Classes="v2Ghost" Content="还有别的" Margin="0,0,8,8">
+                        <Button.Flyout>
+                          <MenuFlyout>
+                            <MenuItem Header="刷新一下" Click="Refresh_Click" />
+                            <MenuItem Header="换图标" Click="ChangeIcon_Click" />
+                            <MenuItem Header="换回默认图标" Click="ResetIcon_Click" />
+                            <Separator />
+                            <MenuItem Header="删掉这个实例" Click="Delete_Click"
+                                      Foreground="{DynamicResource DangerBrush}" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </WrapPanel>
+                  </StackPanel>
+
+                  <Border Classes="v2Card" Padding="14">
+                    <StackPanel Spacing="8">
+                      <TextBlock Classes="v2CardTitle" Text="快捷目录" />
+                      <WrapPanel>
+                        <Button Classes="v2Soft" Content="Mods" Tag="mods" Click="QuickFolder_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Soft" Content="光影" Tag="shaderpacks" Click="QuickFolder_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Soft" Content="资源包" Tag="resourcepacks" Click="QuickFolder_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Soft" Content="config" Tag="config" Click="QuickFolder_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Soft" Content="saves" Tag="saves" Click="QuickFolder_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Soft" Content="版本目录" Tag="" Click="QuickFolder_Click"
+                                Margin="0,0,6,6" />
+                      </WrapPanel>
                     </StackPanel>
-                    <TextBlock Grid.Column="2" Classes="micro" Text="{Binding State}" VerticalAlignment="Center" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Button x:Name="ToggleButton" Classes="soft" Content="开或关" Click="ToggleMod_Click" />
-              <Button x:Name="DownloadButton" Classes="soft" Content="装 Mod…" Click="InstallMod_Click" />
-              <Button Classes="soft" Content="删掉" Click="DeleteMod_Click" />
-              <Button Classes="ghost" Content="开这个文件夹" Click="OpenModsDir_Click" />
-              <Button Classes="ghost" Content="刷新" Click="RefreshResources_Click" />
-            </StackPanel>
-            <TextBlock x:Name="ModStatus" Classes="muted" Text="" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
-        </ScrollViewer>
+                  </Border>
+
+                  <Border Classes="v2Card" Padding="14">
+                    <StackPanel Spacing="10">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <Border Classes="v2SegGroup" HorizontalAlignment="Left">
+                          <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="ModsTab" Classes="v2Seg" GroupName="ResTab" Tag="mods"
+                                         Content="Mods" IsChecked="True" Checked="ResTab_Checked" />
+                            <RadioButton Classes="v2Seg" GroupName="ResTab" Tag="resourcepacks"
+                                         Content="资源包" Checked="ResTab_Checked" />
+                            <RadioButton Classes="v2Seg" GroupName="ResTab" Tag="saves"
+                                         Content="存档" Checked="ResTab_Checked" />
+                            <RadioButton Classes="v2Seg" GroupName="ResTab" Tag="shaderpacks"
+                                         Content="光影" Checked="ResTab_Checked" />
+                          </StackPanel>
+                        </Border>
+                        <TextBlock Grid.Column="1" x:Name="ModsText" Classes="v2Caption" Text="—"
+                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                      </Grid>
+
+                      <Border Classes="v2CardFlush">
+                        <ListBox x:Name="ModList" Classes="v2List" Height="234" Padding="6"
+                                 SelectionChanged="Mod_SelectionChanged"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate>
+                              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <Border Width="30" Height="30" CornerRadius="6"
+                                        Background="{DynamicResource Surface2Brush}" ClipToBounds="True"
+                                        VerticalAlignment="Center">
+                                  <Panel>
+                                    <TextBlock Text="{Binding Initial}" Classes="v2Caption"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                  </Panel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Name}" FontSize="12.5"
+                                             TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding Sub}" Classes="v2Caption" TextWrapping="NoWrap"
+                                             TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding State}" Classes="v2Caption"
+                                           VerticalAlignment="Center" />
+                              </Grid>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                      </Border>
+
+                      <WrapPanel>
+                        <Button x:Name="ToggleButton" Classes="v2Soft" Content="开或关" Click="ToggleMod_Click"
+                                Margin="0,0,6,6" />
+                        <Button x:Name="DownloadButton" Classes="v2Soft" Content="装 Mod…"
+                                Click="InstallMod_Click" Margin="0,0,6,6" />
+                        <Button Classes="v2Danger" Content="删掉" Click="DeleteMod_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Ghost" Content="开这个文件夹" Click="OpenModsDir_Click"
+                                Margin="0,0,6,6" />
+                        <Button Classes="v2Ghost" Content="刷新" Click="RefreshResources_Click"
+                                Margin="0,0,6,6" />
+                      </WrapPanel>
+                      <TextBlock x:Name="ModStatus" Classes="v2Caption" Text="" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="3" x:Name="StatusText" Classes="v2Caption" Margin="2,8,2,0" Text=""
+                   TextWrapping="Wrap" />
       </Grid>
-    </Border>
+    </Grid>
   </Grid>
 </UserControl>

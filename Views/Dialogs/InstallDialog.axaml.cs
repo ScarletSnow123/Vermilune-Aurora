@@ -22,9 +22,18 @@ public partial class InstallDialog : Window
     {
         InitializeComponent();
         WindowDragHelper.Enable(this);
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Cancel_Click(this, new RoutedEventArgs());
+            }
+        };
         Opened += async (_, _) =>
         {
             PathText.Text = _mcDir;
+            SearchBox.Focus();
             await LoadManifestAsync();
         };
         Closed += (_, _) => _cts?.Cancel();
@@ -37,7 +46,7 @@ public partial class InstallDialog : Window
         dialog._loaderIndex = Math.Clamp(presetLoader, 0, 9);
         dialog._presetMcVersion = presetMcVersion;
         if (dialog._loaderIndex > 0)
-            dialog.DialogSubtitle.Text = $"要装 {LoaderNames[dialog._loaderIndex]}，挑个版本，再挑个装的地方。";
+            dialog.DialogSubtitle.Text = $"安装 {LoaderNames[dialog._loaderIndex]}，选择版本与安装位置。";
         return await dialog.ShowDialog<bool>(owner);
     }
 
@@ -69,12 +78,12 @@ public partial class InstallDialog : Window
                     .FirstOrDefault(v => v.Id == _presetMcVersion);
                 if (match is not null) VersionList.SelectedItem = match;
             }
-            StatusText.Text = $"一共 {_manifest.Count} 个版本，慢慢挑吧。";
+            StatusText.Text = $"共 {_manifest.Count} 个版本。";
         }
         catch (Exception ex)
         {
             StatusText.Text = "版本清单没拉到：" + ex.Message;
-            HintText.Text = "网不行？关了重开一次试试";
+            HintText.Text = "检查网络后重试。";
         }
     }
 
@@ -102,7 +111,7 @@ public partial class InstallDialog : Window
         _selected = VersionList.SelectedItem as RemoteVersion;
         if (_selected is null)
         {
-            SelectedText.Text = "还没挑版本";
+            SelectedText.Text = "未选择版本";
             InstallButton.IsEnabled = false;
             return;
         }
@@ -130,13 +139,13 @@ public partial class InstallDialog : Window
         if (_loaderIndex is 1 or 4 or 8 or 9)
         {
             var name = LoaderNames[_loaderIndex];
-            StatusText.Text = $"{name} 没接自动装，自己去官网下安装器吧；装好了左边列表里就有。";
-            HintText.Text = "现在能自动装的只有原版、Forge、NeoForge、Fabric、Legacy Fabric、Quilt。";
+            StatusText.Text = $"{name} 不支持自动安装，请从官网下载；安装后将显示在左侧列表。";
+            HintText.Text = "自动安装仅支持原版、Forge、NeoForge、Fabric、Legacy Fabric、Quilt。";
             return;
         }
 
         InstallButton.Content = "装着…";
-        HintText.Text = "在下了，点「算了」能停";
+        HintText.Text = "下载中，可点击「算了」停止。";
         var app = LauncherApp.I;
 
         _busy = true;
@@ -151,7 +160,7 @@ public partial class InstallDialog : Window
             {
                 InstallBar.Value = p.Fraction * 100;
                 StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail);
-                HintText.Text = $"装到 {(int)(p.Fraction * 100)}% 了，点「算了」能停";
+                HintText.Text = $"安装进度 {(int)(p.Fraction * 100)}%，可点击「算了」停止。";
             });
         });
 
@@ -245,7 +254,7 @@ public partial class InstallDialog : Window
             _busy = false;
             InstallButton.IsEnabled = true;
             InstallButton.Content = "开装";
-            HintText.Text = "去下载页能看进度";
+            HintText.Text = "可在下载页查看进度。";
         }
     }
 

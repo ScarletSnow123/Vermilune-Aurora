@@ -37,13 +37,13 @@ public partial class MorePage : UserControl
         var update = (TopLevel.GetTopLevel(this) as MainWindow)?.LatestUpdate;
         if (update is null)
         {
-            UpdateText.Text = "已经最新了，或者还没查到。";
+            UpdateText.Text = "已是最新版本或尚未检查。";
             UpdateButton.IsVisible = false;
             _updateUrl = null;
         }
         else
         {
-            UpdateText.Text = $"有新版本 {update.Version} 了：{update.Title}";
+            UpdateText.Text = $"发现新版本 {update.Version}：{update.Title}";
             UpdateButton.IsVisible = true;
             _updateUrl = update.Url;
         }

@@ -67,6 +67,8 @@ public partial class VersionsPage : UserControl
         public string DisplayName => Version.DisplayName;
         public string SubLine => Version.SubLine;
         public bool ShowGlyph => _icon is null;
+        /// <summary>是不是上次玩的那个实例，列表里给个「正在用」徽标。</summary>
+        public bool IsCurrent { get; init; }
 
         public string Initial => Version.Loader switch
         {
@@ -176,9 +178,9 @@ public partial class VersionsPage : UserControl
             candidates.Add((name, path));
         }
         Add("官方启动器的 .minecraft", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft"));
-        Add("启动器旁边的 .minecraft", System.IO.Path.Combine(AppPaths.ExeDir, ".minecraft"));
-        Add("上一层目录的 .minecraft", System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
-        Add("现在用的这个", current);
+        Add("启动器旁的 .minecraft", System.IO.Path.Combine(AppPaths.ExeDir, ".minecraft"));
+        Add("上级目录的 .minecraft", System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppPaths.ExeDir) ?? AppPaths.ExeDir, ".minecraft"));
+        Add("当前目录", current);
 
         _folders.Clear();
         foreach (var (name, path) in candidates)
@@ -222,7 +224,7 @@ public partial class VersionsPage : UserControl
 
     private async void NewFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var parent = await PickFolderAsync("选个地方，在里面新建 .minecraft");
+        var parent = await PickFolderAsync("选择目录以新建 .minecraft");
         if (string.IsNullOrWhiteSpace(parent)) return;
         try
         {
@@ -237,7 +239,7 @@ public partial class VersionsPage : UserControl
 
     private async void AddFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var folder = await PickFolderAsync("挑一个现成的 .minecraft 文件夹");
+        var folder = await PickFolderAsync("选择现有 .minecraft 文件夹");
         if (string.IsNullOrWhiteSpace(folder)) return;
         try
         {
@@ -257,7 +259,7 @@ public partial class VersionsPage : UserControl
         if (top?.StorageProvider is null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "挑个整合包",
+            Title = "选择整合包",
             AllowMultiple = false,
             FileTypeFilter = new[] { new FilePickerFileType("整合包") { Patterns = new[] { "*.mrpack", "*.zip", "*.rar" } } }
         });
@@ -292,11 +294,23 @@ public partial class VersionsPage : UserControl
                               || v.DisplayName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                               || v.MinecraftVersion.Contains(keyword, StringComparison.OrdinalIgnoreCase)).ToList();
 
+        var currentId = LauncherApp.I.Settings.LastVersion;
         var rows = items.Select(v => new VersionRow(v)
         {
-            Icon = _versionIcons.TryGetValue(v.Id, out var icon) ? icon : null
+            Icon = _versionIcons.TryGetValue(v.Id, out var icon) ? icon : null,
+            IsCurrent = !string.IsNullOrEmpty(currentId) && string.Equals(v.Id, currentId, StringComparison.OrdinalIgnoreCase)
         }).ToList();
         VersionList.ItemsSource = rows;
+
+        var empty = rows.Count == 0;
+        EmptyState.IsVisible = empty;
+        VersionList.IsVisible = !empty;
+        ListCountText.Text = $"{rows.Count} 个";
+        EmptyTitle.Text = _all.Count > 0 ? "未找到" : "暂无实例";
+        EmptyHint.Text = _all.Count > 0
+            ? "请更换关键词或清空搜索。"
+            : "请导入整合包，或在左侧新建 .minecraft。";
+
         if (items.Count == 0) ShowDetail(null);
         else
         {
@@ -319,6 +333,7 @@ public partial class VersionsPage : UserControl
         var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, versionId, StringComparison.OrdinalIgnoreCase));
         if (row is not null) VersionList.SelectedItem = row;
         DetailPane.IsVisible = true;
+        ResetDetailScroll();
     }
     private void Search_Changed(object? sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text ?? "");
 
@@ -327,6 +342,7 @@ public partial class VersionsPage : UserControl
     private void VersionList_DoubleTapped(object? sender, TappedEventArgs e)
     {
         if (VersionList.SelectedItem is VersionRow) DetailPane.IsVisible = true;
+        ResetDetailScroll();
     }
 
     private void RowDetails_Click(object? sender, RoutedEventArgs e)
@@ -336,6 +352,7 @@ public partial class VersionsPage : UserControl
         var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, version.Id, StringComparison.OrdinalIgnoreCase));
         if (row is not null) VersionList.SelectedItem = row;
         DetailPane.IsVisible = true;
+        ResetDetailScroll();
     }
 
     private void CloseDetails_Click(object? sender, RoutedEventArgs e) => DetailPane.IsVisible = false;
@@ -345,22 +362,37 @@ public partial class VersionsPage : UserControl
         _selected = version;
         if (version is null)
         {
-            TitleText.Text = "还没选实例";
+            TitleText.Text = "未选择实例";
             SubText.Text = "";
             MetaText.Text = "";
             ModsText.Text = "—";
             _mods.Clear();
             ModList.ItemsSource = _mods;
             ModStatus.Text = "";
+            // 没有实例可看（搜空了或删光了）就把详情收起来，别压住空状态提示。
+            DetailPane.IsVisible = false;
             return;
         }
 
         TitleText.Text = string.IsNullOrWhiteSpace(version.DisplayName) ? version.Id : version.DisplayName;
         SubText.Text = version.SubLine;
         var java = version.JavaMajor > 0 ? $"，建议 Java {version.JavaMajor}" : "";
-        MetaText.Text = $"{version.Id}，{version.MinecraftVersion}，{version.LoaderName}，{version.ModCount} 个 Mod{java}\n" +
+        var head = string.Equals(version.Id, version.MinecraftVersion, StringComparison.OrdinalIgnoreCase)
+            ? version.Id
+            : $"{version.Id}，{version.MinecraftVersion}";
+        MetaText.Text = $"{head}，{version.LoaderName}，{version.ModCount} 个 Mod{java}\n" +
                         $"最后修改 {version.LastWriteUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
         LoadMods(version);
+        ResetDetailScroll();
+    }
+
+    /// <summary>每次打开或切换详情都回到顶部，别停在上一份实例的滚动位置。</summary>
+    private void ResetDetailScroll()
+    {
+        global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (DetailScroll is not null) DetailScroll.Offset = new Vector(0, 0);
+        }, global::Avalonia.Threading.DispatcherPriority.Background);
     }
 
     private void LoadMods(VersionInfo version)
@@ -408,7 +440,7 @@ public partial class VersionsPage : UserControl
             ModList.ItemsSource = _mods;
             _ = LoadIconsAsync(_mods.ToList());
             ModsText.Text = $"{_mods.Count} 个";
-            ModStatus.Text = _mods.Count == 0 ? "空空如也。" : "";
+            ModStatus.Text = _mods.Count == 0 ? "暂无内容。" : "";
         }
         catch (Exception ex)
         {
@@ -468,7 +500,7 @@ public partial class VersionsPage : UserControl
         {
             var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "给「" + _selected.DisplayName + "」换张图标",
+                Title = "选择「" + _selected.DisplayName + "」的图标",
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {
@@ -705,7 +737,7 @@ public partial class VersionsPage : UserControl
     {
         if (_selected is null || ModList.SelectedItem is not EntryRow { Mod: { } info } row)
         {
-            ModStatus.Text = "先在列表里挑一个。";
+            ModStatus.Text = "请先在列表中选择。";
             return;
         }
 
@@ -727,7 +759,7 @@ public partial class VersionsPage : UserControl
         if (_selected is null || ModList.SelectedItem is not EntryRow row) return;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删了它？",
-            $"真把「{row.Name}」删了？删完得重新下。", "删", "算了", danger: true);
+            $"确认删除「{row.Name}」？删除后需重新下载。", "删", "算了", danger: true);
         if (!confirmed) return;
 
         try
@@ -859,7 +891,7 @@ public partial class VersionsPage : UserControl
         var id = version.Id;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删了这个实例？",
-            $"真要删「{id}」？存档和 Mod 会一起进回收站，删完别哭。",
+            $"确认删除「{id}」？存档与 Mod 将一并移入回收站。",
             "删", "算了", danger: true);
         if (!confirmed) return;
 
@@ -874,7 +906,7 @@ public partial class VersionsPage : UserControl
         var oldId = _selected.Id;
         var owner = TopLevel.GetTopLevel(this) as Window;
         var newId = await Dialogs.InputDialog.ShowAsync(owner, "改个名",
-            $"给「{oldId}」换个名，只能用字母、数字和 . _ -", oldId,
+            $"为「{oldId}」重命名，仅支持字母、数字和 . _ -", oldId,
             validate: value =>
             {
                 if (string.IsNullOrWhiteSpace(value)) return "名字总得有一个吧";

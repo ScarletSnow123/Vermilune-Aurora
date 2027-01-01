@@ -71,7 +71,7 @@ public partial class CapeDialog : Window
             CapeList.SelectedItem = list.FirstOrDefault(c => c.IsActive) ?? list.FirstOrDefault();
             LoadingText.IsVisible = false;
             ApplyButton.IsEnabled = true;
-            if (capes.Count == 0) StatusText.Text = "这个账号现在没披风可挑。";
+            if (capes.Count == 0) StatusText.Text = "该账号暂无可选披风。";
             await RefreshPreviewAsync();
         }
         catch (Exception ex)
@@ -123,7 +123,7 @@ public partial class CapeDialog : Window
         if (CapeList.SelectedItem is not CapeChoice choice)
         {
             Preview.SetTextures(null, null, false);
-            SelectedName.Text = "还没选";
+            SelectedName.Text = "未选择";
             return;
         }
 
@@ -158,8 +158,8 @@ public partial class CapeDialog : Window
     {
         var skins = LauncherApp.I.Skins;
         LocalCapeText.Text = skins.HasLocalCape
-            ? Path.GetFileName(LauncherApp.I.Settings.CapePath) + "（只影响预览，进游戏得装披风 Mod）"
-            : "没有，先用账号披风";
+            ? Path.GetFileName(LauncherApp.I.Settings.CapePath) + "（仅影响预览，游戏内需安装披风 Mod）"
+            : "未设置，使用账号披风。";
     }
 
     private async void ImportLocalCape_Click(object? sender, RoutedEventArgs e)

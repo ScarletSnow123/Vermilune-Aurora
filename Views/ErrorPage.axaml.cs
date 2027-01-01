@@ -42,7 +42,7 @@ public partial class ErrorPage : UserControl
         VersionCombo.ItemsSource = versions.Select(v => new ComboTarget(v)).ToList();
         if (versions.Count == 0)
         {
-            ContextText.Text = "一个实例都没有，先去下载页装一个吧";
+            ContextText.Text = "暂无实例，请先在下载页安装。";
             return;
         }
 
@@ -93,8 +93,11 @@ public partial class ErrorPage : UserControl
         catch (Exception ex)
         {
             ErrorText.Text = ex.Message;
+            AnalysisStateText.Text = "分析失败";
+            SummaryText.Text = "分析失败，请重试。";
+            AnalysisTimeText.Text = "未完成";
             ShowState("error");
-            ContextText.Text = $"{version.Id} 没分析成";
+            ContextText.Text = $"{version.Id} 分析失败";
         }
     }
 
@@ -109,8 +112,11 @@ public partial class ErrorPage : UserControl
     private void Render(CrashAnalysis analysis)
     {
         _findings.Clear();
-        foreach (var finding in analysis.Findings.OrderBy(f => f.Severity))
-            _findings.Add(new FindingItem(finding));
+        var origin = analysis.LogFile is not null
+            ? analysis.HasCrash ? "来源：崩溃报告和日志" : "来源：latest.log"
+            : analysis.CrashFile is not null ? "来源：崩溃报告" : "来源：Mod 扫描";
+        foreach (var finding in analysis.Findings.OrderByDescending(f => f.Severity))
+            _findings.Add(new FindingItem(finding, origin, analysis.AnalyzedAt));
 
         var critical = _findings.Count(f => f.Severity == ModIssueSeverity.Critical);
         var warning = _findings.Count(f => f.Severity == ModIssueSeverity.Warning);
@@ -121,7 +127,7 @@ public partial class ErrorPage : UserControl
         WarningCountText.Text = warning.ToString();
         InfoCountText.Text = info.ToString();
         DependencyCountText.Text = deps.ToString();
-        FindingCount.Text = _findings.Count == 0 ? "没发现明显问题" : $"共 {_findings.Count} 条，现在显示 {_findings.Count} 条";
+        FindingCount.Text = _findings.Count == 0 ? "未发现明显问题" : $"共 {_findings.Count} 条，当前显示 {_findings.Count} 条";
 
         var mods = analysis.Mods;
         ModEnabled.Text = mods is null ? "—" : mods.EnabledCount.ToString();
@@ -129,7 +135,7 @@ public partial class ErrorPage : UserControl
         ModIssues.Text = mods is null ? "—" : mods.Issues.Count.ToString();
         ModCountText.Text = mods is null ? "—" : mods.EnabledCount.ToString();
         ModSummaryText.Text = mods is null
-            ? "这个实例连 Mods 文件夹都没有"
+            ? "此实例无 Mods 文件夹。"
             : $"{mods.EnabledCount} 个启用，{mods.DisabledCount} 个停用";
         ModIssueList.ItemsSource = mods is null
             ? null
@@ -138,13 +144,15 @@ public partial class ErrorPage : UserControl
         var crashes = ListCrashReports();
         CrashList.ItemsSource = crashes;
         CrashEmptyText.IsVisible = crashes.Count == 0;
-        CrashCountText.Text = crashes.Count == 0 ? "" : $"{crashes.Count} 份";
+        CrashCountText.Text = crashes.Count == 0 ? "0 份" : $"{crashes.Count} 份";
 
-        LogPathText.Text = analysis.LogFile ?? "没找到 logs/latest.log";
-        CrashPathText.Text = analysis.CrashFile ?? "没找到崩溃报告";
-        var logState = analysis.LogFile is null ? "没日志" : "翻过 latest.log";
-        ContextText.Text = $"{analysis.VersionId}（{_version?.LoaderName ?? "原版"}），{analysis.AnalyzedAt.ToLocalTime():HH:mm:ss} 分析完，" +
-                           $"{logState}，{(analysis.HasCrash ? "有崩溃报告" : "没看到崩溃报告")}";
+        SummaryText.Text = string.IsNullOrWhiteSpace(analysis.Summary) ? "未发现明显结论" : analysis.Summary;
+        AnalysisTimeText.Text = $"分析于 {analysis.AnalyzedAt.ToLocalTime():HH:mm:ss}";
+        AnalysisStateText.Text = "分析完成";
+
+        LogPathText.Text = analysis.LogFile ?? "未找到 logs/latest.log";
+        CrashPathText.Text = analysis.CrashFile ?? "未找到崩溃报告";
+        ContextText.Text = $"{analysis.VersionId} ({_version?.LoaderName ?? "原版"})，{analysis.AnalyzedAt.ToLocalTime():HH:mm:ss} 分析完成";
 
         ApplyFilter();
         ShowState(_findings.Count == 0 ? "empty" : "results");
@@ -190,7 +198,7 @@ public partial class ErrorPage : UserControl
         var list = items.ToList();
         FindingList.ItemsSource = list;
         FindingCount.Text = _findings.Count == 0
-            ? "没发现明显问题"
+            ? "未发现明显问题"
             : list.Count == _findings.Count
                 ? $"共 {_findings.Count} 条"
                 : $"显示 {list.Count} 条，共 {_findings.Count} 条";
@@ -356,7 +364,7 @@ public partial class ErrorPage : UserControl
     {
         private bool _expanded;
 
-        public FindingItem(CrashFinding finding)
+        public FindingItem(CrashFinding finding, string origin, DateTime analyzedAt)
         {
             Title = finding.Title;
             Detail = finding.Detail;
@@ -379,6 +387,8 @@ public partial class ErrorPage : UserControl
             IsDependencyRelated = finding.Code.Contains("DEPENDENCY", StringComparison.OrdinalIgnoreCase) ||
                                   finding.Code.Contains("MISSING_LIBRARY", StringComparison.OrdinalIgnoreCase) ||
                                   finding.Title.Contains("前置", StringComparison.Ordinal);
+            SourceText = DescribeSource(finding, origin);
+            TimeText = $"分析于 {analyzedAt.ToLocalTime():MM-dd HH:mm}";
         }
 
         public string Title { get; }
@@ -390,9 +400,30 @@ public partial class ErrorPage : UserControl
         public IBrush SeverityBrush { get; }
         public IBrush SeveritySoft { get; }
         public bool IsDependencyRelated { get; }
+        public string SourceText { get; }
+        public string TimeText { get; }
+        public bool IsCritical => Severity == ModIssueSeverity.Critical;
+        public bool IsWarning => Severity == ModIssueSeverity.Warning;
+        public bool IsInfo => !IsCritical && !IsWarning;
         public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
         public bool HasSuggestion => !string.IsNullOrWhiteSpace(Suggestion);
         public bool HasEvidence => !string.IsNullOrWhiteSpace(Evidence);
+
+        private static string DescribeSource(CrashFinding finding, string origin)
+        {
+            var file = finding.Files.FirstOrDefault(f => !string.IsNullOrWhiteSpace(f));
+            if (file is not null)
+            {
+                var name = Path.GetFileName(file);
+                return finding.Files.Count > 1 ? $"文件：{name} 等 {finding.Files.Count} 个" : $"文件：{name}";
+            }
+            if (finding.ModIds.Count > 0)
+            {
+                var ids = string.Join("、", finding.ModIds.Take(2));
+                return finding.ModIds.Count > 2 ? $"涉及 Mod：{ids} 等 {finding.ModIds.Count} 个" : $"涉及 Mod：{ids}";
+            }
+            return origin;
+        }
 
         public bool IsExpanded
         {
@@ -410,7 +441,7 @@ public partial class ErrorPage : UserControl
         {
             get
             {
-                if (!IsExpanded) return "▸ 看看证据";
+                if (!IsExpanded) return "▸ 查看证据";
                 return "▾ 收起证据";
             }
         }

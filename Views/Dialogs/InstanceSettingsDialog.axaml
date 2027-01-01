@@ -6,65 +6,95 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="22" Margin="8"
-          >
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
     <Grid RowDefinitions="Auto,*,Auto">
 
-      <Grid ColumnDefinitions="*,Auto">
+      <!-- 页头 -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,18,14,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="改改它" />
-          <TextBlock x:Name="InstanceText" Classes="muted" Text="" />
+          <TextBlock Classes="v2CardTitle" FontSize="16" Text="改改它" />
+          <TextBlock x:Name="InstanceText" Classes="v2Caption" Text="" FontSize="12" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="不改了" Click="Cancel_Click" />
+        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
+                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <ScrollViewer Grid.Row="1" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
-            <TextBlock Classes="muted" Text="给多少内存（MB）" VerticalAlignment="Center" />
-            <TextBox Grid.Column="1" x:Name="MemoryBox" Watermark="不填就听全局的" />
+      <!-- 表单 -->
+      <ScrollViewer Grid.Row="1" Margin="22,14,22,0" HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="10">
+          <Border Classes="v2Card" Padding="14">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="v2CardTitle" Text="窗口和内存" />
+              <Grid ColumnDefinitions="132,*" RowDefinitions="Auto,Auto" RowSpacing="10">
+                <TextBlock Classes="v2Label" Text="给多少内存（MB）" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="MemoryBox" Classes="v2Input" Watermark="未填写时使用全局设置" />
 
-            <TextBlock Grid.Row="1" Classes="muted" Text="窗口多大" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-              <TextBox x:Name="WidthBox" Width="110" Watermark="宽" />
-              <TextBlock Classes="muted" Text="×" VerticalAlignment="Center" />
-              <TextBox x:Name="HeightBox" Width="110" Watermark="高" />
-              <CheckBox x:Name="FullscreenCheck" Content="全屏" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Grid.Row="1" Classes="v2Label" Text="窗口多大" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center">
+                  <TextBox x:Name="WidthBox" Classes="v2Input" Width="104" Watermark="宽" />
+                  <TextBlock Classes="v2Caption" Text="×" VerticalAlignment="Center" />
+                  <TextBox x:Name="HeightBox" Classes="v2Input" Width="104" Watermark="高" />
+                  <CheckBox x:Name="FullscreenCheck" Classes="v2Check" Content="全屏"
+                            VerticalAlignment="Center" Margin="6,0,0,0" />
+                </StackPanel>
+              </Grid>
             </StackPanel>
+          </Border>
 
-            <TextBlock Grid.Row="2" Classes="muted" Text="Java 在哪儿" VerticalAlignment="Center" />
-            <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
-              <TextBox x:Name="JavaBox" Watermark="不填就自己找" />
-              <Button Grid.Column="1" Classes="soft" Content="找一下…" Margin="8,0,0,0" Click="BrowseJava_Click" />
-              <CheckBox Grid.Column="2" x:Name="AutoJavaCheck" Content="让它自己找" Margin="10,0,0,0" VerticalAlignment="Center" />
-            </Grid>
+          <Border Classes="v2Card" Padding="14">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="v2CardTitle" Text="Java 和参数" />
 
-            <TextBlock Grid.Row="3" Classes="muted" Text="调一下 JVM" VerticalAlignment="Center" />
-            <CheckBox Grid.Row="3" Grid.Column="1" x:Name="OptimizeCheck" Content="用推荐参数（G1、内存对齐之类的）" />
-          </Grid>
+              <StackPanel Spacing="6">
+                <TextBlock Classes="v2Label" Text="Java 在哪儿" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBox x:Name="JavaBox" Classes="v2Input" Watermark="未填写时自动查找" />
+                  <Button Grid.Column="1" Classes="v2Soft" Content="找一下…" Click="BrowseJava_Click" />
+                  <CheckBox Grid.Column="2" x:Name="AutoJavaCheck" Classes="v2Check"
+                            Content="让它自己找" VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
 
-          <StackPanel Spacing="6">
-            <TextBlock Classes="micro" Text="JVM 参数" />
-            <TextBox x:Name="JvmBox" AcceptsReturn="True" Height="80" TextWrapping="Wrap"
-                     Watermark="-XX:+UseG1GC 之类，一行一个" />
-          </StackPanel>
+              <StackPanel Spacing="6">
+                <TextBlock Classes="v2Label" Text="调一下 JVM" />
+                <CheckBox x:Name="OptimizeCheck" Classes="v2Check"
+                          Content="用推荐参数（G1、内存对齐之类的）" />
+              </StackPanel>
 
-          <StackPanel Spacing="6">
-            <TextBlock Classes="micro" Text="游戏参数" />
-            <TextBox x:Name="ArgsBox" AcceptsReturn="True" Height="80" TextWrapping="Wrap"
-                     Watermark="例如 --width 1280 --height 720" />
-          </StackPanel>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="v2Label" Text="JVM 参数" />
+                  <TextBox x:Name="JvmBox" Classes="v2Input" AcceptsReturn="True" Height="76"
+                           Padding="10,8" VerticalContentAlignment="Top" TextWrapping="Wrap"
+                           Watermark="如 -XX:+UseG1GC，每行一条" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6">
+                  <TextBlock Classes="v2Label" Text="游戏参数" />
+                  <TextBox x:Name="ArgsBox" Classes="v2Input" AcceptsReturn="True" Height="76"
+                           Padding="10,8" VerticalContentAlignment="Top" TextWrapping="Wrap"
+                           Watermark="如 --width 1280 --height 720" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
 
-          <TextBlock x:Name="ErrorText" Classes="muted" Foreground="{DynamicResource DangerBrush}" IsVisible="False" TextWrapping="Wrap" />
+          <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}" FontSize="12"
+                     TextWrapping="Wrap" IsVisible="False" Margin="4,0,4,0" />
         </StackPanel>
       </ScrollViewer>
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
-        <TextBlock Classes="muted" Text="没填的，就跟着全局设置走。" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-          <Button Classes="soft" Content="算了" Click="Cancel_Click" />
-          <Button Classes="primary" Height="34" Content="存上" Click="Save_Click" />
+      <!-- 底部操作 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="22,14,22,18">
+        <TextBlock Classes="v2Caption" Text="未填写时使用全局设置。" VerticalAlignment="Center"
+                   Margin="0,0,12,0" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="v2Soft" Content="算了" Click="Cancel_Click" />
+          <Button Classes="v2Primary" Content="存上" Click="Save_Click" />
         </StackPanel>
       </Grid>
     </Grid>

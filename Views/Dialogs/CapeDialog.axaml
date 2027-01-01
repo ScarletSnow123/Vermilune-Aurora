@@ -3,79 +3,111 @@
         xmlns:controls="using:Vermilune.Avalonia.Controls"
         x:Class="Vermilune.Avalonia.Views.Dialogs.CapeDialog"
         x:CompileBindings="False"
-        Width="780" Height="560" CanResize="False"
+        Width="720" Height="580" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="22" Margin="8">
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-      <Grid ColumnDefinitions="*,Auto" PointerPressed="Header_Pressed">
+  <Window.Styles>
+    <Style Selector="TextBlock.dlgTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10"
+          Padding="0" Margin="8">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+
+      <!-- 页头，按住空白处可以拖窗口 -->
+      <Grid ColumnDefinitions="*,Auto" Margin="22,18,14,0" PointerPressed="Header_Pressed">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="16" Text="挑件披风" />
-          <TextBlock x:Name="AccountText" Classes="micro" Text="" />
+          <TextBlock Classes="dlgTitle" Text="挑件披风" />
+          <TextBlock Classes="v2Caption" FontSize="12" Text="选择披风并预览效果。" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Border Classes="v2Badge" VerticalAlignment="Center">
+            <TextBlock x:Name="AccountText" Classes="v2Caption" Text="账号：—"
+                       MaxWidth="200" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          </Border>
+          <Button Classes="v2Icon" Click="Cancel_Click"
+                  ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Center">
+            <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}"
+                  StrokeThickness="1.6" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+          </Button>
+        </StackPanel>
       </Grid>
 
-      <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,12"
-                 Text="从账号现有的披风里挑一件，右边能看穿起来什么样，拖着还能转。" />
+      <Grid Grid.Row="1" ColumnDefinitions="300,16,*" Margin="22,0,22,0">
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,16,260">
-        <Grid RowDefinitions="Auto,10,*">
-          <Border Classes="cardTight" Padding="10">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <StackPanel Spacing="2">
-                <TextBlock Classes="micro" Text="本地披风（第三方、离线都能用）" />
-                <TextBlock x:Name="LocalCapeText" Classes="muted" Text="没有，先用账号披风" TextTrimming="CharacterEllipsis" />
-              </StackPanel>
-              <Button Grid.Column="1" Classes="soft" Content="选图片…" Click="ImportLocalCape_Click" />
-              <Button Grid.Column="2" Classes="ghost" Content="清除" Click="ClearLocalCape_Click" />
-            </Grid>
-          </Border>
-
-        <Border Grid.Row="2" Classes="cardTight" Padding="6">
-          <Grid>
-            <ListBox x:Name="CapeList" SelectionChanged="Cape_SelectionChanged">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Grid ColumnDefinitions="*,Auto" Height="36">
-                    <TextBlock Text="{Binding DisplayName}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="1" Text="{Binding StateText}" Classes="micro" VerticalAlignment="Center" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock x:Name="LoadingText" Classes="muted" Text="正在翻披风…"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Grid>
-        </Border>
-        </Grid>
-
-        <Border Grid.Column="2" Classes="cardTight" Padding="12">
+        <!-- 左：披风预览 -->
+        <Border Classes="v2Card" Padding="10">
           <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Classes="micro" Text="预览" />
-            <Border Grid.Row="1" Width="200" Height="260" CornerRadius="8" ClipToBounds="True"
-                    Background="{DynamicResource Surface2Brush}" Margin="0,10,0,0"
-                    HorizontalAlignment="Center">
+            <TextBlock Classes="v2Caption" Text="预览" Margin="2,0,2,6" />
+            <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" CornerRadius="6" ClipToBounds="True">
               <controls:SkinPreview3D x:Name="Preview" />
             </Border>
-            <StackPanel Grid.Row="2" Spacing="4" Margin="0,10,0,0">
-              <TextBlock x:Name="SelectedName" Classes="section" FontSize="13" Text="还没选" TextTrimming="CharacterEllipsis" />
-              <TextBlock Classes="micro" Text="拖着能转" />
+            <StackPanel Grid.Row="2" Spacing="2" Margin="2,10,2,0">
+              <TextBlock x:Name="SelectedName" Classes="v2CardTitle" Text="未选择"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="v2Caption" Text="拖动旋转。" />
             </StackPanel>
           </Grid>
         </Border>
+
+        <!-- 右：本地披风 + 账号披风列表 + 状态 -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+          <Border Classes="v2Inset" Padding="12,10">
+            <StackPanel Spacing="8">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="v2Label" Text="本地披风（第三方、离线可用）" TextWrapping="Wrap" />
+                <TextBlock x:Name="LocalCapeText" Classes="v2Caption" Text="未设置，使用账号披风。"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="v2Soft" Content="选图片…" Click="ImportLocalCape_Click" />
+                <Button Classes="v2Ghost" Content="清除" Click="ClearLocalCape_Click" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="1" Classes="v2CardFlush" Padding="6">
+            <Grid>
+              <ListBox x:Name="CapeList" Classes="v2List" SelectionChanged="Cape_SelectionChanged"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Height="32">
+                      <TextBlock Text="{Binding DisplayName}" FontSize="12.5"
+                                 Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding StateText}" FontSize="11"
+                                 Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock x:Name="LoadingText" Classes="v2Caption" Text="正在翻披风…"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <TextBlock Grid.Row="2" x:Name="StatusText" Classes="v2Label" TextWrapping="Wrap" />
+        </Grid>
       </Grid>
 
-      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
-        <TextBlock x:Name="StatusText" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-          <Button Classes="soft" Content="算了" Click="Cancel_Click" />
-          <Button x:Name="ApplyButton" Classes="primary" Content="用这个" Height="34" IsEnabled="False" Click="Apply_Click" />
-        </StackPanel>
-      </Grid>
+      <!-- 底部操作 -->
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                  Margin="22,0,22,18">
+        <Button Classes="v2Soft" Content="算了" Click="Cancel_Click" />
+        <Button x:Name="ApplyButton" Classes="v2Primary" Content="用这个"
+                IsEnabled="False" Click="Apply_Click" />
+      </StackPanel>
     </Grid>
   </Border>
 </Window>

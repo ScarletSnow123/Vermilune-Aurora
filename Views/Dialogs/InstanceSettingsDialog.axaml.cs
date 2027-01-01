@@ -21,7 +21,19 @@ public partial class InstanceSettingsDialog : Window
         _versionId = versionId;
         InstanceText.Text = string.IsNullOrWhiteSpace(displayName) ? versionId : displayName;
         WindowDragHelper.Enable(this);
-        Opened += (_, _) => Load();
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close(false);
+            }
+        };
+        Opened += (_, _) =>
+        {
+            Load();
+            MemoryBox.Focus();
+        };
     }
 
     public static async Task<bool> ShowAsync(Window? owner, VersionInfo version)

@@ -76,11 +76,11 @@ public partial class SettingsPage : UserControl
             RandomBgCheck.IsChecked = Settings.RandomCustomBackground;
             SceneAnimatedCheck.IsChecked = Settings.WallpaperSceneAnimated;
             BgPathText.Text = string.IsNullOrWhiteSpace(Settings.BackgroundImage) || Settings.BackgroundImage == "none"
-                ? "图片、GIF、WebP 或者 HTML 都行"
+                ? "支持图片、GIF、WebP 与 HTML。"
                 : System.IO.Path.GetFileName(Settings.BackgroundImage);
 
             AdvDataDirText.Text = AppPaths.DataDir;
-            AdvCacheSizeText.Text = "现在 " + FormatSize(DirSize(AppPaths.CacheDir));
+            AdvCacheSizeText.Text = "当前 " + FormatSize(DirSize(AppPaths.CacheDir));
             UpdateWikiStatus();
 
             RailOpacitySlider.Value = Math.Clamp(Settings.RailOpacity * 100, 20, 100);
@@ -141,14 +141,14 @@ public partial class SettingsPage : UserControl
         {
             var action = Shortcuts.All[i];
             var row = new Border();
-            row.Classes.Add("row");
-            if (i == Shortcuts.All.Count - 1) row.Classes.Add("last");
+            row.Classes.Add("v2Row");
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            grid.ColumnSpacing = 16;
             var text = new StackPanel { Spacing = 2 };
             var title = new TextBlock { Text = action.Label };
-            title.Classes.Add("section");
+            title.Classes.Add("v2SettingName");
             var hint = new TextBlock { Text = action.Hint };
-            hint.Classes.Add("muted");
+            hint.Classes.Add("v2Caption");
             text.Children.Add(title);
             text.Children.Add(hint);
             var button = new Button
@@ -158,7 +158,7 @@ public partial class SettingsPage : UserControl
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            button.Classes.Add("soft");
+            button.Classes.Add("v2Soft");
             button.Click += ShortcutKey_Click;
             grid.Children.Add(text);
             Grid.SetColumn(button, 1);
@@ -181,8 +181,8 @@ public partial class SettingsPage : UserControl
                 ? (_shortcutError.Length > 0 ? "换个键" : "按一个键…")
                 : Shortcuts.Display(Shortcuts.Get(Settings, action.Id));
             ToolTip.SetTip(button, capturing
-                ? (_shortcutError.Length > 0 ? _shortcutError : "Esc 取消，Backspace 清掉")
-                : "点一下改键");
+                ? (_shortcutError.Length > 0 ? _shortcutError : "Esc 取消，Backspace 清除")
+                : "点击修改按键");
         }
     }
 
@@ -192,9 +192,10 @@ public partial class SettingsPage : UserControl
         _capturingShortcut = string.Equals(_capturingShortcut, id, StringComparison.Ordinal) ? null : id;
         _shortcutError = "";
         RefreshShortcutButtons();
+        if (sender is Button button) button.Focus();
         ShortcutStatusText.Text = _capturingShortcut is null
-            ? "没改。"
-            : $"给「{Shortcuts.LabelFor(id)}」按一个新键；Esc 取消，Backspace 清掉。";
+            ? "未修改。"
+            : $"为「{Shortcuts.LabelFor(id)}」设置新键；Esc 取消，Backspace 清除。";
     }
 
     private void OnShortcutCaptureKey(object? sender, KeyEventArgs e)
@@ -208,7 +209,7 @@ public partial class SettingsPage : UserControl
             _capturingShortcut = null;
             _shortcutError = "";
             RefreshShortcutButtons();
-            ShortcutStatusText.Text = "没改。";
+            ShortcutStatusText.Text = "未修改。";
             return;
         }
         if (e.Key is Key.Back or Key.Delete)
@@ -218,7 +219,7 @@ public partial class SettingsPage : UserControl
             _capturingShortcut = null;
             _shortcutError = "";
             RefreshShortcutButtons();
-            ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」的快捷键清掉了，已经自动保存。";
+            ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」快捷键已清除并自动保存。";
             return;
         }
 
@@ -247,7 +248,7 @@ public partial class SettingsPage : UserControl
         _capturingShortcut = null;
         _shortcutError = "";
         RefreshShortcutButtons();
-        ShortcutStatusText.Text = $"改好了：「{Shortcuts.LabelFor(id)}」现在是 {Shortcuts.Display(token)}，已经自动保存。";
+        ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」已设为 {Shortcuts.Display(token)}，自动保存。";
     }
 
     private void ResetShortcuts_Click(object? sender, RoutedEventArgs e)
@@ -257,7 +258,7 @@ public partial class SettingsPage : UserControl
         _capturingShortcut = null;
         _shortcutError = "";
         RefreshShortcutButtons();
-        ShortcutStatusText.Text = "快捷键都恢复默认了，已经自动保存。";
+        ShortcutStatusText.Text = "已恢复默认快捷键，自动保存。";
     }
     // ---------- 全局模式、自定义主题 ----------
 
@@ -343,8 +344,8 @@ public partial class SettingsPage : UserControl
         AvatarRadiusRow.IsVisible = shape == "rounded";
         AvatarCustomRow.IsVisible = shape == "custom";
         AvatarCustomHint.Text = AvatarImageService.Exists()
-            ? "现在用的是自定义图片，想换随时换"
-            : "还没选图，选一张图开始裁剪";
+            ? "当前使用自定义图片，可随时更换。"
+            : "尚未选择图片，选择后可裁剪。";
         AvatarCustomRadiusRow.IsVisible = shape == "custom" && Settings.HomeAvatarCustomShape != "circle";
         AvatarRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
         AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
@@ -394,7 +395,7 @@ public partial class SettingsPage : UserControl
         {
             var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "选一张头像图",
+                Title = "选择头像图片",
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {
@@ -504,6 +505,8 @@ public partial class SettingsPage : UserControl
         PanelData.IsVisible = tag == "data";
         PanelAdvanced.IsVisible = tag == "advanced";
         PanelKeys.IsVisible = tag == "keys";
+        // 换分类时右栏回到顶部，别留在上一个分类滚到的位置
+        if (ContentScroll is not null) ContentScroll.Offset = default;
     }
 
     private void HomeLayout_Checked(object? sender, RoutedEventArgs e)
@@ -649,15 +652,15 @@ public partial class SettingsPage : UserControl
 
     private void UpdateWikiStatus()
     {
-        AdvWikiStatusText.Text = "现在用的是：" + ChineseSearch.WikiSourceText +
-                                 (ChineseSearch.WikiEntryCount > 0 ? $"，已经装了 {ChineseSearch.WikiEntryCount} 条" : "");
+        AdvWikiStatusText.Text = "当前使用：" + ChineseSearch.WikiSourceText +
+                                 (ChineseSearch.WikiEntryCount > 0 ? $"，已装 {ChineseSearch.WikiEntryCount} 条" : "");
     }
 
     private async void AdvUpdateWiki_Click(object? sender, RoutedEventArgs e)
     {
-        AdvWikiStatusText.Text = "正在下中文名库…（连不上就换镜像）";
+        AdvWikiStatusText.Text = "正在下载中文名库…（连接失败时可切换镜像）";
         var (ok, message) = await ChineseSearch.UpdateWikiDataAsync();
-        AdvWikiStatusText.Text = $"{message}；现在用的是：{ChineseSearch.WikiSourceText}";
+        AdvWikiStatusText.Text = $"{message}；当前使用：{ChineseSearch.WikiSourceText}";
     }
 
     private void AdvResetWiki_Click(object? sender, RoutedEventArgs e)
@@ -696,7 +699,7 @@ public partial class SettingsPage : UserControl
     {
         if (TopLevel.GetTopLevel(this) is not MainWindow main) return;
         main.CheckUpdatesNow();
-        AdvUpdateHintText.Text = "查着呢，结果会弹在右上角";
+        AdvUpdateHintText.Text = "正在检查，结果将显示在右上角。";
     }
 
     private static long DirSize(string dir)
@@ -753,7 +756,7 @@ public partial class SettingsPage : UserControl
         if (top is null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选一张背景",
+            Title = "选择背景",
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
@@ -784,7 +787,7 @@ public partial class SettingsPage : UserControl
     {
         Settings.BackgroundImage = "none";
         Settings.BackgroundMode = "default";
-        BgPathText.Text = "图片、GIF、WebP 或者 HTML 都行";
+        BgPathText.Text = "支持图片、GIF、WebP 与 HTML。";
         BgDefaultRadio.IsChecked = true;
         Save();
         (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshBackdrop();
@@ -876,6 +879,20 @@ public partial class SettingsPage : UserControl
     private void Accent_Click(object? sender, PointerPressedEventArgs e)
     {
         if (sender is not Border { Tag: string hex }) return;
+        ApplyAccent(hex);
+    }
+
+    /// <summary>色块用键盘也能应用：Tab 到色块后按回车或空格。</summary>
+    private void Accent_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (sender is not Border { Tag: string hex }) return;
+        ApplyAccent(hex);
+        e.Handled = true;
+    }
+
+    private void ApplyAccent(string hex)
+    {
         Settings.Accent = hex;
         AccentService.Apply(hex);
         Save();

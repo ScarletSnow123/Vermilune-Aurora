@@ -251,7 +251,7 @@ public static class ChineseSearch
 
     public static bool HasUpdatedData => File.Exists(WikiCachePath);
 
-    public static string WikiSourceText => HasUpdatedData ? "数据目录里的新版" : "自带的那份";
+    public static string WikiSourceText => HasUpdatedData ? "数据目录版本" : "内置数据";
 
     public static int WikiEntryCount => _wikiEntries?.Count ?? 0;
 

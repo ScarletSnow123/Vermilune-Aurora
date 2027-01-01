@@ -6,36 +6,63 @@
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="24" Margin="8"
-          >
-    <StackPanel Spacing="14">
-      <Grid ColumnDefinitions="*,Auto">
+  <Window.Styles>
+    <Style Selector="TextBlock.dlgTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10"
+          Padding="0" Margin="8">
+    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+
+      <!-- 页头 -->
+      <Grid ColumnDefinitions="*,Auto" Margin="22,18,14,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="section" FontSize="14" Text="登微软账号" />
-          <TextBlock Classes="muted" Text="正版账号，皮肤和披风都能同步" />
+          <TextBlock Classes="dlgTitle" Text="登微软账号" />
+          <TextBlock Classes="v2Caption" FontSize="12" Text="登录正版账号并同步皮肤与披风。" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" Content="关闭" Click="Cancel_Click" />
+        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}"
+                StrokeThickness="1.6" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
+        </Button>
       </Grid>
 
-      <Border Classes="cardTight" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="micro" Text="点下面的「打开登录页」，去浏览器里把这串码输进去。" />
-          <TextBlock x:Name="CodeText" Text="——————" FontFamily="{DynamicResource MonoFont}"
-                     FontSize="26" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Classes="soft" Content="复制这串码" Click="Copy_Click" />
-            <Button Classes="ghost" Content="打开登录页" Click="OpenPage_Click" />
+      <!-- 设备码 + 状态 -->
+      <StackPanel Grid.Row="1" Spacing="12" Margin="22,0,22,0">
+        <Border Classes="v2Card" Padding="16">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="v2Label" TextWrapping="Wrap"
+                       Text="打开登录页并输入下方设备码。" />
+            <Border Classes="v2Inset" Padding="14,12">
+              <TextBlock x:Name="CodeText" Text="——————" FontFamily="{DynamicResource MonoFont}"
+                         FontSize="30" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                         HorizontalAlignment="Center" />
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+              <Button Classes="v2Soft" Content="复制这串码" Click="Copy_Click" />
+              <Button Classes="v2Primary" Content="打开登录页" Click="OpenPage_Click" />
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
-      </Border>
+        </Border>
 
-      <TextBlock x:Name="StatusText" Classes="muted" Text="正在跟微软要一个登录码…" TextWrapping="Wrap" />
-      <TextBlock Classes="muted" Text="登好了，这个窗口会自己关掉。" />
-
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-        <Button Classes="soft" Content="取消" Click="Cancel_Click" />
+        <Border Classes="v2Inset" Padding="10,8">
+          <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TextSubBrush}"
+                     TextWrapping="Wrap" Text="正在跟微软要一个登录码…" />
+        </Border>
       </StackPanel>
-    </StackPanel>
+
+      <!-- 底部操作 -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,0,22,18">
+        <TextBlock Classes="v2Caption" Text="登录完成后窗口自动关闭。" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="v2Soft" Content="取消" Click="Cancel_Click" />
+      </Grid>
+    </Grid>
   </Border>
 </Window>

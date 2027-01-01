@@ -72,7 +72,7 @@ public partial class SkinDialog : Window
         if (_skins.Count == 0)
         {
             EmptyHint.IsVisible = true;
-            InfoText.Text = "这儿显示的是账号皮肤";
+            InfoText.Text = "当前显示账号皮肤。";
             ApplyButton.IsEnabled = false;
             _ = LoadAccountPreviewAsync();
         }
@@ -107,7 +107,7 @@ public partial class SkinDialog : Window
         _ = LoadCapePreviewAsync(slim);
         SetModelRadios(slim);
         NameText.Text = entry.Display;
-        PreviewHint.Text = "拖着能转";
+        PreviewHint.Text = "拖动旋转。";
         InfoText.Text = entry.Display + "（" + entry.Name + "）";
         ApplyButton.IsEnabled = true;
     }
@@ -243,7 +243,7 @@ public partial class SkinDialog : Window
             var (copied, skipped) = LauncherApp.I.Skins.ImportSkinFolder(path);
             ReloadSkins();
             InfoText.Text = copied == 0 && skipped == 0
-                ? "这个文件夹里没找到皮肤图。"
+                ? "该文件夹内未找到皮肤图片。"
                 : $"搬进来 {copied} 张" + (skipped > 0 ? $"，跳过 {skipped} 张" : "") + "。";
         }
         catch (Exception ex) { InfoText.Text = "文件夹没导进来：" + ex.Message; }

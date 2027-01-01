@@ -3,63 +3,76 @@
              x:Class="Vermilune.Avalonia.Views.ThemePreviewPage">
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="34,22,34,18" Spacing="14">
+    <StackPanel Margin="34,22,34,18" Spacing="14" MaxWidth="900" HorizontalAlignment="Left">
 
-      <Grid ColumnDefinitions="*,Auto">
-      </Grid>
-
+      <!-- 页头 -->
       <StackPanel Spacing="2">
-        <TextBlock Classes="display" Text="主题预览" />
-        <TextBlock Classes="sub" Text="控件长什么样，先拿这页瞧瞧" />
+        <TextBlock Classes="v2PageTitle" Text="主题预览" />
+        <TextBlock Classes="v2PageSub" Text="预览界面控件与样式。" />
       </StackPanel>
 
-      <Border Classes="card">
+      <!-- 按钮 -->
+      <Border Classes="v2Card">
         <StackPanel Spacing="12">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Classes="primary" Content="启动游戏" />
-            <Button Classes="soft" Content="切换账号" />
-            <Button Classes="ghost" Content="打开目录" />
-            <Button Classes="link" Content="看看详情" />
-            <Button Classes="danger" Content="卸载" />
+          <StackPanel Spacing="2">
+            <TextBlock Classes="v2CardTitle" Text="按钮" />
+            <TextBlock Classes="v2Caption" Text="常用按钮样式。" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="v2Primary" Content="启动游戏" />
+            <Button Classes="v2Soft" Content="切换账号" />
+            <Button Classes="v2Ghost" Content="打开目录" />
+            <Button Classes="v2Link" Content="看看详情" VerticalAlignment="Center" />
+            <Button Classes="v2Danger" Content="卸载" />
           </StackPanel>
         </StackPanel>
       </Border>
 
       <Grid ColumnDefinitions="*,14,320">
-        <Border Classes="card">
+        <!-- 输入和开关 -->
+        <Border Classes="v2Card">
           <StackPanel Spacing="12">
-            <TextBox Watermark="给实例起个名…" Text="Vermilune 26.3" />
+            <StackPanel Spacing="2">
+              <TextBlock Classes="v2CardTitle" Text="输入和开关" />
+              <TextBlock Classes="v2Caption" Text="输入框与开关。" />
+            </StackPanel>
+            <TextBox Classes="v2Input" Watermark="输入实例名称…" Text="Vermilune 26.3" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <ToggleSwitch IsChecked="True" />
-              <TextBlock Classes="sub" Text="高级视觉效果" VerticalAlignment="Center" />
+              <TextBlock Classes="v2Label" Text="高级视觉效果" VerticalAlignment="Center" />
             </StackPanel>
           </StackPanel>
         </Border>
 
-        <Border Grid.Column="2" Classes="card">
+        <!-- 进度和徽标 -->
+        <Border Grid.Column="2" Classes="v2Card">
           <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Border Classes="pill">
-                <TextBlock Text="Vanilla" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
-              </Border>
-              <Border Classes="pill">
-                <TextBlock Text="Fabric" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
-              </Border>
-              <Border Classes="pill">
-                <TextBlock Text="Java 21" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
-              </Border>
+            <StackPanel Spacing="2">
+              <TextBlock Classes="v2CardTitle" Text="进度和徽标" />
+              <TextBlock Classes="v2Caption" Text="标签与进度条。" />
             </StackPanel>
-            <ProgressBar Value="62" />
+            <WrapPanel>
+              <Border Classes="v2BadgeAccent" Margin="0,0,6,0">
+                <TextBlock Text="Vanilla" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <Border Classes="v2BadgeAccent" Margin="0,0,6,0">
+                <TextBlock Text="Fabric" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <Border Classes="v2BadgeAccent">
+                <TextBlock Text="Java 21" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+            </WrapPanel>
+            <ProgressBar Value="62" Height="6" />
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="mono" Text="正在核对资源…" />
-              <TextBlock Grid.Column="1" Classes="mono" Text="62%" />
+              <TextBlock Classes="v2Mono" Text="正在核对资源…" />
+              <TextBlock Grid.Column="1" Classes="v2Mono" Text="62%" />
             </Grid>
           </StackPanel>
         </Border>
       </Grid>
 
-      <TextBlock Classes="micro" Margin="2,2,0,0"
-                 Text="这页就是个控件展示台，后面会被真正的设置页、版本页替掉。" />
+      <TextBlock Classes="v2Caption" Margin="2,2,0,0"
+                 Text="控件展示页，后续由实际页面替代。" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

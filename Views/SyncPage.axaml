@@ -3,104 +3,180 @@
              x:Class="Vermilune.Avalonia.Views.SyncPage"
              x:CompileBindings="False">
 
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="34,22,34,18" Spacing="14">
+  <Grid RowDefinitions="Auto,*" Margin="34,22,34,18">
 
-      <StackPanel Spacing="2">
-        <TextBlock Classes="display" Text="同步" />
-        <TextBlock Classes="sub" Text="把源实例的按键、设置和各种数据文件夹抄到别的实例去" />
-      </StackPanel>
-
-      <Border Classes="panel">
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="section" Text="自动同步" />
-              <TextBlock Classes="muted" Text="勾上以后，每次启动时，目标实例都会先被源实例的数据盖掉" />
-            </StackPanel>
-            <ToggleSwitch Grid.Column="1" x:Name="AutoSyncSwitch" VerticalAlignment="Center"
-                          IsCheckedChanged="AutoSync_Changed" />
-          </Grid>
-          <StackPanel Spacing="6">
-            <TextBlock Classes="micro" Text="源实例（以它的数据为准）" />
-            <ComboBox x:Name="SourceBox" HorizontalAlignment="Stretch" SelectionChanged="Source_Changed" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
-
-      <Border Classes="panel">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="游戏设置" />
-          <WrapPanel>
-            <CheckBox x:Name="KeybindsCheck" Content="按键设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="GameCheck" Content="游戏和画面设置" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="LanguageCheck" Content="语言" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-            <CheckBox x:Name="ResourcePacksCheck" Content="资源包启用状态" Margin="0,0,18,8" IsCheckedChanged="SyncItem_Changed" />
-          </WrapPanel>
-          <TextBlock Classes="muted" TextWrapping="Wrap" Text="这几项改的就是 options.txt 里对应的那几行。" />
-        </StackPanel>
-      </Border>
-
-      <Border Classes="panel">
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="section" Text="能搬的东西" />
-              <TextBlock Classes="muted" Text="除了核心文件夹，源实例里能搬的都列在下面了，勾上的才会复制" />
-            </StackPanel>
-            <Button Grid.Column="1" Classes="ghost" Content="再扫一遍" Click="Detect_Click" VerticalAlignment="Center" />
-          </Grid>
-          <Grid x:Name="DetectedEmpty" IsVisible="False">
-            <TextBlock Classes="muted" Text="这个实例里没找到能同步的文件夹。" />
-          </Grid>
-          <ItemsControl x:Name="DetectedList">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
-                  <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" VerticalAlignment="Center" />
-                  <StackPanel Grid.Column="1" Margin="6,0,0,0" Spacing="1">
-                    <TextBlock Text="{Binding Display}" FontSize="12.5" />
-                    <TextBlock Text="{Binding Path}" Classes="micro" TextTrimming="CharacterEllipsis" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="micro" VerticalAlignment="Center" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
-      <Border Classes="panel">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="再添几个路径" />
-          <TextBlock Classes="muted" TextWrapping="Wrap" Text="直接写相对游戏目录的文件夹或文件，比如 config/xxx" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox x:Name="PathBox" Watermark="config/xxx" />
-            <Button Grid.Column="1" Classes="soft" Content="添加" Click="AddPath_Click" />
-          </Grid>
-          <ListBox x:Name="PathList" Height="96" />
-          <Button Classes="ghost" HorizontalAlignment="Left" Content="移除选中" Click="RemovePath_Click" />
-        </StackPanel>
-      </Border>
-
-      <Border Classes="panel">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="section" Text="动手同步" />
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <ComboBox x:Name="TargetBox" />
-            <Button Grid.Column="1" Classes="primary" Content="同步到这个实例" Click="Run_Click" />
-            <Button Grid.Column="2" Classes="soft" Content="同步到全部" Click="RunAll_Click" />
-          </Grid>
-          <ProgressBar x:Name="RunProgress" IsIndeterminate="True" Height="3" IsVisible="False" />
-          <TextBlock x:Name="StatusText" Classes="muted" TextWrapping="Wrap" />
-          <TextBlock x:Name="ErrorText" FontSize="11.5" Foreground="{DynamicResource DangerBrush}"
-                     TextWrapping="Wrap" IsVisible="False" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock x:Name="BackupText" Classes="micro" VerticalAlignment="Center" IsVisible="False" />
-            <Button x:Name="OpenBackupButton" Classes="link" Content="打开备份目录" IsVisible="False" Click="OpenBackup_Click" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
+    <!-- 页头 -->
+    <StackPanel Spacing="2">
+      <TextBlock Classes="v2PageTitle" Text="同步" />
+      <TextBlock Classes="v2PageSub" Text="复制实例设置与数据。" />
     </StackPanel>
-  </ScrollViewer>
+
+    <Grid Grid.Row="1" ColumnDefinitions="5*,6*" ColumnSpacing="18" Margin="0,16,0,0">
+
+      <!-- 左栏：来源和目标、游戏设置、自定义路径 -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="10">
+
+          <!-- 来源和目标 -->
+          <Border Classes="v2Card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="v2CardTitle" Text="来源和目标" />
+
+              <Grid ColumnDefinitions="*,12,*">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="v2Label" Text="源实例（以它的数据为准）" />
+                  <ComboBox x:Name="SourceBox" Classes="v2Combo" SelectionChanged="Source_Changed">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="v2Label" Text="目标实例" />
+                  <ComboBox x:Name="TargetBox" Classes="v2Combo">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+              </Grid>
+
+              <Border Classes="v2Divider" />
+
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="v2CardTitle" Text="自动同步" />
+                  <TextBlock Classes="v2Caption" Text="启动时以源实例数据覆盖目标实例。" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" x:Name="AutoSyncSwitch" VerticalAlignment="Center"
+                              IsCheckedChanged="AutoSync_Changed" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- 游戏设置 -->
+          <Border Classes="v2Card">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="v2CardTitle" Text="游戏设置" />
+              <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+                <CheckBox x:Name="KeybindsCheck" Classes="v2Check" Content="按键设置"
+                          IsCheckedChanged="SyncItem_Changed" />
+                <CheckBox Grid.Column="1" x:Name="GameCheck" Classes="v2Check" Content="游戏和画面设置"
+                          IsCheckedChanged="SyncItem_Changed" />
+                <CheckBox Grid.Row="1" x:Name="LanguageCheck" Classes="v2Check" Content="语言"
+                          IsCheckedChanged="SyncItem_Changed" />
+                <CheckBox Grid.Row="1" Grid.Column="1" x:Name="ResourcePacksCheck" Classes="v2Check"
+                          Content="资源包启用状态" IsCheckedChanged="SyncItem_Changed" />
+              </Grid>
+              <TextBlock Classes="v2Caption" Text="更改 options.txt 中对应设置。" />
+            </StackPanel>
+          </Border>
+
+          <!-- 再添几个路径 -->
+          <Border Classes="v2Card">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="v2CardTitle" Text="附加路径" />
+                  <TextBlock Classes="v2Caption" Text="填写相对游戏目录的路径，如 config/xxx。" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="v2Ghost" Content="移除选中" Click="RemovePath_Click"
+                        VerticalAlignment="Center" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="PathBox" Classes="v2Input" Watermark="config/xxx" />
+                <Button Grid.Column="1" Classes="v2Soft" Content="添加" Click="AddPath_Click"
+                        VerticalAlignment="Center" />
+              </Grid>
+              <ListBox x:Name="PathList" Classes="v2List" Height="84"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- 右栏：能搬的东西 + 动手同步 -->
+      <Grid Grid.Column="1" RowDefinitions="*,12,Auto">
+
+        <!-- 能搬的东西 -->
+        <Border Classes="v2CardFlush">
+          <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="16,13,16,11">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="v2CardTitle" Text="可同步内容" />
+                <TextBlock Classes="v2Caption" Text="除核心目录外，仅复制勾选的同步内容。" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="v2Soft" Content="再扫一遍" Click="Detect_Click"
+                      VerticalAlignment="Center" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="DetectedList" Margin="0,0,0,4">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="v2Row" Padding="16,9">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Display}" FontSize="12.5"
+                                     Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Path}" Classes="v2Mono" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="v2Mono"
+                                   VerticalAlignment="Center" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+
+            <Border x:Name="DetectedEmpty" Grid.Row="1" Classes="v2Empty" Margin="16,12,16,16"
+                    VerticalAlignment="Top" IsVisible="False">
+              <TextBlock Text="未找到可同步的文件夹。" FontSize="12"
+                         Foreground="{DynamicResource TextSubBrush}" TextWrapping="Wrap" />
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- 动手同步 -->
+        <Border Grid.Row="2" Classes="v2Card">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="v2CardTitle" Text="执行同步" />
+              <TextBlock Classes="v2Caption"
+                         Text="同步到左侧目标实例；全部同步时跳过源实例。" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="v2Primary" Content="同步到这个实例" Click="Run_Click" />
+              <Button Classes="v2Soft" Content="同步到全部" Click="RunAll_Click" />
+            </StackPanel>
+
+            <ProgressBar x:Name="RunProgress" IsIndeterminate="True" Height="4" IsVisible="False" />
+
+            <Border Classes="v2Inset">
+              <TextBlock x:Name="StatusText" FontSize="12.5" Foreground="{DynamicResource TextBrush}"
+                         TextWrapping="Wrap" />
+            </Border>
+
+            <TextBlock x:Name="ErrorText" FontSize="11.5" Foreground="{DynamicResource DangerBrush}"
+                       TextWrapping="Wrap" IsVisible="False" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding #BackupText.IsVisible}">
+              <TextBlock x:Name="BackupText" Classes="v2Mono" TextWrapping="Wrap" VerticalAlignment="Center"
+                         IsVisible="False" />
+              <Button Grid.Column="1" x:Name="OpenBackupButton" Classes="v2Link" Content="打开备份目录"
+                      VerticalAlignment="Center" IsVisible="False" Click="OpenBackup_Click" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
 </UserControl>

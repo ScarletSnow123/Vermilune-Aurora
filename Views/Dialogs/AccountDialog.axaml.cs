@@ -295,22 +295,28 @@ public partial class AccountDialog : Window
     {
         ErrorText.Text = "";
         ErrorText.IsVisible = false;
+        ErrorNotice.IsVisible = false;
         StatusText.Text = "";
         StatusText.IsVisible = false;
+        StatusNotice.IsVisible = false;
     }
 
     private void SetError(string message)
     {
         StatusText.IsVisible = false;
+        StatusNotice.IsVisible = false;
         ErrorText.Text = message;
         ErrorText.IsVisible = true;
+        ErrorNotice.IsVisible = true;
     }
 
     private void SetStatus(string message)
     {
         ErrorText.IsVisible = false;
+        ErrorNotice.IsVisible = false;
         StatusText.Text = message;
         StatusText.IsVisible = true;
+        StatusNotice.IsVisible = true;
     }
 
     private void Tab_Checked(object? sender, RoutedEventArgs e)
