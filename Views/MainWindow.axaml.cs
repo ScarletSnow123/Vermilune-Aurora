@@ -304,10 +304,36 @@ public partial class MainWindow : Window
     {
         try
         {
+            ApplyHomeChrome();
             this.GetLogicalDescendants().OfType<Control>().ToList().ForEach(c => c.InvalidateVisual());
             InvalidateVisual();
         }
         catch { }
+    }
+
+    /// <summary>主页专用的背景处理：左侧渐变遮罩让文字清楚，右侧多露一点背景图；其他页恢复整页蒙版。</summary>
+    private void ApplyHomeChrome()
+    {
+        var home = _page == "launch";
+        if (HomeScrim is not null) HomeScrim.IsVisible = home;
+        if (BackdropTint is not null) BackdropTint.Opacity = home ? 0.55 : 1.0;
+        if (!home || HomeScrim is null) return;
+
+        var bg = ThemeService.EffectivePalette.WindowBg;
+        if (!Color.TryParse(bg, out var c)) c = Color.FromRgb(10, 12, 13);
+        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
+        HomeScrim.Background = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), 0.0),
+                new GradientStop(Color.FromArgb(Alpha(0.80), c.R, c.G, c.B), 0.38),
+                new GradientStop(Color.FromArgb(Alpha(0.26), c.R, c.G, c.B), 0.70),
+                new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 0.94)
+            }
+        };
     }
 
     private async void CheckUpdatesAsync()
@@ -1081,6 +1107,7 @@ public partial class MainWindow : Window
         _currentPage = page;
         _page = key;
         UpdateTickRail();
+        ApplyHomeChrome();
         MoveNavIndicator(key);
         if (page is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
             Dispatcher.UIThread.Post(sett.ShowAdvanced, DispatcherPriority.Loaded);
@@ -1143,6 +1170,8 @@ public partial class MainWindow : Window
 
     private void UpdateTickRail()
     {
+        // 主页已经有一个主操作，右边再挂刻度轨只会和启动按钮抢注意力；其他页保留
+        TickRail.IsVisible = _page != "launch";
         var index = Math.Max(0, Array.IndexOf(PageKeys, _page));
         for (var i = 0; i < _ticks.Count; i++)
         {
@@ -1209,6 +1238,7 @@ public partial class MainWindow : Window
 
     private void OnOpened(object? sender, EventArgs e)
     {
+        ApplyHomeChrome();
         var args = Environment.GetCommandLineArgs();
         if (args.Contains("--font-test"))
         {

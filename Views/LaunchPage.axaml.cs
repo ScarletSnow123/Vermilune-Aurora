@@ -31,6 +31,12 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private string _indexText = "—";
     private string _launchSub = "先挑个实例";
     private string _dateText = "";
+    private string _greeting = "";
+    private string _metaVersion = "";
+    private string _metaLoader = "";
+    private string _metaMods = "";
+    private string _metaMemory = "";
+    private bool _hasSelection;
     private string _launchButtonText = "启动游戏";
     private bool _launchEnabled = true;
     private double _launchProgress;
@@ -50,25 +56,35 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
 
     public ObservableCollection<VersionInfo> Versions { get; } = new();
 
-    /// <summary>窗口偏窄或侧栏展开时收一下账号区和标题，避免实例名和下拉被挤掉。</summary>
+    /// <summary>窗口偏窄或侧栏展开时收一下账号区、标题和启动按钮，避免内容被挤掉。</summary>
     private void ApplyCompactLayout()
     {
         var narrow = Bounds.Width > 0 && Bounds.Width < 840;
         if (HomeBody?.ColumnDefinitions.Count > 1)
         {
-            var target = narrow ? 280 : 340;
+            var target = narrow ? 260 : 284;
             if (Math.Abs(HomeBody.ColumnDefinitions[1].Width.Value - target) > 0.5)
                 HomeBody.ColumnDefinitions[1].Width = new GridLength(target);
         }
         if (VersionSelector is not null)
         {
-            var min = narrow ? 260 : 420;
+            var min = narrow ? 240 : 300;
             if (Math.Abs(VersionSelector.MinWidth - min) > 0.5) VersionSelector.MinWidth = min;
         }
         if (TitleBlock is not null)
         {
-            var size = narrow ? 58 : 76;
+            var size = narrow ? 44 : 56;
             if (Math.Abs(TitleBlock.FontSize - size) > 0.5) TitleBlock.FontSize = size;
+        }
+        if (LaunchButton is not null)
+        {
+            var width = narrow ? 260 : 340;
+            if (Math.Abs(LaunchButton.Width - width) > 0.5) LaunchButton.Width = width;
+        }
+        if (AccountNameText is not null)
+        {
+            var size = narrow ? 16 : 18;
+            if (Math.Abs(AccountNameText.FontSize - size) > 0.5) AccountNameText.FontSize = size;
         }
     }
 
@@ -77,7 +93,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (DollFrame is null) return;
         var settings = LauncherApp.I.Settings;
-        const double size = 148;
+        const double size = 76;
         var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
         if (customImage)
         {
@@ -161,6 +177,12 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     public string IndexText { get => _indexText; private set => Set(ref _indexText, value); }
     public string LaunchSub { get => _launchSub; private set => Set(ref _launchSub, value); }
     public string DateText { get => _dateText; private set => Set(ref _dateText, value); }
+    public string Greeting { get => _greeting; private set => Set(ref _greeting, value); }
+    public string MetaVersion { get => _metaVersion; private set => Set(ref _metaVersion, value); }
+    public string MetaLoader { get => _metaLoader; private set => Set(ref _metaLoader, value); }
+    public string MetaMods { get => _metaMods; private set => Set(ref _metaMods, value); }
+    public string MetaMemory { get => _metaMemory; private set => Set(ref _metaMemory, value); }
+    public bool HasSelection { get => _hasSelection; private set => Set(ref _hasSelection, value); }
 
     private async Task LoadAsync()
     {
@@ -194,6 +216,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             _ => "离线号"
         };
         DateText = DateTime.Now.ToString("yyyy.MM.dd dddd");
+        UpdateGreeting();
         Status = Versions.Count == 0 ? "一个版本都没装，先去下载页装一个" : "随时可以开";
         if (app.Launch.IsRunning)
         {
@@ -245,7 +268,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         if (_revealed) return;
         _revealed = true;
 
-        var items = new Control[] { TopBar, TitleBlock, RuleRow, SubText, VersionRow, DollFrame, AccountBlock, LaunchBlock, BottomBar };
+        var items = new Control[] { TopBar, VersionRow, TitleBlock, RuleRow, MetaChips, LaunchBlock, AccountBlock, BottomBar };
         foreach (var control in items)
         {
             control.Transitions = new Transitions
@@ -253,7 +276,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 new DoubleTransition
                 {
                     Property = OpacityProperty,
-                    Duration = TimeSpan.FromMilliseconds(460),
+                    Duration = TimeSpan.FromMilliseconds(320),
                     Easing = new CubicEaseOut()
                 }
             };
@@ -261,7 +284,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
 
         for (var i = 0; i < items.Length; i++)
         {
-            await Task.Delay(55);
+            await Task.Delay(35);
             items[i].Opacity = 1;
         }
     }
@@ -273,6 +296,11 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             InstanceTitle = "还没选实例";
             InstanceSub = "先挑个实例，就能开";
             Meta = "";
+            MetaVersion = "";
+            MetaLoader = "";
+            MetaMods = "";
+            MetaMemory = "";
+            HasSelection = false;
             if (!_launchBusy && !_gameRunning) LaunchSub = "先挑个实例";
             return;
         }
@@ -284,6 +312,11 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var memory = LauncherApp.I.Initialized ? LauncherApp.I.Settings.MemoryMb : 0;
         Meta = $"{version.MinecraftVersion}，{version.LoaderName}，{version.ModCount} 个 Mod" +
                (memory > 0 ? $"，内存 {memory} MB" : "");
+        MetaVersion = version.MinecraftVersion;
+        MetaLoader = version.LoaderName;
+        MetaMods = $"{version.ModCount} 个 Mod";
+        MetaMemory = memory > 0 ? $"内存 {memory} MB" : "";
+        HasSelection = true;
     }
 
     private void StartJavaPolling()
@@ -418,6 +451,15 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             "nide" => "统一通行证",
             _ => "离线号"
         };
+        UpdateGreeting();
+    }
+
+    /// <summary>按时间段给一句问候，名字跟着当前账号走。</summary>
+    private void UpdateGreeting()
+    {
+        var hour = DateTime.Now.Hour;
+        var part = hour < 5 ? "夜深了" : hour < 11 ? "早上好" : hour < 13 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
+        Greeting = $"{part}，{AccountName}";
     }
 
     private async void SwitchSkin_Click(object? sender, RoutedEventArgs e)
