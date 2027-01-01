@@ -39,6 +39,10 @@
   <SolidColorBrush x:Key="WarnBrush" Color="#F0C86A" />
   <SolidColorBrush x:Key="SuccessBrush" Color="#7BD88F" />
   <SolidColorBrush x:Key="InfoBrush" Color="#7FB5F0" />
+  <!-- 语义色用作小字时的文字色，浅色主题下会由 ThemeService 换成更深的一档 -->
+  <SolidColorBrush x:Key="DangerTextBrush" Color="#F07A7A" />
+  <SolidColorBrush x:Key="WarnTextBrush" Color="#F0C86A" />
+  <SolidColorBrush x:Key="InfoTextBrush" Color="#7FB5F0" />
 
   <!-- 杂项 -->
   <SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />

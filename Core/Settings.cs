@@ -290,7 +290,7 @@ public sealed class AppSettings
         CurseForgeProxyUrl = "";
         CurseForgeProxyToken = "";
         MemoryMb = Math.Clamp(MemoryMb, 512, 65536);
-        WindowWidth = Math.Clamp(WindowWidth, 920, 4096);
+        WindowWidth = Math.Clamp(WindowWidth, 880, 4096);
         WindowHeight = Math.Clamp(WindowHeight, 560, 2400);
         FeaturedTitle = (FeaturedTitle ?? "").Trim();
         if (FeaturedTitle.Length > 48) FeaturedTitle = FeaturedTitle[..48];

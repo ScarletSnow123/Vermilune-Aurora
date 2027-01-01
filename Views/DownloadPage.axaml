@@ -39,7 +39,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,*" Margin="34,22,34,18">
+  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="34,22,34,18">
 
     <!-- 页头：标题和现状统计在左，页面级操作在右 -->
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="18" Margin="0,0,0,14">
@@ -65,33 +65,33 @@
       </StackPanel>
     </Border>
 
-    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+    <!-- MC 本体搜索：和社区页一样占满整行，窄窗口下也不会被挤扁 -->
+    <Border Grid.Row="2" Classes="v2Toolbar" Margin="0,0,0,10" IsVisible="{Binding #VersionPanel.IsVisible}">
+      <Grid ColumnDefinitions="*,108,Auto" ColumnSpacing="8">
+        <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="版本号，如 1.21.4"
+                 TextChanged="Search_Changed" />
+        <ComboBox Grid.Column="1" x:Name="TypeBox" Classes="v2Combo" SelectedIndex="0"
+                  SelectionChanged="Type_Changed">
+          <ComboBoxItem Content="全都看" Tag="all" />
+          <ComboBoxItem Content="正式版" Tag="release" />
+          <ComboBoxItem Content="快照" Tag="snapshot" />
+        </ComboBox>
+        <TextBlock Grid.Column="2" x:Name="CountText" Classes="v2Caption" VerticalAlignment="Center"
+                   MinWidth="36" TextAlignment="Right" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
       <Grid Grid.Column="0" RowDefinitions="*,Auto">
 
         <Grid Grid.Row="0">
 
           <!-- ===================== MC 本体 ===================== -->
           <Grid x:Name="VersionPanel">
-            <Grid RowDefinitions="Auto,*" RowSpacing="10">
-
-              <!-- 搜索和版本筛选 -->
-              <Border Classes="v2Toolbar">
-                <Grid ColumnDefinitions="*,136,Auto" ColumnSpacing="8">
-                  <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="输入版本号，如 1.21.4"
-                           TextChanged="Search_Changed" />
-                  <ComboBox Grid.Column="1" x:Name="TypeBox" Classes="v2Combo" SelectedIndex="0"
-                            SelectionChanged="Type_Changed">
-                    <ComboBoxItem Content="全都看" Tag="all" />
-                    <ComboBoxItem Content="正式版" Tag="release" />
-                    <ComboBoxItem Content="快照" Tag="snapshot" />
-                  </ComboBox>
-                  <TextBlock Grid.Column="2" x:Name="CountText" Classes="v2Caption" VerticalAlignment="Center"
-                             MinWidth="36" TextAlignment="Right" />
-                </Grid>
-              </Border>
+            <Grid RowDefinitions="*">
 
               <!-- 版本列表 -->
-              <Border Grid.Row="1" Classes="v2CardFlush">
+              <Border Grid.Row="0" Classes="v2CardFlush">
                 <ListBox x:Name="VersionList" Classes="v2List" Margin="6,6,6,4"
                          SelectionChanged="Version_SelectionChanged"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -143,7 +143,7 @@
               </Border>
 
               <!-- 左边结果，右边详情 -->
-              <Grid Grid.Row="1" ColumnDefinitions="*,330" ColumnSpacing="16">
+              <Grid Grid.Row="1" ColumnDefinitions="*,310" ColumnSpacing="14">
                 <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
 
                   <!-- MC 百科那边也有：社区搜索的补充建议；有结果才出现，新搜索先藏起来 -->
@@ -567,8 +567,9 @@
       </Grid>
 
       <!-- 右侧：安装详情 + 任务（只在“MC 本体”页显示） -->
-      <Grid x:Name="McSidePanel" Grid.Column="1" Width="360" Margin="20,0,0,0"
-            RowDefinitions="Auto,Auto" RowSpacing="12">
+      <ScrollViewer x:Name="McSidePanel" Grid.Column="1" Width="320" Margin="16,0,0,0"
+                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
 
         <Border Classes="v2Card">
           <StackPanel Spacing="12">
@@ -732,7 +733,8 @@
             </ScrollViewer>
           </Grid>
         </Border>
-      </Grid>
+        </Grid>
+      </ScrollViewer>
     </Grid>
   </Grid>
 </UserControl>

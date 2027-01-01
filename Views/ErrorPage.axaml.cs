@@ -5,8 +5,11 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Avalonia.Media;
 using Vermilune.Core;
 
@@ -34,6 +37,7 @@ public partial class ErrorPage : UserControl
         InitializeComponent();
         Loaded += (_, _) => Reload();
         Unloaded += (_, _) => _cts?.Cancel();
+        SizeChanged += (_, _) => ResetScrolls();
     }
 
     private void Reload()
@@ -447,5 +451,16 @@ public partial class ErrorPage : UserControl
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    /// <summary>窗口尺寸变化时列表和右栏容易被焦点带偏，这里回到顶部，避免首行被裁掉。</summary>
+    private void ResetScrolls()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var viewer = FindingList?.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            if (viewer is not null) viewer.Offset = new Vector(0, 0);
+            if (SideScroll is not null) SideScroll.Offset = new Vector(0, 0);
+        }, DispatcherPriority.Background);
     }
 }

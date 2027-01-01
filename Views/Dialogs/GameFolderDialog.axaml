@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.GameFolderDialog"
         x:CompileBindings="False"
-        Width="940" Height="640" CanResize="False"
+        Width="860" Height="600" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent">

@@ -44,7 +44,7 @@
     </Grid>
 
     <!-- 主体 -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,340" Margin="34,0,34,0">
+    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="*,340" Margin="34,0,34,0">
 
       <!-- 左：大字与实例 -->
       <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto,*" VerticalAlignment="Center">
@@ -64,7 +64,7 @@
 
         <StackPanel x:Name="VersionRow" Grid.Row="4" Spacing="8" Margin="0,26,0,0" Opacity="0">
           <TextBlock Classes="micro" Text="挑个实例" />
-          <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}"
+          <ComboBox x:Name="VersionSelector" ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}"
                     HorizontalAlignment="Left" MinWidth="420" Height="38"
                     CornerRadius="0" Background="Transparent" BorderThickness="0,0,0,1"
                     BorderBrush="{DynamicResource StrokeStrongBrush}" Padding="0">

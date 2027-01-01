@@ -15,7 +15,7 @@
         <ControlTemplate>
           <Border Name="Bd" Background="{DynamicResource SurfaceBrush}"
                   BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
-                  CornerRadius="8" Padding="13,11">
+                  CornerRadius="8" Padding="11,9">
             <ContentPresenter Content="{TemplateBinding Content}"
                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
           </Border>
@@ -66,7 +66,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*" Margin="34,22,34,18">
+  <Grid RowDefinitions="Auto,*" Margin="34,22,34,18" ClipToBounds="True">
 
     <!-- 页头 -->
     <StackPanel Spacing="2">
@@ -74,10 +74,10 @@
       <TextBlock Classes="v2PageSub" Text="选择联机方式。" />
     </StackPanel>
 
-    <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="18" Margin="0,16,0,0">
+    <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="18" Margin="0,12,0,0">
 
       <!-- 左栏：三选一模式区 + 当前模式的表单 -->
-      <Grid RowDefinitions="Auto,*" RowSpacing="12">
+      <Grid RowDefinitions="Auto,*" RowSpacing="10">
 
         <Grid ColumnDefinitions="*,10,*,10,*">
           <RadioButton x:Name="ModeServerRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="server"
@@ -130,8 +130,8 @@
           <StackPanel Spacing="12">
 
             <!-- 方案一：自己开服 -->
-            <Border x:Name="ServerPanel" Classes="v2Card">
-              <StackPanel Spacing="14">
+            <Border x:Name="ServerPanel" Classes="v2Card" Padding="14">
+              <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                   <TextBlock Classes="v2CardTitle" Text="开服设置" />
                   <TextBlock Grid.Column="1" Classes="v2Caption" Text="运行状态与日志见右侧。"

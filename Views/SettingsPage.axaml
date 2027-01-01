@@ -36,7 +36,7 @@
       <TextBlock Classes="v2PageSub" Text="更改自动保存。" />
     </StackPanel>
 
-    <Grid Grid.Row="1" ColumnDefinitions="190,16,*">
+    <Grid Grid.Row="1" ColumnDefinitions="180,16,*">
 
       <!-- 左栏：固定宽度的分类导航 -->
       <Border Classes="v2SideNav" VerticalAlignment="Top">
@@ -101,21 +101,21 @@
                 </Border>
 
                 <Border Classes="v2Row">
-                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
                       <TextBlock Classes="v2SettingName" Text="自定义颜色" />
                       <TextBlock Classes="v2Caption" Text="手动调整自定义颜色。" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="8" Width="320" VerticalAlignment="Center">
+                    <StackPanel Spacing="8" MaxWidth="420" HorizontalAlignment="Stretch">
                       <Grid ColumnDefinitions="18,*,34" RowDefinitions="Auto,Auto,Auto" RowSpacing="2" ColumnSpacing="6">
                         <TextBlock Text="R" Classes="v2Mono" VerticalAlignment="Center" />
-                        <Slider Grid.Column="1" x:Name="RedSlider" Minimum="0" Maximum="255" Height="26" ValueChanged="Color_Changed" />
+                        <Slider Grid.Column="1" x:Name="RedSlider" Minimum="0" Maximum="255" Height="34" ValueChanged="Color_Changed" />
                         <TextBlock Grid.Column="2" x:Name="RedText" Classes="v2Mono" VerticalAlignment="Center" TextAlignment="Right" />
                         <TextBlock Grid.Row="1" Text="G" Classes="v2Mono" VerticalAlignment="Center" />
-                        <Slider Grid.Row="1" Grid.Column="1" x:Name="GreenSlider" Minimum="0" Maximum="255" Height="26" ValueChanged="Color_Changed" />
+                        <Slider Grid.Row="1" Grid.Column="1" x:Name="GreenSlider" Minimum="0" Maximum="255" Height="34" ValueChanged="Color_Changed" />
                         <TextBlock Grid.Row="1" Grid.Column="2" x:Name="GreenText" Classes="v2Mono" VerticalAlignment="Center" TextAlignment="Right" />
                         <TextBlock Grid.Row="2" Text="B" Classes="v2Mono" VerticalAlignment="Center" />
-                        <Slider Grid.Row="2" Grid.Column="1" x:Name="BlueSlider" Minimum="0" Maximum="255" Height="26" ValueChanged="Color_Changed" />
+                        <Slider Grid.Row="2" Grid.Column="1" x:Name="BlueSlider" Minimum="0" Maximum="255" Height="34" ValueChanged="Color_Changed" />
                         <TextBlock Grid.Row="2" Grid.Column="2" x:Name="BlueText" Classes="v2Mono" VerticalAlignment="Center" TextAlignment="Right" />
                       </Grid>
                       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -125,14 +125,14 @@
                         <Button Grid.Column="2" Classes="v2Soft" Content="应用" Click="ApplyColor_Click" />
                       </Grid>
                     </StackPanel>
-                  </Grid>
+                  </StackPanel>
                 </Border>
 
                 <Border Classes="v2Row">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="字体" />
-                      <TextBlock Classes="v2Caption" Text="同时更换标题与正文字体。" />
+                      <TextBlock Classes="v2Caption" Text="标题与正文字体。" />
                     </StackPanel>
                     <ComboBox Grid.Column="1" x:Name="FontBox" Classes="v2Combo" Width="240"
                               VerticalAlignment="Center" SelectionChanged="Font_Changed" />
@@ -154,117 +154,120 @@
                   </Border>
 
                   <Border Classes="v2Row">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="v2SettingName" Text="基础配色" />
-                        <TextBlock Classes="v2Caption" Text="窗口、面板、描边与底栏。" />
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="v2SettingName" Text="基础配色" />
+                      <TextBlock Classes="v2Caption" Text="窗口、面板、描边与底栏。" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8"
+                          MaxWidth="480" HorizontalAlignment="Stretch">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="v2Caption" Text="窗口背景" />
+                        <ColorPicker x:Name="TCWindowBg" Tag="CustomWindowBg" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
                       </StackPanel>
-                      <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto"
-                            ColumnSpacing="10" RowSpacing="8" VerticalAlignment="Center">
-                        <StackPanel Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="窗口背景" />
-                          <ColorPicker x:Name="TCWindowBg" Tag="CustomWindowBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="面板" />
-                          <ColorPicker x:Name="TCSurface" Tag="CustomSurface" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="二级面板" />
-                          <ColorPicker x:Name="TCSurface2" Tag="CustomSurface2" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="三级面板" />
-                          <ColorPicker x:Name="TCSurface3" Tag="CustomSurface3" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="描边" />
-                          <ColorPicker x:Name="TCStroke" Tag="CustomStroke" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="粗描边" />
-                          <ColorPicker x:Name="TCStrokeStrong" Tag="CustomStrokeStrong" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="底栏背景" />
-                          <ColorPicker x:Name="TCBarBg" Tag="CustomBarBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="3" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="背景遮罩" />
-                          <ColorPicker x:Name="TCBackdrop" Tag="CustomBackdropTint" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                      </Grid>
+                      <StackPanel Spacing="4" Grid.Column="1">
+                        <TextBlock Classes="v2Caption" Text="面板" />
+                        <ColorPicker x:Name="TCSurface" Tag="CustomSurface" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Column="2">
+                        <TextBlock Classes="v2Caption" Text="二级面板" />
+                        <ColorPicker x:Name="TCSurface2" Tag="CustomSurface2" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Column="3">
+                        <TextBlock Classes="v2Caption" Text="三级面板" />
+                        <ColorPicker x:Name="TCSurface3" Tag="CustomSurface3" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Row="1">
+                        <TextBlock Classes="v2Caption" Text="描边" />
+                        <ColorPicker x:Name="TCStroke" Tag="CustomStroke" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Row="1" Grid.Column="1">
+                        <TextBlock Classes="v2Caption" Text="粗描边" />
+                        <ColorPicker x:Name="TCStrokeStrong" Tag="CustomStrokeStrong" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Row="1" Grid.Column="2">
+                        <TextBlock Classes="v2Caption" Text="底栏背景" />
+                        <ColorPicker x:Name="TCBarBg" Tag="CustomBarBg" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Row="1" Grid.Column="3">
+                        <TextBlock Classes="v2Caption" Text="背景遮罩" />
+                        <ColorPicker x:Name="TCBackdrop" Tag="CustomBackdropTint" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
                     </Grid>
-                  </Border>
+                  </StackPanel>
+                </Border>
 
                   <Border Classes="v2Row">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="v2SettingName" Text="文字颜色" />
-                        <TextBlock Classes="v2Caption" Text="分别设置标题、副标题、正文与小字颜色。" />
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="v2SettingName" Text="文字颜色" />
+                      <TextBlock Classes="v2Caption" Text="分别设置标题、副标题、正文与小字颜色。" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8"
+                          MaxWidth="480" HorizontalAlignment="Stretch">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="v2Caption" Text="标题" />
+                        <ColorPicker x:Name="TCTitle" Tag="CustomTitleText" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
                       </StackPanel>
-                      <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
-                        <StackPanel Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="标题" />
-                          <ColorPicker x:Name="TCTitle" Tag="CustomTitleText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="副标题" />
-                          <ColorPicker x:Name="TCSub" Tag="CustomSubText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="正文" />
-                          <ColorPicker x:Name="TCBody" Tag="CustomBodyText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="小字" />
-                          <ColorPicker x:Name="TCMuted" Tag="CustomMutedText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                      </Grid>
+                      <StackPanel Spacing="4" Grid.Column="1">
+                        <TextBlock Classes="v2Caption" Text="副标题" />
+                        <ColorPicker x:Name="TCSub" Tag="CustomSubText" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Column="2">
+                        <TextBlock Classes="v2Caption" Text="正文" />
+                        <ColorPicker x:Name="TCBody" Tag="CustomBodyText" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Column="3">
+                        <TextBlock Classes="v2Caption" Text="小字" />
+                        <ColorPicker x:Name="TCMuted" Tag="CustomMutedText" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
                     </Grid>
-                  </Border>
+                  </StackPanel>
+                </Border>
 
                   <Border Classes="v2Row">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="v2SettingName" Text="日志面板" />
-                        <TextBlock Classes="v2Caption" Text="联机与任务日志面板。" />
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="v2SettingName" Text="日志面板" />
+                      <TextBlock Classes="v2Caption" Text="联机与任务日志面板。" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8"
+                          MaxWidth="480" HorizontalAlignment="Stretch">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="v2Caption" Text="日志背景" />
+                        <ColorPicker x:Name="TCLogBg" Tag="CustomLogBg" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
                       </StackPanel>
-                      <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
-                        <StackPanel Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="日志背景" />
-                          <ColorPicker x:Name="TCLogBg" Tag="CustomLogBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="日志文字" />
-                          <ColorPicker x:Name="TCLogText" Tag="CustomLogText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                      </Grid>
+                      <StackPanel Spacing="4" Grid.Column="1">
+                        <TextBlock Classes="v2Caption" Text="日志文字" />
+                        <ColorPicker x:Name="TCLogText" Tag="CustomLogText" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
                     </Grid>
-                  </Border>
+                  </StackPanel>
+                </Border>
 
                   <Border Classes="v2Row">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="v2SettingName" Text="启动画面" />
-                        <TextBlock Classes="v2Caption" Text="启动画面卡片的配色。" />
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="v2SettingName" Text="启动画面" />
+                      <TextBlock Classes="v2Caption" Text="启动画面卡片的配色。" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8"
+                          MaxWidth="480" HorizontalAlignment="Stretch">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="v2Caption" Text="背景" />
+                        <ColorPicker x:Name="TCSplashBg" Tag="CustomSplashBg" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
                       </StackPanel>
-                      <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
-                        <StackPanel Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="背景" />
-                          <ColorPicker x:Name="TCSplashBg" Tag="CustomSplashBg" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="标题" />
-                          <ColorPicker x:Name="TCSplashTitle" Tag="CustomSplashTitle" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4" Width="96">
-                          <TextBlock Classes="v2Caption" Text="正文和小字" />
-                          <ColorPicker x:Name="TCSplashText" Tag="CustomSplashText" Width="96" Height="26" ColorChanged="ThemeColor_Changed" />
-                        </StackPanel>
-                      </Grid>
+                      <StackPanel Spacing="4" Grid.Column="1">
+                        <TextBlock Classes="v2Caption" Text="标题" />
+                        <ColorPicker x:Name="TCSplashTitle" Tag="CustomSplashTitle" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
+                      <StackPanel Spacing="4" Grid.Column="2">
+                        <TextBlock Classes="v2Caption" Text="正文和小字" />
+                        <ColorPicker x:Name="TCSplashText" Tag="CustomSplashText" Height="26" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                      </StackPanel>
                     </Grid>
-                  </Border>
+                  </StackPanel>
+                </Border>
 
                   <Border Classes="v2Row">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -317,36 +320,36 @@
                   </Border>
 
                   <Border Classes="v2Row">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="v2SettingName" Text="边栏配色" />
-                        <TextBlock Classes="v2Caption" Text="分别设置背景、文字与图标颜色。" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
-                          <StackPanel Spacing="4" Width="96">
-                            <TextBlock Classes="v2Caption" Text="背景" />
-                            <ColorPicker x:Name="RailBgPicker" Width="96" Height="28" />
-                            <TextBox x:Name="RailBgBox" Classes="v2Input" Watermark="#0E1013" />
-                          </StackPanel>
-                          <StackPanel Grid.Column="1" Spacing="4" Width="96">
-                            <TextBlock Classes="v2Caption" Text="文字" />
-                            <ColorPicker x:Name="RailTextPicker" Width="96" Height="28" />
-                            <TextBox x:Name="RailTextBox" Classes="v2Input" Watermark="#9AA8B0" />
-                          </StackPanel>
-                          <StackPanel Grid.Column="2" Spacing="4" Width="96">
-                            <TextBlock Classes="v2Caption" Text="图标" />
-                            <ColorPicker x:Name="RailIconPicker" Width="96" Height="28" />
-                            <TextBox x:Name="RailIconBox" Classes="v2Input" Watermark="#9AA8B0" />
-                          </StackPanel>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                          <Button Classes="v2Soft" Content="应用" Click="ApplyRailColors_Click" />
-                          <Button Classes="v2Ghost" Content="恢复默认" Click="ResetRailColors_Click" />
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="v2SettingName" Text="边栏配色" />
+                      <TextBlock Classes="v2Caption" Text="分别设置背景、文字与图标颜色。" />
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" MaxWidth="480" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="4">
+                          <TextBlock Classes="v2Caption" Text="背景" />
+                          <ColorPicker x:Name="RailBgPicker" Height="28" HorizontalAlignment="Stretch" />
+                          <TextBox x:Name="RailBgBox" Classes="v2Input" Watermark="#0E1013" />
                         </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                          <TextBlock Classes="v2Caption" Text="文字" />
+                          <ColorPicker x:Name="RailTextPicker" Height="28" HorizontalAlignment="Stretch" />
+                          <TextBox x:Name="RailTextBox" Classes="v2Input" Watermark="#9AA8B0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                          <TextBlock Classes="v2Caption" Text="图标" />
+                          <ColorPicker x:Name="RailIconPicker" Height="28" HorizontalAlignment="Stretch" />
+                          <TextBox x:Name="RailIconBox" Classes="v2Input" Watermark="#9AA8B0" />
+                        </StackPanel>
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="v2Soft" Content="应用" Click="ApplyRailColors_Click" />
+                        <Button Classes="v2Ghost" Content="恢复默认" Click="ResetRailColors_Click" />
                       </StackPanel>
-                    </Grid>
-                  </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -378,20 +381,21 @@
                 </Border>
 
                 <Border Classes="v2Row">
-                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
                       <TextBlock Classes="v2SettingName" Text="自定义背景" />
                       <TextBlock x:Name="BgPathText" Classes="v2Caption" Text="支持图片、GIF、WebP 与 HTML。"
                                  TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="360" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <WrapPanel>
                       <CheckBox x:Name="RandomBgCheck" Classes="v2Check" Content="每次启动随机"
-                                VerticalAlignment="Center" Checked="RandomBg_Changed" Unchecked="RandomBg_Changed" />
-                      <Button Classes="v2Soft" Content="挑一张" Click="ChooseBg_Click" />
-                      <Button Classes="v2Ghost" Content="打开文件夹" Click="OpenBgFolder_Click" />
-                      <Button Classes="v2Ghost" Content="清除" Click="ClearBg_Click" />
-                    </StackPanel>
-                  </Grid>
+                                VerticalAlignment="Center" Margin="0,0,12,4"
+                                Checked="RandomBg_Changed" Unchecked="RandomBg_Changed" />
+                      <Button Classes="v2Soft" Content="挑一张" Click="ChooseBg_Click" Margin="0,0,8,4" />
+                      <Button Classes="v2Ghost" Content="打开文件夹" Click="OpenBgFolder_Click" Margin="0,0,8,4" />
+                      <Button Classes="v2Ghost" Content="清除" Click="ClearBg_Click" Margin="0,0,0,4" />
+                    </WrapPanel>
+                  </StackPanel>
                 </Border>
 
                 <Border Classes="v2Row">
@@ -569,9 +573,9 @@
                       <TextBlock Classes="v2Caption" Text="为游戏分配内存，不超过物理内存。" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                      <Slider x:Name="MemorySlider" Width="220" Minimum="1024" Maximum="16384" TickFrequency="256"
+                      <Slider x:Name="MemorySlider" Width="200" Minimum="1024" Maximum="16384" TickFrequency="256"
                               IsSnapToTickEnabled="True" ValueChanged="Memory_Changed" />
-                      <TextBlock x:Name="MemoryText" Classes="v2Mono" Width="72" VerticalAlignment="Center" TextAlignment="Right" />
+                      <TextBlock x:Name="MemoryText" Classes="v2Mono" Width="64" VerticalAlignment="Center" TextAlignment="Right" />
                     </StackPanel>
                   </Grid>
                 </Border>

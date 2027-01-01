@@ -6,8 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -57,6 +59,11 @@ public partial class SyncPage : UserControl
         PathList.ItemsSource = _paths;
         DetectedList.ItemsSource = _detected;
         Loaded += (_, _) => Load();
+        SizeChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (LeftScroll is not null) LeftScroll.Offset = new Vector(0, 0);
+            if (DetectedScroll is not null) DetectedScroll.Offset = new Vector(0, 0);
+        }, DispatcherPriority.Background);
     }
 
     private void Load()

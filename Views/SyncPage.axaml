@@ -14,7 +14,7 @@
     <Grid Grid.Row="1" ColumnDefinitions="5*,6*" ColumnSpacing="18" Margin="0,16,0,0">
 
       <!-- 左栏：来源和目标、游戏设置、自定义路径 -->
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <ScrollViewer x:Name="LeftScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="10">
 
           <!-- 来源和目标 -->
@@ -24,7 +24,7 @@
 
               <Grid ColumnDefinitions="*,12,*">
                 <StackPanel Spacing="6">
-                  <TextBlock Classes="v2Label" Text="源实例（以它的数据为准）" />
+                  <TextBlock Classes="v2Label" Text="源实例（数据来源）" />
                   <ComboBox x:Name="SourceBox" Classes="v2Combo" SelectionChanged="Source_Changed">
                     <ComboBox.ItemTemplate>
                       <DataTemplate>
@@ -115,7 +115,7 @@
                       VerticalAlignment="Center" />
             </Grid>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Grid.Row="1" x:Name="DetectedScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <ItemsControl x:Name="DetectedList" Margin="0,0,0,4">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>

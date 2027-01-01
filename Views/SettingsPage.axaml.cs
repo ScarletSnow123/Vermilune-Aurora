@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -11,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -29,6 +31,10 @@ public partial class SettingsPage : UserControl
         InitializeComponent();
         Loaded += (_, _) => LoadSettings();
         AddHandler(KeyDownEvent, OnShortcutCaptureKey, RoutingStrategies.Tunnel, handledEventsToo: true);
+        SizeChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (ContentScroll is not null) ContentScroll.Offset = new Vector(0, 0);
+        }, DispatcherPriority.Background);
     }
 
     private AppSettings Settings => LauncherApp.I.Settings;

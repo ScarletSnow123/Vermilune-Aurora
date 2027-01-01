@@ -4,7 +4,7 @@
         x:CompileBindings="False"
         Title="Vermilune Aurora"
         Width="1200" Height="760"
-        MinWidth="920" MinHeight="560"
+        MinWidth="880" MinHeight="560"
         Background="{StaticResource WindowBgBrush}"
         FontFamily="{DynamicResource UiFont}"
         ExtendClientAreaToDecorationsHint="True"

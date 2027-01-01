@@ -116,10 +116,8 @@
       <Button Classes="statBtn" Click="FilterCritical_Click" ToolTip.Tip="仅显示严重项">
         <Border Classes="v2Stat">
           <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-              <Ellipse Width="6" Height="6" Fill="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="v2StatLabel" Text="严重" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </Grid>
+            <TextBlock Classes="v2StatLabel" Text="严重" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                        Foreground="{DynamicResource DangerTextBrush}" FontWeight="SemiBold" />
             <TextBlock x:Name="CriticalCountText" Classes="v2StatValue" Text="—" />
           </StackPanel>
         </Border>
@@ -127,10 +125,8 @@
       <Button Grid.Column="1" Classes="statBtn" Click="FilterWarning_Click" ToolTip.Tip="仅显示警告项">
         <Border Classes="v2Stat">
           <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-              <Ellipse Width="6" Height="6" Fill="{DynamicResource WarnBrush}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="v2StatLabel" Text="警告" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </Grid>
+            <TextBlock Classes="v2StatLabel" Text="警告" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                        Foreground="{DynamicResource WarnTextBrush}" FontWeight="SemiBold" />
             <TextBlock x:Name="WarningCountText" Classes="v2StatValue" Text="—" />
           </StackPanel>
         </Border>
@@ -138,10 +134,8 @@
       <Button Grid.Column="2" Classes="statBtn" Click="FilterInfo_Click" ToolTip.Tip="仅显示提示项">
         <Border Classes="v2Stat">
           <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-              <Ellipse Width="6" Height="6" Fill="{DynamicResource InfoBrush}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="v2StatLabel" Text="信息" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </Grid>
+            <TextBlock Classes="v2StatLabel" Text="信息" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                        Foreground="{DynamicResource InfoTextBrush}" FontWeight="SemiBold" />
             <TextBlock x:Name="InfoCountText" Classes="v2StatValue" Text="—" />
           </StackPanel>
         </Border>
@@ -149,10 +143,8 @@
       <Button Grid.Column="3" Classes="statBtn" Click="OpenModsFolder_Click" ToolTip.Tip="打开 Mods 文件夹">
         <Border Classes="v2Stat">
           <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-              <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="v2StatLabel" Text="Mod" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </Grid>
+            <TextBlock Classes="v2StatLabel" Text="Mod" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextSubBrush}" FontWeight="SemiBold" />
             <TextBlock x:Name="ModCountText" Classes="v2StatValue" Text="—" />
           </StackPanel>
         </Border>
@@ -160,10 +152,8 @@
       <Button Grid.Column="4" Classes="statBtn" Click="FilterDependency_Click" ToolTip.Tip="搜索「前置」相关报错">
         <Border Classes="v2Stat">
           <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-              <Ellipse Width="6" Height="6" Fill="{DynamicResource WarnBrush}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="v2StatLabel" Text="前置缺失" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </Grid>
+            <TextBlock Classes="v2StatLabel" Text="前置缺失" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                        Foreground="{DynamicResource WarnTextBrush}" FontWeight="SemiBold" />
             <TextBlock x:Name="DependencyCountText" Classes="v2StatValue" Text="—" />
           </StackPanel>
         </Border>
@@ -171,10 +161,8 @@
       <Button Grid.Column="5" Classes="statBtn" Click="OpenCrashFolder_Click" ToolTip.Tip="打开崩溃报告文件夹">
         <Border Classes="v2Stat">
           <StackPanel Spacing="2">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-              <Ellipse Width="6" Height="6" Fill="{DynamicResource DangerBrush}" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="v2StatLabel" Text="最近崩溃" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            </Grid>
+            <TextBlock Classes="v2StatLabel" Text="最近崩溃" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                        Foreground="{DynamicResource DangerTextBrush}" FontWeight="SemiBold" />
             <TextBlock x:Name="CrashCountText" Classes="v2StatValue" Text="—" />
           </StackPanel>
         </Border>
@@ -197,7 +185,7 @@
     </Grid>
 
     <!-- 主体：左边分析结果，右边辅助信息 -->
-    <Grid Grid.Row="3" ColumnDefinitions="*,14,320" Margin="0,12,0,0">
+    <Grid Grid.Row="3" ColumnDefinitions="*,14,300" Margin="0,12,0,0">
 
       <!-- 左栏：报错条目列表 -->
       <Border Classes="v2CardFlush">
@@ -211,7 +199,7 @@
           </Grid>
 
           <Grid Grid.Row="1">
-            <ListBox x:Name="FindingList" Classes="v2List"
+            <ListBox x:Name="FindingList" Classes="v2List" AutoScrollToSelectedItem="False"
                      KeyboardNavigation.TabNavigation="Continue"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -338,7 +326,7 @@
       </Border>
 
       <!-- 右栏：辅助信息，放不下时自己滚动 -->
-      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <ScrollViewer Grid.Column="2" x:Name="SideScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="10">
 
           <!-- 自动分析 -->

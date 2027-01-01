@@ -183,6 +183,9 @@ public static class ThemeService
         SetBrush("TrackBrush", IsLightVariant ? "#22000000" : "#22FFFFFF");
         SetBrush("ScrollThumbBrush", IsLightVariant ? "#40000000" : "#40FFFFFF");
         SetBrush("OverlayBrush", IsLightVariant ? "#33000000" : "#66000000");
+        SetBrush("DangerTextBrush", IsLightVariant ? "#C23B3B" : "#F07A7A");
+        SetBrush("WarnTextBrush", IsLightVariant ? "#9A5B00" : "#F0C86A");
+        SetBrush("InfoTextBrush", IsLightVariant ? "#2F6FB0" : "#7FB5F0");
     }
 
     private static void SetBrush(string key, string hex)

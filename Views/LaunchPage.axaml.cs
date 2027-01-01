@@ -45,9 +45,32 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         InitializeComponent();
         DataContext = this;
         Loaded += async (_, _) => { ApplyAvatarShape(); await LoadAsync(); };
+        SizeChanged += (_, _) => ApplyCompactLayout();
     }
 
     public ObservableCollection<VersionInfo> Versions { get; } = new();
+
+    /// <summary>窗口偏窄或侧栏展开时收一下账号区和标题，避免实例名和下拉被挤掉。</summary>
+    private void ApplyCompactLayout()
+    {
+        var narrow = Bounds.Width > 0 && Bounds.Width < 840;
+        if (HomeBody?.ColumnDefinitions.Count > 1)
+        {
+            var target = narrow ? 280 : 340;
+            if (Math.Abs(HomeBody.ColumnDefinitions[1].Width.Value - target) > 0.5)
+                HomeBody.ColumnDefinitions[1].Width = new GridLength(target);
+        }
+        if (VersionSelector is not null)
+        {
+            var min = narrow ? 260 : 420;
+            if (Math.Abs(VersionSelector.MinWidth - min) > 0.5) VersionSelector.MinWidth = min;
+        }
+        if (TitleBlock is not null)
+        {
+            var size = narrow ? 58 : 76;
+            if (Math.Abs(TitleBlock.FontSize - size) > 0.5) TitleBlock.FontSize = size;
+        }
+    }
 
     /// <summary>主页皮肤预览框的圆角样式，设置里一改就跟着变。</summary>
     public void ApplyAvatarShape()
