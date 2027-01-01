@@ -92,7 +92,7 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                       <Border Classes="v2Swatch" Background="#8FD6B4" Tag="#8FD6B4" ToolTip.Tip="早苗绿" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
                       <Border Classes="v2Swatch" Background="#F2A0B5" Tag="#F2A0B5" ToolTip.Tip="小觉粉" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
-                      <Border Classes="v2Swatch" Background="#E5B567" Tag="#E5B567" ToolTip.Tip="魔理沙黄" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
+                      <Border Classes="v2Swatch" Background="#E5B567" Tag="#E5B567" ToolTip.Tip="穰子黄" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
                       <Border Classes="v2Swatch" Background="#7FB5F0" Tag="#7FB5F0" ToolTip.Tip="baka蓝" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
                       <Border Classes="v2Swatch" Background="#B49BE8" Tag="#B49BE8" ToolTip.Tip="八云紫" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
                       <Border Classes="v2Swatch" Background="#EB6B6B" Tag="#EB6B6B" ToolTip.Tip="灵梦红" ToolTip.Placement="Top" ToolTip.VerticalOffset="-24" Focusable="True" KeyDown="Accent_KeyDown" PointerPressed="Accent_Click" />
