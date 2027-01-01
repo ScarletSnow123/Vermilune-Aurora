@@ -31,9 +31,9 @@ public sealed class MinecraftServerService : IDisposable
     public async Task StartAsync(VersionInfo version, int memoryMb, int port, bool eulaAccepted,
         bool whitelist, IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
-        if (!eulaAccepted) throw new InvalidOperationException("EULA 还没勾，先勾上再开服。");
+        if (!eulaAccepted) throw new InvalidOperationException("EULA 尚未同意，请先勾选后再开服。");
         if (version.Loader is not (LoaderKind.Vanilla or LoaderKind.Fabric))
-            throw new InvalidOperationException("一键开服只认原版和 Fabric。Forge、NeoForge、Quilt 得先用各自的服务端安装器装好。");
+            throw new InvalidOperationException("一键开服仅支持原版和 Fabric。Forge、NeoForge、Quilt 需先用各自的服务端安装器安装。");
         await StopAsync();
 
         var safeName = string.Concat(version.Id.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
@@ -60,7 +60,7 @@ public sealed class MinecraftServerService : IDisposable
         CopyInstanceMods(version, serverDir);
         StopStaleServerProcesses(serverDir);
         var java = LauncherApp.I.Java.Pick(version.JavaMajor, LauncherApp.I.Settings.JavaPath)
-                   ?? throw new InvalidOperationException($"开服得要 Java {version.JavaMajor} 或更高，先装一个。");
+                   ?? throw new InvalidOperationException($"需要 Java {version.JavaMajor} 或更高版本，请先安装。");
 
         var psi = new ProcessStartInfo
         {
@@ -87,11 +87,11 @@ public sealed class MinecraftServerService : IDisposable
         {
             if (ReferenceEquals(_process, process))
             {
-                LastError = $"服务端退出了，代码 {process.ExitCode}。";
+                LastError = $"服务端已退出，退出码 {process.ExitCode}。";
                 LogReceived?.Invoke(LastError);
             }
         };
-        if (!process.Start()) throw new InvalidOperationException("Minecraft 服务端没起来，去看看日志。");
+        if (!process.Start()) throw new InvalidOperationException("Minecraft 服务端启动失败，请查看日志。");
         _process = process;
         try { File.WriteAllText(Path.Combine(serverDir, ".server.pid"), process.Id.ToString()); } catch { }
         process.BeginOutputReadLine();
@@ -137,13 +137,13 @@ public sealed class MinecraftServerService : IDisposable
                 var loaders = await LauncherApp.I.Downloads.GetFabricLoadersAsync(version.MinecraftVersion, ct);
                 loader = loaders.FirstOrDefault(l => l.Stable)?.Version ?? loaders.FirstOrDefault()?.Version;
             }
-            if (string.IsNullOrWhiteSpace(loader)) throw new InvalidOperationException("Fabric Loader 版本没认出来。");
+            if (string.IsNullOrWhiteSpace(loader)) throw new InvalidOperationException("无法识别 Fabric Loader 版本。");
             var installer = await ResolveFabricInstallerAsync(ct);
             var url = $"https://meta.fabricmc.net/v2/versions/loader/{Uri.EscapeDataString(version.MinecraftVersion)}/{Uri.EscapeDataString(loader)}/{Uri.EscapeDataString(installer)}/server/jar";
             var target = Path.Combine(serverDir, "fabric-server.jar");
             if (!File.Exists(target) || new FileInfo(target).Length < 1024 * 100)
             {
-                progress?.Report(new DownloadProgress { Stage = "在下 Fabric 服务端", Detail = loader });
+                progress?.Report(new DownloadProgress { Stage = "正在下载 Fabric 服务端", Detail = loader });
                 await HttpService.DownloadFileAsync(url, target, "", null, ct, 3);
             }
             return target;
@@ -154,16 +154,16 @@ public sealed class MinecraftServerService : IDisposable
         var entry = (manifest?["versions"] as JsonArray)?.OfType<JsonObject>()
             .FirstOrDefault(v => string.Equals(v["id"]?.GetValue<string>(), version.MinecraftVersion, StringComparison.OrdinalIgnoreCase));
         var versionUrl = entry?["url"]?.GetValue<string>() ?? "";
-        if (string.IsNullOrWhiteSpace(versionUrl)) throw new InvalidOperationException("原版服务端的信息没拿到。");
+        if (string.IsNullOrWhiteSpace(versionUrl)) throw new InvalidOperationException("获取原版服务端信息失败。");
         var versionJson = JsonNode.Parse(await HttpService.GetStringAsync(versionUrl, ct)) as JsonObject;
         var server = versionJson?["downloads"]?["server"];
         var serverUrl = server?["url"]?.GetValue<string>() ?? "";
         var sha1 = server?["sha1"]?.GetValue<string>() ?? "";
-        if (string.IsNullOrWhiteSpace(serverUrl)) throw new InvalidOperationException("这个 Minecraft 版本没有服务端可以下。");
+        if (string.IsNullOrWhiteSpace(serverUrl)) throw new InvalidOperationException("该 Minecraft 版本没有可用的服务端下载。");
         var vanillaJar = Path.Combine(serverDir, "server.jar");
         if (!File.Exists(vanillaJar) || new FileInfo(vanillaJar).Length < 1024 * 100)
         {
-            progress?.Report(new DownloadProgress { Stage = "在下原版服务端", Detail = version.MinecraftVersion });
+            progress?.Report(new DownloadProgress { Stage = "正在下载原版服务端", Detail = version.MinecraftVersion });
             await HttpService.DownloadFileAsync(serverUrl, vanillaJar, sha1, null, ct, 3);
         }
         return vanillaJar;
@@ -176,7 +176,7 @@ public sealed class MinecraftServerService : IDisposable
         var stable = array?.OfType<JsonObject>().FirstOrDefault(x => x["stable"]?.GetValue<bool>() == true)
                      ?? array?.OfType<JsonObject>().FirstOrDefault();
         var version = stable?["version"]?.GetValue<string>() ?? "";
-        if (string.IsNullOrWhiteSpace(version)) throw new InvalidOperationException("Fabric 安装器版本没拿到。");
+        if (string.IsNullOrWhiteSpace(version)) throw new InvalidOperationException("获取 Fabric 安装器版本失败。");
         return version;
     }
 

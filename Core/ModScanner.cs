@@ -706,14 +706,14 @@ public static class ModScanner
         try
         {
             if (!File.Exists(filePath) && !File.Exists(filePath + ".disabled"))
-                return (false, "文件不在了。", filePath);
+                return (false, "文件不存在。", filePath);
             var current = File.Exists(filePath + ".disabled") ? filePath + ".disabled" : filePath;
             var isDisabled = current.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
             var target = enable
                 ? (isDisabled ? current[..^".disabled".Length] : current)
                 : (isDisabled ? current : current + ".disabled");
             if (string.Equals(current, target, StringComparison.OrdinalIgnoreCase)) return (true, "", current);
-            if (File.Exists(target)) return (false, "目标文件已经在了，可能本来就有个同名的 Mod。", current);
+            if (File.Exists(target)) return (false, "目标文件已存在。", current);
             File.Move(current, target);
             return (true, "", target);
         }

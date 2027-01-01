@@ -176,12 +176,12 @@ public sealed class VersionService
     /// <summary>复制一个版本目录，生成同一游戏版本的独立实例。</summary>
     public (bool Ok, string Error) Copy(string sourceId, string newId)
     {
-        if (!IsValidName(newId)) return (false, "这名字不行，要么是空的，要么带了不能用的字符。");
-        if (string.Equals(sourceId, newId, StringComparison.Ordinal)) return (false, "副本名字不能跟原版本一样。");
-        if (VersionExists(newId)) return (false, "已经有一个叫这名字的版本了。");
+        if (!IsValidName(newId)) return (false, "名称无效，不能为空，且不能包含不允许的字符。");
+        if (string.Equals(sourceId, newId, StringComparison.Ordinal)) return (false, "副本名称不能与原版本相同。");
+        if (VersionExists(newId)) return (false, "该名称的版本已存在。");
         var sourceDir = Path.Combine(VersionsDir, sourceId);
         var targetDir = Path.Combine(VersionsDir, newId);
-        if (!Directory.Exists(sourceDir)) return (false, "原来那个版本的目录不在了。");
+        if (!Directory.Exists(sourceDir)) return (false, "源版本目录不存在。");
 
         try
         {
@@ -232,12 +232,12 @@ public sealed class VersionService
     /// <summary>重命名版本目录与 JSON，并修复指向它的 inheritsFrom。</summary>
     public (bool Ok, string Error) Rename(string oldId, string newId)
     {
-        if (!IsValidName(newId)) return (false, "这名字不行，要么是空的，要么带了不能用的字符。");
+        if (!IsValidName(newId)) return (false, "名称无效，不能为空，且不能包含不允许的字符。");
         if (string.Equals(oldId, newId, StringComparison.Ordinal)) return (true, "");
-        if (VersionExists(newId)) return (false, "已经有一个叫这名字的版本了。");
+        if (VersionExists(newId)) return (false, "该名称的版本已存在。");
         var oldDir = Path.Combine(VersionsDir, oldId);
         var newDir = Path.Combine(VersionsDir, newId);
-        if (!Directory.Exists(oldDir)) return (false, "原来那个版本的目录不在了。");
+        if (!Directory.Exists(oldDir)) return (false, "源版本目录不存在。");
 
         try
         {
@@ -315,7 +315,7 @@ public sealed class VersionService
     public (bool Ok, string Error) Delete(string id, bool recycle = true)
     {
         var dir = Path.Combine(VersionsDir, id);
-        if (!Directory.Exists(dir)) return (false, "版本目录不在了。");
+        if (!Directory.Exists(dir)) return (false, "版本目录不存在。");
         try
         {
             if (recycle)

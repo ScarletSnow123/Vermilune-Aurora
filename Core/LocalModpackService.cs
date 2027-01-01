@@ -11,7 +11,7 @@ public static class LocalModpackService
     public static async Task<ResourceInstallResult> InstallAsync(string archive, string? fallbackName,
         IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
-        if (!File.Exists(archive)) throw new InvalidOperationException("整合包文件没找到，看看是不是被挪走了。");
+        if (!File.Exists(archive)) throw new InvalidOperationException("整合包文件不存在。");
         using var zip = ZipFile.OpenRead(archive);
         var hasCurseForge = zip.Entries.Any(e => string.Equals(e.FullName, "manifest.json", StringComparison.OrdinalIgnoreCase));
         var hasModrinth = zip.Entries.Any(e => string.Equals(e.FullName, "modrinth.index.json", StringComparison.OrdinalIgnoreCase));
@@ -22,8 +22,8 @@ public static class LocalModpackService
             return await LauncherApp.I.Modrinth.InstallLocalModpackAsync(archive, fallbackName, progress, ct);
 
         throw new InvalidOperationException(
-            "这压缩包看着不像整合包。\n" +
-            "CurseForge 的包里得有 manifest.json，Modrinth 的得有 modrinth.index.json。\n" +
-            "只有 mods 文件夹的那种普通整合包现在装不了，解压后自己拖进实例目录吧。");
+            "该压缩包不是受支持的整合包。\n" +
+            "CurseForge 整合包需包含 manifest.json，Modrinth 整合包需包含 modrinth.index.json。\n" +
+            "仅含 mods 文件夹的整合包暂不支持安装，请解压后手动放入实例目录。");
     }
 }

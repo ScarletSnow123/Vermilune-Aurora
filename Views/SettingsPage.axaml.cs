@@ -12,7 +12,6 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
@@ -25,16 +24,22 @@ public partial class SettingsPage : UserControl
     private string? _capturingShortcut;
     private string _shortcutError = "";
     private readonly Dictionary<string, Button> _shortcutButtons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Border> _shortcutKeycaps = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TextBlock> _shortcutKeyTexts = new(StringComparer.Ordinal);
 
     public SettingsPage()
     {
         InitializeComponent();
+        // 12 行快捷键是固定数量，先建好再进 Loaded，避免首帧空白/跳动
+        EnsureShortcutRows();
         Loaded += (_, _) => LoadSettings();
         AddHandler(KeyDownEvent, OnShortcutCaptureKey, RoutingStrategies.Tunnel, handledEventsToo: true);
-        SizeChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+        // 离开设置页再回来时，清掉上一次留下的“正在检查…”，避免一直挂着
+        PropertyChanged += (_, change) =>
         {
-            if (ContentScroll is not null) ContentScroll.Offset = new Vector(0, 0);
-        }, DispatcherPriority.Background);
+            if (_ready && change.Property == IsVisibleProperty && IsVisible)
+                AdvUpdateHintText.Text = "";
+        };
     }
 
     private AppSettings Settings => LauncherApp.I.Settings;
@@ -45,9 +50,6 @@ public partial class SettingsPage : UserControl
         try
         {
             var radios = this.GetLogicalDescendants().OfType<RadioButton>().ToList();
-
-            foreach (var tab in radios.Where(r => r.Tag is "classic" or "modern"))
-                tab.IsChecked = string.Equals((string)tab.Tag!, Settings.HomeLayout, StringComparison.OrdinalIgnoreCase);
 
             foreach (var mode in radios.Where(r => r.Tag is "off" or "smooth" or "fancy"))
                 mode.IsChecked = string.Equals((string)mode.Tag!, Settings.AnimationMode, StringComparison.OrdinalIgnoreCase);
@@ -61,18 +63,19 @@ public partial class SettingsPage : UserControl
             EffectsSwitch.IsChecked = Settings.EnableVisualEffects;
             PerformanceSwitch.IsChecked = Settings.PerformanceMode;
             IsolationSwitch.IsChecked = Settings.VersionIsolation;
-        InstallerTabSwitch.IsChecked = Settings.ShowInstallerTab;
+            InstallerTabSwitch.IsChecked = Settings.ShowInstallerTab;
 
             MemorySlider.Value = Math.Clamp(Settings.MemoryMb, (int)MemorySlider.Minimum, (int)MemorySlider.Maximum);
             MemoryText.Text = $"{Settings.MemoryMb} MB";
             DataDirText.Text = AppPaths.DataDir;
-        GameDirText.Text = LauncherApp.I.MinecraftDir;
+            GameDirText.Text = LauncherApp.I.MinecraftDir;
 
             var accent = global::Avalonia.Media.Color.TryParse(Settings.Accent, out var c) ? c : global::Avalonia.Media.Color.Parse("#8FD6B4");
             RedSlider.Value = accent.R;
             GreenSlider.Value = accent.G;
             BlueSlider.Value = accent.B;
             UpdateColorPreview();
+            UpdateAccentIndicators();
 
             FontBox.ItemsSource = FontService.Presets.Select(p => p.Name).ToList();
             FontBox.SelectedIndex = FontService.IndexOf(Settings.UiFont);
@@ -82,11 +85,12 @@ public partial class SettingsPage : UserControl
             RandomBgCheck.IsChecked = Settings.RandomCustomBackground;
             SceneAnimatedCheck.IsChecked = Settings.WallpaperSceneAnimated;
             BgPathText.Text = string.IsNullOrWhiteSpace(Settings.BackgroundImage) || Settings.BackgroundImage == "none"
-                ? "支持图片、GIF、WebP 与 HTML。"
+                ? "未选择"
                 : System.IO.Path.GetFileName(Settings.BackgroundImage);
 
             AdvDataDirText.Text = AppPaths.DataDir;
             AdvCacheSizeText.Text = "当前 " + FormatSize(DirSize(AppPaths.CacheDir));
+            AdvUpdateHintText.Text = "";
             UpdateWikiStatus();
 
             RailOpacitySlider.Value = Math.Clamp(Settings.RailOpacity * 100, 20, 100);
@@ -94,9 +98,9 @@ public partial class SettingsPage : UserControl
             RailBgBox.Text = Settings.RailBackground;
             RailTextBox.Text = Settings.RailTextColor;
             RailIconBox.Text = Settings.RailIconColor;
-            RailBgPicker.Color = TryColor(Settings.RailBackground, "#0E1013");
-            RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
-            RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
+            RailBgPicker.Color = TryColor(Settings.RailBackground, "#F0F3F5");
+            RailTextPicker.Color = TryColor(Settings.RailTextColor, "#46545C");
+            RailIconPicker.Color = TryColor(Settings.RailIconColor, "#56636B");
 
             ThemeDarkRadio.IsChecked = Settings.UiThemeMode == "dark";
             ThemeLightRadio.IsChecked = Settings.UiThemeMode == "light";
@@ -121,6 +125,7 @@ public partial class SettingsPage : UserControl
             EnsureShortcutRows();
             _capturingShortcut = null;
             _shortcutError = "";
+            ShortcutStatusText.Text = "";
             RefreshShortcutButtons();
         }
         finally
@@ -143,35 +148,47 @@ public partial class SettingsPage : UserControl
         if (ShortcutRows is null || _shortcutButtons.Count > 0) return;
         ShortcutRows.Children.Clear();
         _shortcutButtons.Clear();
-        for (var i = 0; i < Shortcuts.All.Count; i++)
+        _shortcutKeycaps.Clear();
+        _shortcutKeyTexts.Clear();
+        foreach (var action in Shortcuts.All)
         {
-            var action = Shortcuts.All[i];
-            var row = new Border();
-            row.Classes.Add("v2Row");
+            var row = new Button { Tag = action.Id };
+            row.Classes.Add("v2RowButton");
+            row.Classes.Add("shortcutRow");
+
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             grid.ColumnSpacing = 16;
-            var text = new StackPanel { Spacing = 2 };
-            var title = new TextBlock { Text = action.Label };
-            title.Classes.Add("v2SettingName");
-            var hint = new TextBlock { Text = action.Hint };
-            hint.Classes.Add("v2Caption");
-            text.Children.Add(title);
-            text.Children.Add(hint);
-            var button = new Button
+
+            var title = new TextBlock
             {
-                Tag = action.Id,
-                MinWidth = 108,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
+                Text = action.Label,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            title.Classes.Add("v2SettingName");
+
+            var keycap = new Border { VerticalAlignment = VerticalAlignment.Center };
+            keycap.Classes.Add("keycap");
+            var keyText = new TextBlock
+            {
+                Text = "…",
+                HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            button.Classes.Add("v2Soft");
-            button.Click += ShortcutKey_Click;
-            grid.Children.Add(text);
-            Grid.SetColumn(button, 1);
-            grid.Children.Add(button);
-            row.Child = grid;
+            keyText.Classes.Add("keyText");
+            keycap.Child = keyText;
+
+            grid.Children.Add(title);
+            Grid.SetColumn(keycap, 1);
+            grid.Children.Add(keycap);
+
+            row.Content = grid;
+            row.Click += ShortcutKey_Click;
             ShortcutRows.Children.Add(row);
-            _shortcutButtons[action.Id] = button;
+
+            _shortcutButtons[action.Id] = row;
+            _shortcutKeycaps[action.Id] = keycap;
+            _shortcutKeyTexts[action.Id] = keyText;
         }
         RefreshShortcutButtons();
     }
@@ -183,9 +200,12 @@ public partial class SettingsPage : UserControl
         {
             if (!_shortcutButtons.TryGetValue(action.Id, out var button)) continue;
             var capturing = string.Equals(_capturingShortcut, action.Id, StringComparison.Ordinal);
-            button.Content = capturing
-                ? (_shortcutError.Length > 0 ? "换个键" : "按一个键…")
-                : Shortcuts.Display(Shortcuts.Get(Settings, action.Id));
+            if (_shortcutKeyTexts.TryGetValue(action.Id, out var keyText))
+                keyText.Text = capturing
+                    ? (_shortcutError.Length > 0 ? "无效" : "按键…")
+                    : Shortcuts.Display(Shortcuts.Get(Settings, action.Id));
+            if (_shortcutKeycaps.TryGetValue(action.Id, out var keycap))
+                SetClass(keycap, "capturing", capturing);
             ToolTip.SetTip(button, capturing
                 ? (_shortcutError.Length > 0 ? _shortcutError : "Esc 取消，Backspace 清除")
                 : "点击修改按键");
@@ -200,8 +220,8 @@ public partial class SettingsPage : UserControl
         RefreshShortcutButtons();
         if (sender is Button button) button.Focus();
         ShortcutStatusText.Text = _capturingShortcut is null
-            ? "未修改。"
-            : $"为「{Shortcuts.LabelFor(id)}」设置新键；Esc 取消，Backspace 清除。";
+            ? "未修改"
+            : $"给「{Shortcuts.LabelFor(id)}」按新键";
     }
 
     private void OnShortcutCaptureKey(object? sender, KeyEventArgs e)
@@ -215,7 +235,7 @@ public partial class SettingsPage : UserControl
             _capturingShortcut = null;
             _shortcutError = "";
             RefreshShortcutButtons();
-            ShortcutStatusText.Text = "未修改。";
+            ShortcutStatusText.Text = "未修改";
             return;
         }
         if (e.Key is Key.Back or Key.Delete)
@@ -225,7 +245,7 @@ public partial class SettingsPage : UserControl
             _capturingShortcut = null;
             _shortcutError = "";
             RefreshShortcutButtons();
-            ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」快捷键已清除并自动保存。";
+            ShortcutStatusText.Text = $"已清除「{Shortcuts.LabelFor(id)}」";
             return;
         }
 
@@ -243,7 +263,7 @@ public partial class SettingsPage : UserControl
             string.Equals(Shortcuts.Get(Settings, a.Id), token, StringComparison.OrdinalIgnoreCase));
         if (conflict is not null)
         {
-            _shortcutError = $"「{Shortcuts.Display(token)}」已经给「{conflict.Label}」用了，换一个，或者先把那边清掉。";
+            _shortcutError = $"{Shortcuts.Display(token)} 已用于「{conflict.Label}」";
             RefreshShortcutButtons();
             ShortcutStatusText.Text = _shortcutError;
             return;
@@ -254,7 +274,7 @@ public partial class SettingsPage : UserControl
         _capturingShortcut = null;
         _shortcutError = "";
         RefreshShortcutButtons();
-        ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」已设为 {Shortcuts.Display(token)}，自动保存。";
+        ShortcutStatusText.Text = $"「{Shortcuts.LabelFor(id)}」已设为 {Shortcuts.Display(token)}";
     }
 
     private void ResetShortcuts_Click(object? sender, RoutedEventArgs e)
@@ -264,31 +284,35 @@ public partial class SettingsPage : UserControl
         _capturingShortcut = null;
         _shortcutError = "";
         RefreshShortcutButtons();
-        ShortcutStatusText.Text = "已恢复默认快捷键，自动保存。";
+        ShortcutStatusText.Text = "已恢复默认";
     }
-    // ---------- 全局模式、自定义主题 ----------
 
-    private static string GetCustom(AppSettings s, string tag) => tag switch
+    // ---------- 强调色、全局模式、自定义主题 ----------
+
+    /// <summary>同步当前强调色读数，并给对应的预设色块加选中描边。</summary>
+    private void UpdateAccentIndicators()
     {
-        "CustomWindowBg" => s.CustomWindowBg,
-        "CustomSurface" => s.CustomSurface,
-        "CustomSurface2" => s.CustomSurface2,
-        "CustomSurface3" => s.CustomSurface3,
-        "CustomStroke" => s.CustomStroke,
-        "CustomStrokeStrong" => s.CustomStrokeStrong,
-        "CustomBarBg" => s.CustomBarBg,
-        "CustomBackdropTint" => s.CustomBackdropTint,
-        "CustomTitleText" => s.CustomTitleText,
-        "CustomSubText" => s.CustomSubText,
-        "CustomBodyText" => s.CustomBodyText,
-        "CustomMutedText" => s.CustomMutedText,
-        "CustomLogBg" => s.CustomLogBg,
-        "CustomLogText" => s.CustomLogText,
-        "CustomSplashBg" => s.CustomSplashBg,
-        "CustomSplashTitle" => s.CustomSplashTitle,
-        "CustomSplashText" => s.CustomSplashText,
-        _ => "#000000"
-    };
+        var current = Settings.Accent ?? "";
+        AccentHexText.Text = string.IsNullOrWhiteSpace(current) ? "未设置" : current.ToUpperInvariant();
+        foreach (var swatch in this.GetLogicalDescendants().OfType<Border>())
+        {
+            if (!swatch.Classes.Contains("v2Swatch")) continue;
+            var selected = swatch.Tag is string hex && string.Equals(hex, current, StringComparison.OrdinalIgnoreCase);
+            SetClass(swatch, "selected", selected);
+        }
+    }
+
+    private static void SetClass(StyledElement element, string name, bool on)
+    {
+        if (on)
+        {
+            if (!element.Classes.Contains(name)) element.Classes.Add(name);
+        }
+        else
+        {
+            element.Classes.Remove(name);
+        }
+    }
 
     private static void SetCustom(AppSettings s, string tag, string hex)
     {
@@ -317,23 +341,23 @@ public partial class SettingsPage : UserControl
     private void SyncCustomPickers()
     {
         var s = Settings;
-        TCWindowBg.Color = TryColor(s.CustomWindowBg, "#F4F6F7");
-        TCSurface.Color = TryColor(s.CustomSurface, "#FFFFFF");
-        TCSurface2.Color = TryColor(s.CustomSurface2, "#EEF1F3");
-        TCSurface3.Color = TryColor(s.CustomSurface3, "#E3E8EB");
-        TCStroke.Color = TryColor(s.CustomStroke, "#22000000");
-        TCStrokeStrong.Color = TryColor(s.CustomStrokeStrong, "#3D000000");
-        TCBarBg.Color = TryColor(s.CustomBarBg, "#FFFFFF");
-        TCBackdrop.Color = TryColor(s.CustomBackdropTint, "#B3FFFFFF");
-        TCTitle.Color = TryColor(s.CustomTitleText, "#1B2126");
-        TCSub.Color = TryColor(s.CustomSubText, "#566269");
-        TCBody.Color = TryColor(s.CustomBodyText, "#24292D");
-        TCMuted.Color = TryColor(s.CustomMutedText, "#7C8991");
-        TCLogBg.Color = TryColor(s.CustomLogBg, "#F7F9FA");
-        TCLogText.Color = TryColor(s.CustomLogText, "#2C3438");
-        TCSplashBg.Color = TryColor(s.CustomSplashBg, "#FFFFFF");
-        TCSplashTitle.Color = TryColor(s.CustomSplashTitle, "#1B2126");
-        TCSplashText.Color = TryColor(s.CustomSplashText, "#5A666E");
+        TCWindowBg.Color = TryColor(s.CustomWindowBg, "#F5F5F3");
+        TCSurface.Color = TryColor(s.CustomSurface, "#FBFBF8");
+        TCSurface2.Color = TryColor(s.CustomSurface2, "#ECEBE5");
+        TCSurface3.Color = TryColor(s.CustomSurface3, "#E2E1DA");
+        TCStroke.Color = TryColor(s.CustomStroke, "#26000000");
+        TCStrokeStrong.Color = TryColor(s.CustomStrokeStrong, "#4D171819");
+        TCBarBg.Color = TryColor(s.CustomBarBg, "#ECEBE5");
+        TCBackdrop.Color = TryColor(s.CustomBackdropTint, "#D9F5F5F3");
+        TCTitle.Color = TryColor(s.CustomTitleText, "#171819");
+        TCSub.Color = TryColor(s.CustomSubText, "#4E5254");
+        TCBody.Color = TryColor(s.CustomBodyText, "#171819");
+        TCMuted.Color = TryColor(s.CustomMutedText, "#7B7E7E");
+        TCLogBg.Color = TryColor(s.CustomLogBg, "#ECEBE5");
+        TCLogText.Color = TryColor(s.CustomLogText, "#242627");
+        TCSplashBg.Color = TryColor(s.CustomSplashBg, "#F5F5F3");
+        TCSplashTitle.Color = TryColor(s.CustomSplashTitle, "#171819");
+        TCSplashText.Color = TryColor(s.CustomSplashText, "#666A6C");
     }
 
     // ---------- 主页头像框样式 ----------
@@ -343,15 +367,15 @@ public partial class SettingsPage : UserControl
         var shape = Settings.HomeAvatarShape;
         foreach (var radio in this.GetLogicalDescendants().OfType<RadioButton>())
         {
-            if (radio.GroupName is "AvatarShape" or "AvatarShapeCustom" && radio.Tag is string tag)
+            if (radio.GroupName == "AvatarShape" && radio.Tag is string tag)
                 radio.IsChecked = string.Equals(tag, shape, StringComparison.OrdinalIgnoreCase);
         }
 
         AvatarRadiusRow.IsVisible = shape == "rounded";
         AvatarCustomRow.IsVisible = shape == "custom";
         AvatarCustomHint.Text = AvatarImageService.Exists()
-            ? "当前使用自定义图片，可随时更换。"
-            : "尚未选择图片，选择后可裁剪。";
+            ? "已使用自定义图片"
+            : "未选择图片";
         AvatarCustomRadiusRow.IsVisible = shape == "custom" && Settings.HomeAvatarCustomShape != "circle";
         AvatarRadiusSlider.Value = Math.Clamp(Settings.HomeAvatarRadius, 0, 50);
         AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
@@ -434,11 +458,10 @@ public partial class SettingsPage : UserControl
             (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
             SyncAvatarRadios();
             Save();
-            AvatarCustomHint.Text = "换好了，主页立刻生效。";
         }
         catch (Exception ex)
         {
-            AvatarCustomHint.Text = "头像没换成：" + ex.Message;
+            AvatarCustomHint.Text = "头像保存失败：" + ex.Message;
         }
     }
 
@@ -457,8 +480,8 @@ public partial class SettingsPage : UserControl
         if (_loading || !_ready || AvatarRadiusSlider is null) return;
         Settings.HomeAvatarRadius = Math.Clamp(AvatarRadiusSlider.Value, 0, 50);
         AvatarRadiusText.Text = ((int)Math.Round(Settings.HomeAvatarRadius)) + "%";
-        if (Settings.HomeAvatarShape == "custom")
-            (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
+        // “圆角”和“自定义”两种样式都吃这个半径，不能只在 custom 时刷新
+        (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshAvatarShape();
         Save();
     }
     private void ApplyGlobalTheme()
@@ -515,13 +538,6 @@ public partial class SettingsPage : UserControl
         if (ContentScroll is not null) ContentScroll.Offset = default;
     }
 
-    private void HomeLayout_Checked(object? sender, RoutedEventArgs e)
-    {
-        if (_loading || sender is not RadioButton { Tag: string tag }) return;
-        Settings.HomeLayout = tag;
-        Save();
-    }
-
     private void Color_Changed(object? sender, RangeBaseValueChangedEventArgs e) => UpdateColorPreview();
 
     private void UpdateColorPreview()
@@ -554,8 +570,9 @@ public partial class SettingsPage : UserControl
         Settings.Accent = hex;
         AccentService.Apply(hex);
         HexBox.Text = hex;
+        UpdateAccentIndicators();
         Save();
-        LauncherApp.I.Notify("颜色", "换好了：" + hex);
+        LauncherApp.I.Notify("强调色", $"已应用 {hex}");
     }
 
     private void Font_Changed(object? sender, SelectionChangedEventArgs e)
@@ -599,15 +616,15 @@ public partial class SettingsPage : UserControl
 
     private void ApplyRailColors_Click(object? sender, RoutedEventArgs e)
     {
-        Settings.RailBackground = NormalizeHex(RailBgBox.Text, Settings.RailBackground, "#0E1013");
-        Settings.RailTextColor = NormalizeHex(RailTextBox.Text, Settings.RailTextColor, "#9AA8B0");
-        Settings.RailIconColor = NormalizeHex(RailIconBox.Text, Settings.RailIconColor, "#9AA8B0");
+        Settings.RailBackground = NormalizeHex(RailBgBox.Text, Settings.RailBackground, "#F0F3F5");
+        Settings.RailTextColor = NormalizeHex(RailTextBox.Text, Settings.RailTextColor, "#46545C");
+        Settings.RailIconColor = NormalizeHex(RailIconBox.Text, Settings.RailIconColor, "#56636B");
         RailBgBox.Text = Settings.RailBackground;
         RailTextBox.Text = Settings.RailTextColor;
         RailIconBox.Text = Settings.RailIconColor;
-        RailBgPicker.Color = TryColor(Settings.RailBackground, "#0E1013");
-        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
-        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
+        RailBgPicker.Color = TryColor(Settings.RailBackground, "#F0F3F5");
+        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#46545C");
+        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#56636B");
         (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
         Save();
     }
@@ -648,7 +665,7 @@ public partial class SettingsPage : UserControl
         var changed = await Dialogs.GameFolderDialog.ShowAsync(owner);
         GameDirText.Text = LauncherApp.I.MinecraftDir;
         if (changed)
-            LauncherApp.I.Notify("游戏目录", "换好了：" + LauncherApp.I.MinecraftDir);
+            LauncherApp.I.Notify("游戏目录", "已改到 " + LauncherApp.I.MinecraftDir);
     }
     private void OpenGameDir_Click(object? sender, RoutedEventArgs e)
     {
@@ -665,15 +682,27 @@ public partial class SettingsPage : UserControl
 
     private async void AdvUpdateWiki_Click(object? sender, RoutedEventArgs e)
     {
-        AdvWikiStatusText.Text = "正在下载中文名库…（连接失败时可切换镜像）";
-        var (ok, message) = await ChineseSearch.UpdateWikiDataAsync();
-        AdvWikiStatusText.Text = $"{message}；当前使用：{ChineseSearch.WikiSourceText}";
+        if (sender is Button updateButton) updateButton.IsEnabled = false;
+        try
+        {
+            AdvWikiStatusText.Text = "正在更新中文名库…";
+            var (_, message) = await ChineseSearch.UpdateWikiDataAsync();
+            AdvWikiStatusText.Text = $"{message}，当前使用：{ChineseSearch.WikiSourceText}";
+        }
+        catch (Exception ex)
+        {
+            AdvWikiStatusText.Text = "更新失败：" + ex.Message;
+        }
+        finally
+        {
+            if (sender is Button b) b.IsEnabled = true;
+        }
     }
 
     private void AdvResetWiki_Click(object? sender, RoutedEventArgs e)
     {
         ChineseSearch.ClearWikiCache();
-        AdvWikiStatusText.Text = "更新版已经删了，下次搜索会先用自带的那份。";
+        AdvWikiStatusText.Text = "已恢复内置中文名库";
     }
     private void AdvClearCache_Click(object? sender, RoutedEventArgs e)
     {
@@ -694,11 +723,11 @@ public partial class SettingsPage : UserControl
             }
             Directory.CreateDirectory(AppPaths.SkinCacheDir);
             var after = DirSize(AppPaths.CacheDir);
-            AdvCacheSizeText.Text = $"刚清了 {FormatSize(before - after)}，现在 {FormatSize(after)}";
+            AdvCacheSizeText.Text = $"已清理 {FormatSize(before - after)}，当前 {FormatSize(after)}";
         }
         catch (Exception ex)
         {
-            AdvCacheSizeText.Text = "没清掉：" + ex.Message;
+            AdvCacheSizeText.Text = "清理失败：" + ex.Message;
         }
     }
 
@@ -706,7 +735,8 @@ public partial class SettingsPage : UserControl
     {
         if (TopLevel.GetTopLevel(this) is not MainWindow main) return;
         main.CheckUpdatesNow();
-        AdvUpdateHintText.Text = "正在检查，结果将显示在右上角。";
+        // 主窗口没给完成信号，这里只报“在检查”，不承诺提示出现的位置
+        AdvUpdateHintText.Text = "正在检查…";
     }
 
     private static long DirSize(string dir)
@@ -742,9 +772,9 @@ public partial class SettingsPage : UserControl
         RailBgBox.Text = Settings.RailBackground;
         RailTextBox.Text = Settings.RailTextColor;
         RailIconBox.Text = Settings.RailIconColor;
-        RailBgPicker.Color = TryColor(Settings.RailBackground, "#0E1013");
-        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#9AA8B0");
-        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#9AA8B0");
+        RailBgPicker.Color = TryColor(Settings.RailBackground, "#F0F3F5");
+        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#46545C");
+        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#56636B");
         (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
         Save();
     }
@@ -794,7 +824,7 @@ public partial class SettingsPage : UserControl
     {
         Settings.BackgroundImage = "none";
         Settings.BackgroundMode = "default";
-        BgPathText.Text = "支持图片、GIF、WebP 与 HTML。";
+        BgPathText.Text = "未选择";
         BgDefaultRadio.IsChecked = true;
         Save();
         (TopLevel.GetTopLevel(this) as MainWindow)?.RefreshBackdrop();
@@ -910,7 +940,48 @@ public partial class SettingsPage : UserControl
             BlueSlider.Value = c.B;
             HexBox.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
         }
+        UpdateAccentIndicators();
         Save();
+    }
+
+    // ---------- 整行点击开关 ----------
+
+    /// <summary>点击事件来自行内控件（开关、按钮、滑条等）时，交给控件自己处理，避免双触发。</summary>
+    private static bool FromInnerControl(object? source)
+    {
+        if (source is not Visual visual) return false;
+        for (Visual? v = visual; v is not null; v = v.GetVisualParent())
+        {
+            if (v is ToggleSwitch or CheckBox or Button or RadioButton or Slider or ComboBox or TextBox)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>整行可点的开关行：点标题/空白处也能切换；键盘仍走行内原生开关。</summary>
+    private void ToggleRow_Pressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (FromInnerControl(e.Source)) return;
+        if (sender is not Border { Tag: string name }) return;
+        switch (name)
+        {
+            case "effects":
+                EffectsSwitch.IsChecked = !(EffectsSwitch.IsChecked == true);
+                break;
+            case "performance":
+                PerformanceSwitch.IsChecked = !(PerformanceSwitch.IsChecked == true);
+                break;
+            case "isolation":
+                IsolationSwitch.IsChecked = !(IsolationSwitch.IsChecked == true);
+                break;
+            case "installer":
+                InstallerTabSwitch.IsChecked = !(InstallerTabSwitch.IsChecked == true);
+                break;
+            case "scene":
+                SceneAnimatedCheck.IsChecked = !(SceneAnimatedCheck.IsChecked == true);
+                break;
+        }
     }
 
     private void OpenDataDir_Click(object? sender, RoutedEventArgs e)

@@ -5,134 +5,112 @@
 
   <UserControl.Styles>
     <Style Selector="TextBlock.v2SettingName">
-      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontSize" Value="13" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
   </UserControl.Styles>
 
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="34,22,34,18" Spacing="14" MaxWidth="860" HorizontalAlignment="Left">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="34,22,34,18" Spacing="12">
 
       <!-- 页头 -->
-      <StackPanel Spacing="2">
-        <TextBlock Classes="v2PageTitle" Text="更多" />
-        <TextBlock Classes="v2PageSub" Text="版本、数据目录与诊断包。" />
-      </StackPanel>
+      <TextBlock Classes="v2PageTitle" Text="更多" Margin="0,0,0,2" />
+
+      <!-- 更新：放首屏，UpdateDialog 会把用户引到这里 -->
+      <Border Classes="v2CardFlush">
+        <StackPanel>
+          <Border Classes="v2RowFirst" Padding="14,10,14,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="fieldKicker" Text="01" VerticalAlignment="Center" />
+              <TextBlock Classes="v2CardTitle" Text="更新" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="v2Row">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="36">
+              <TextBlock x:Name="UpdateText" FontSize="12.5" Foreground="{DynamicResource TextBrush}"
+                         TextWrapping="Wrap" VerticalAlignment="Center" Text="未发现新版本。" />
+              <Button Grid.Column="1" x:Name="UpdateButton" Classes="v2Primary" Content="去下载"
+                      IsVisible="False" Click="OpenUpdate_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
 
       <!-- 关于 -->
       <Border Classes="v2CardFlush">
         <StackPanel>
-          <Border Classes="v2RowFirst" Padding="14,12,14,8">
-            <StackPanel Spacing="2">
+          <Border Classes="v2RowFirst" Padding="14,10,14,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="fieldKicker" Text="02" VerticalAlignment="Center" />
               <TextBlock Classes="v2CardTitle" Text="关于" />
-              <TextBlock Classes="v2Caption" Text="当前运行的版本。" />
             </StackPanel>
           </Border>
 
           <Border Classes="v2Row">
             <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="Vermilune" VerticalAlignment="Center" />
-              <Border Grid.Column="1" Classes="v2BadgeAccent" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <TextBlock x:Name="VersionText" Classes="v2Mono" Foreground="{DynamicResource AccentBrush}" />
-              </Border>
+              <TextBlock Classes="fieldMeta" Text="版本" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" x:Name="VersionText" Classes="fieldValue" TextWrapping="Wrap" />
             </Grid>
           </Border>
 
           <Border Classes="v2Row">
             <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="运行时" VerticalAlignment="Top" Margin="0,2,0,0" />
-              <TextBlock Grid.Column="1" x:Name="RuntimeText" FontSize="12.5"
-                         Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+              <TextBlock Classes="fieldMeta" Text="运行时" VerticalAlignment="Top" Margin="0,3,0,0" />
+              <TextBlock Grid.Column="1" x:Name="RuntimeText" Classes="v2Mono" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
             </Grid>
           </Border>
 
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="数据目录" VerticalAlignment="Top" Margin="0,2,0,0" />
-              <TextBlock Grid.Column="1" x:Name="DataText" Classes="v2Mono" TextWrapping="Wrap" />
+          <Button Classes="v2RowButton" Click="OpenData_Click">
+            <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="12">
+              <TextBlock Classes="fieldMeta" Text="数据目录" VerticalAlignment="Top" Margin="0,3,0,0" />
+              <TextBlock Grid.Column="1" x:Name="DataText" Classes="v2Mono" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="2" Classes="v2Mono" Text="打开" VerticalAlignment="Top" Margin="0,1,0,0" />
             </Grid>
-          </Border>
+          </Button>
 
           <Border Classes="v2Row">
             <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="启动器目录" VerticalAlignment="Top" Margin="0,2,0,0" />
-              <TextBlock Grid.Column="1" x:Name="ExeText" Classes="v2Mono" TextWrapping="Wrap" />
+              <TextBlock Classes="fieldMeta" Text="启动器目录" VerticalAlignment="Top" Margin="0,3,0,0" />
+              <TextBlock Grid.Column="1" x:Name="ExeText" Classes="v2Mono" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
             </Grid>
           </Border>
         </StackPanel>
       </Border>
 
-      <!-- 诊断与支持 -->
+      <!-- 诊断 -->
       <Border Classes="v2CardFlush">
         <StackPanel>
-          <Border Classes="v2RowFirst" Padding="14,12,14,8">
-            <StackPanel Spacing="2">
+          <Border Classes="v2RowFirst" Padding="14,10,14,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="fieldKicker" Text="03" VerticalAlignment="Center" />
               <TextBlock Classes="v2CardTitle" Text="诊断" />
-              <TextBlock Classes="v2Caption" Text="遇到问题可导出诊断包或访问仓库。" />
             </StackPanel>
           </Border>
 
-          <Border Classes="v2Row">
+          <Button Classes="v2RowButton" Click="ExportDiagnostics_Click">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <StackPanel Spacing="2" VerticalAlignment="Center">
-                <TextBlock Classes="v2SettingName" Text="数据目录" />
-                <TextBlock Classes="v2Caption" Text="存档、缓存与配置的存放位置。" />
-              </StackPanel>
-              <Button Grid.Column="1" Classes="v2Soft" Content="打开数据目录" Click="OpenData_Click" VerticalAlignment="Center" />
-            </Grid>
-          </Border>
-
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <StackPanel Spacing="2" VerticalAlignment="Center">
+              <StackPanel Spacing="2">
                 <TextBlock Classes="v2SettingName" Text="诊断包" />
-                <TextBlock Classes="v2Caption" Text="将日志与配置打包至桌面。" />
+                <TextBlock Classes="v2Caption" Text="打包日志和配置到桌面。" />
               </StackPanel>
-              <Button Grid.Column="1" Classes="v2Soft" Content="打包诊断信息" Click="ExportDiagnostics_Click" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="v2Mono" Text="导出" VerticalAlignment="Center" />
             </Grid>
-          </Border>
+          </Button>
 
-          <Border Classes="v2Row">
+          <Button Classes="v2RowButton" Click="OpenRepo_Click">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <StackPanel Spacing="2" VerticalAlignment="Center">
-                <TextBlock Classes="v2SettingName" Text="调试面板" />
-                <TextBlock Classes="v2Caption" Text="生成通知与任务，测量延迟。" />
-              </StackPanel>
-              <Button Grid.Column="1" Classes="v2Ghost" Content="调试面板" Click="OpenDebug_Click" VerticalAlignment="Center" />
+              <TextBlock Classes="v2SettingName" Text="GitHub 仓库" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="v2Mono" Text="打开" VerticalAlignment="Center" />
             </Grid>
-          </Border>
+          </Button>
 
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <StackPanel Spacing="2" VerticalAlignment="Center">
-                <TextBlock Classes="v2SettingName" Text="GitHub 仓库" />
-                <TextBlock Classes="v2Caption" Text="源代码与问题反馈。" />
-              </StackPanel>
-              <Button Grid.Column="1" Classes="v2Ghost" Content="GitHub 仓库" Click="OpenRepo_Click" VerticalAlignment="Center" />
-            </Grid>
-          </Border>
-        </StackPanel>
-      </Border>
-
-      <TextBlock x:Name="StatusText" Classes="v2Caption" Text="" TextWrapping="Wrap" />
-
-      <!-- 更新 -->
-      <Border Classes="v2CardFlush">
-        <StackPanel>
-          <Border Classes="v2RowFirst" Padding="14,12,14,8">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="v2CardTitle" Text="更新" />
-              <TextBlock Classes="v2Caption" Text="有新版本时将在此提示。" />
-            </StackPanel>
-          </Border>
-
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-              <TextBlock x:Name="UpdateText" FontSize="12.5" Foreground="{DynamicResource TextBrush}"
-                         TextWrapping="Wrap" VerticalAlignment="Center" Text="尚未检查更新。" />
-              <Button Grid.Column="1" x:Name="UpdateButton" Classes="v2Primary" Content="去下载"
-                      IsVisible="False" Click="OpenUpdate_Click" VerticalAlignment="Center" />
+          <!-- 状态槽：固定高度，不靠卡片间空行占位 -->
+          <Border Classes="v2Row" MinHeight="42">
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
+              <TextBlock Classes="fieldMeta" Text="状态" VerticalAlignment="Top" Margin="0,3,0,0" />
+              <TextBlock Grid.Column="1" x:Name="StatusText" Classes="v2Mono" Text="空闲" TextWrapping="Wrap" />
             </Grid>
           </Border>
         </StackPanel>

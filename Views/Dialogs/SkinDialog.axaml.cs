@@ -19,6 +19,7 @@ public partial class SkinDialog : Window
     private byte[]? _previewSkin;
     private byte[]? _previewCape;
     private bool _previewSlim;
+    private bool _uploading;
 
     public SkinDialog()
     {
@@ -27,6 +28,14 @@ public partial class SkinDialog : Window
         SkinList.ItemsSource = _skins;
         WindowDragHelper.Enable(this);
         Opened += (_, _) => ReloadSkins();
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && !_uploading)
+            {
+                e.Handled = true;
+                Close(false);
+            }
+        };
     }
 
     public static async Task<bool> ShowAsync(Window? owner)
@@ -62,24 +71,28 @@ public partial class SkinDialog : Window
         }
         catch (Exception ex)
         {
-            InfoText.Text = "皮肤没读出来：" + ex.Message;
+            InfoText.Text = "读取皮肤失败：" + ex.Message;
         }
 
         var active = LauncherApp.I.Settings.SkinPath;
         var index = _skins.ToList().FindIndex(s => string.Equals(s.Path, active, StringComparison.OrdinalIgnoreCase));
         SkinList.SelectedIndex = index >= 0 ? index : (_skins.Count > 0 ? 0 : -1);
-        CountText.Text = $"本地皮肤 {_skins.Count} 张";
+        CountText.Text = $"{_skins.Count} 张";
         PreviewHint.IsVisible = true;
+        PreviewHint.Text = "拖动旋转";
+        SkinSkeleton.IsVisible = false;
         if (_skins.Count == 0)
         {
             EmptyHint.IsVisible = true;
-            InfoText.Text = "当前显示账号皮肤。";
+            InfoText.Text = "当前使用账号皮肤。";
             ApplyButton.IsEnabled = false;
+            PreviewSkeleton.IsVisible = true;
             _ = LoadAccountPreviewAsync();
         }
         else
         {
             EmptyHint.IsVisible = false;
+            PreviewSkeleton.IsVisible = false;
         }
     }
 
@@ -88,14 +101,29 @@ public partial class SkinDialog : Window
         try
         {
             var skin = await LauncherApp.I.Skins.LoadSkinAsync();
-            if (skin is null) return;
+            if (skin is null)
+            {
+                PreviewSkeleton.IsVisible = false;
+                PreviewHint.IsVisible = false;
+                InfoText.Text = "没有账号皮肤。";
+                return;
+            }
             _previewSkin = BitmapBytes(skin);
             _previewCape = BitmapBytes(await LauncherApp.I.Skins.LoadCapeAsync());
             _previewSlim = LauncherApp.I.Skins.IsSlim;
+            // 期间用户可能已经导入了本地皮肤，别把账号皮肤盖回去。
+            if (_skins.Count > 0) return;
             PreviewDoll.SetTextures(_previewSkin, _previewCape, _previewSlim);
             PreviewHint.IsVisible = false;
+            PreviewSkeleton.IsVisible = false;
         }
-        catch (Exception ex) { Log.Warn("读账号皮肤失败：" + ex.Message); }
+        catch (Exception ex)
+        {
+            PreviewSkeleton.IsVisible = false;
+            PreviewHint.IsVisible = false;
+            InfoText.Text = "读取账号皮肤失败。";
+            Log.Warn("读账号皮肤失败：" + ex.Message);
+        }
     }
 
     private void Skin_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -105,10 +133,11 @@ public partial class SkinDialog : Window
         _previewSlim = slim;
         try { _previewSkin = File.ReadAllBytes(entry.Path); }
         catch { _previewSkin = null; }
+        PreviewSkeleton.IsVisible = false;
         _ = LoadCapePreviewAsync(slim);
         SetModelRadios(slim);
         NameText.Text = entry.Display;
-        PreviewHint.Text = "拖动旋转。";
+        PreviewHint.Text = "拖动旋转";
         InfoText.Text = entry.Display + "（" + entry.Name + "）";
         ApplyButton.IsEnabled = true;
     }
@@ -124,12 +153,13 @@ public partial class SkinDialog : Window
         if (sender is not RadioButton { Tag: string tag }) return;
         _previewSlim = tag == "slim";
         PreviewDoll.SetTextures(_previewSkin, _previewCape, _previewSlim);
+        if (_previewSkin is not null) PreviewSkeleton.IsVisible = false;
 
         // 和旧版一样：改模型立刻写进这张皮肤的配置，关掉对话框也会保留
         if (SkinList.SelectedItem is SkinEntry entry)
         {
             LauncherApp.I.Skins.SetSkinModel(entry.Path, _previewSlim);
-            InfoText.Text = _previewSlim ? "换成 Alex 了（细手臂）" : "换成 Steve 了（粗手臂）";
+            InfoText.Text = _previewSlim ? "模型：纤细 Alex" : "模型：经典 Steve";
         }
     }
 
@@ -139,7 +169,7 @@ public partial class SkinDialog : Window
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "挑一张皮肤图",
+                Title = "选择皮肤图片",
                 AllowMultiple = false,
                 FileTypeFilter = new[] { new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } } }
             });
@@ -151,20 +181,20 @@ public partial class SkinDialog : Window
 
             if (!SkinService.ValidateSkin(path, out var error))
             {
-                InfoText.Text = "这张没导进来：" + error.TrimEnd('。');
+                InfoText.Text = "导入失败：" + error.TrimEnd('。');
                 return;
             }
 
             var imported = LauncherApp.I.Skins.ImportSkin(path);
             if (imported is null)
             {
-                InfoText.Text = "没导进来，再试一次？";
+                InfoText.Text = "导入失败，请重试。";
                 return;
             }
             ReloadSkins();
-            InfoText.Text = "放进来了：" + Path.GetFileName(imported);
+            InfoText.Text = "已导入：" + Path.GetFileName(imported);
         }
-        catch (Exception ex) { InfoText.Text = "没导进来：" + ex.Message; }
+        catch (Exception ex) { InfoText.Text = "导入失败：" + ex.Message; }
     }
 
     private void AccountSkin_Click(object? sender, RoutedEventArgs e)
@@ -176,42 +206,50 @@ public partial class SkinDialog : Window
 
     private async void Apply_Click(object? sender, RoutedEventArgs e)
     {
+        if (_uploading) return;
         if (SkinList.SelectedItem is not SkinEntry entry)
         {
-            InfoText.Text = "先挑一张皮肤。";
+            InfoText.Text = "请先选择皮肤。";
             return;
         }
 
         var app = LauncherApp.I;
         var slim = SlimRadio.IsChecked == true;
+        _uploading = true;
         ApplyButton.IsEnabled = false;
 
-        // 正版账号必须把皮肤传到 Microsoft，否则游戏里还是旧皮肤
-        if (app.Settings.Account.IsMicrosoft)
+        try
         {
-            InfoText.Text = "正在把皮肤传到 Microsoft 账号…";
-            if (!await app.EnsureAccountReadyAsync())
+            // 正版账号必须把皮肤传到 Microsoft，否则游戏里还是旧皮肤
+            if (app.Settings.Account.IsMicrosoft)
             {
-                InfoText.Text = "登录过期了，先重新登一下账号再传皮肤。";
-                ApplyButton.IsEnabled = true;
-                return;
+                InfoText.Text = "正在上传皮肤…";
+                if (!await app.EnsureAccountReadyAsync())
+                {
+                    InfoText.Text = "登录已过期，请重新登录后再上传。";
+                    return;
+                }
+                try
+                {
+                    await app.Auth.UploadSkinAsync(entry.Path, slim, CancellationToken.None);
+                    InfoText.Text = "已上传到 Microsoft 账号。";
+                }
+                catch (Exception ex)
+                {
+                    InfoText.Text = "上传失败：" + ex.Message;
+                    return;
+                }
             }
-            try
-            {
-                await app.Auth.UploadSkinAsync(entry.Path, slim, CancellationToken.None);
-                InfoText.Text = "已经传到 Microsoft 账号了。";
-            }
-            catch (Exception ex)
-            {
-                InfoText.Text = "皮肤没传上去：" + ex.Message;
-                ApplyButton.IsEnabled = true;
-                return;
-            }
-        }
 
-        app.Skins.UseSkin(entry.Path, slim);
-        app.Save();
-        Close(true);
+            app.Skins.UseSkin(entry.Path, slim);
+            app.Save();
+            Close(true);
+        }
+        finally
+        {
+            _uploading = false;
+            ApplyButton.IsEnabled = SkinList.SelectedItem is SkinEntry;
+        }
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);
@@ -233,7 +271,7 @@ public partial class SkinDialog : Window
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "挑个皮肤文件夹",
+                Title = "选择皮肤文件夹",
                 AllowMultiple = false
             });
             var folder = folders.FirstOrDefault();
@@ -244,10 +282,10 @@ public partial class SkinDialog : Window
             var (copied, skipped) = LauncherApp.I.Skins.ImportSkinFolder(path);
             ReloadSkins();
             InfoText.Text = copied == 0 && skipped == 0
-                ? "该文件夹内未找到皮肤图片。"
-                : $"搬进来 {copied} 张" + (skipped > 0 ? $"，跳过 {skipped} 张" : "") + "。";
+                ? "文件夹里没有皮肤图片。"
+                : $"已导入 {copied} 张" + (skipped > 0 ? $"，跳过 {skipped} 张" : "") + "。";
         }
-        catch (Exception ex) { InfoText.Text = "文件夹没导进来：" + ex.Message; }
+        catch (Exception ex) { InfoText.Text = "导入文件夹失败：" + ex.Message; }
     }
 
     private async Task LoadCapePreviewAsync(bool slim)
@@ -256,6 +294,7 @@ public partial class SkinDialog : Window
         catch { _previewCape = null; }
         PreviewDoll.SetTextures(_previewSkin, _previewCape, slim);
     }
+
     private static byte[]? BitmapBytes(Bitmap bitmap)
     {
         try

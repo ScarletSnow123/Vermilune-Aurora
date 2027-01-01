@@ -1,68 +1,61 @@
 <Window xmlns="https://github.com/avaloniaui"
+        FontFamily="{DynamicResource UiFont}"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.CropAvatarDialog"
         x:CompileBindings="False"
-        Width="560" SizeToContent="Height" CanResize="False"
+        Width="560" Height="660" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        Background="Transparent" Title="裁剪头像">
 
-  <Window.Styles>
-    <Style Selector="TextBlock.dlgTitle">
-      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-  </Window.Styles>
-
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10"
-          Padding="0" Margin="8">
-    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
+  <Border Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+          BorderThickness="1" CornerRadius="0" BoxShadow="6 6 0 0 #E6171819" Margin="10">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
       <!-- 页头 -->
-      <Grid ColumnDefinitions="*,Auto" Margin="22,18,14,0">
-        <StackPanel Spacing="2">
-          <TextBlock Classes="dlgTitle" Text="裁头像" />
-          <TextBlock Classes="v2Caption" FontSize="12"
-                     Text="拖动移动，滑条缩放；未铺满时自动居中裁切。" />
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,16,14,12">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="fieldKicker" Text="AVATAR" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="裁剪头像" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click"
-                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
-          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}"
-                StrokeThickness="1.6" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
-        </Button>
+        <Button Grid.Column="1" Classes="v2Icon" Content="×" FontSize="18" Click="Cancel_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
+      <Border Grid.Row="1" Height="1" Background="{DynamicResource StrokeBrush}" />
 
-      <!-- 裁剪区 + 缩放 -->
-      <StackPanel Grid.Row="1" Spacing="12" Margin="22,0,22,0">
-        <Border Classes="v2Card" Padding="10" HorizontalAlignment="Center">
+      <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto" Margin="22,12,22,0">
+        <TextBlock Classes="fieldMeta" Text="拖动移动，滑条缩放。保存为 256×256 PNG。" />
+
+        <!-- 裁剪区 -->
+        <Border Grid.Row="1" Classes="v2Card" Padding="8" HorizontalAlignment="Center" Margin="0,8,0,0">
           <Border x:Name="Stage" Width="384" Height="384" ClipToBounds="True"
-                  CornerRadius="8" Background="#14000000">
+                  Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+                  BorderThickness="1">
             <Canvas x:Name="StageCanvas" Width="384" Height="384">
               <Image x:Name="Preview" Stretch="Fill" />
             </Canvas>
           </Border>
         </Border>
 
-        <Border Classes="v2Card" Padding="14,10">
-          <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
-            <TextBlock Classes="v2Label" Text="缩放" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="－" FontSize="14"
-                       Foreground="{DynamicResource TextSubBrush}" VerticalAlignment="Center" />
-            <Slider Grid.Column="2" x:Name="ZoomSlider" Minimum="1" Maximum="4" Value="1"
-                    ValueChanged="Zoom_Changed" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="3" Text="＋" FontSize="14"
-                       Foreground="{DynamicResource TextSubBrush}" VerticalAlignment="Center" />
-          </Grid>
-        </Border>
-      </StackPanel>
+        <!-- 缩放 -->
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" Margin="0,10,0,0">
+          <TextBlock Classes="v2Label" Text="缩放" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="-" FontFamily="{StaticResource MonoFont}" FontSize="14"
+                     Foreground="{DynamicResource TextSubBrush}" VerticalAlignment="Center" />
+          <Slider Grid.Column="2" x:Name="ZoomSlider" Minimum="1" Maximum="4" Value="1"
+                  ValueChanged="Zoom_Changed" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="+" FontFamily="{StaticResource MonoFont}" FontSize="14"
+                     Foreground="{DynamicResource TextSubBrush}" VerticalAlignment="Center" />
+        </Grid>
+      </Grid>
 
-      <!-- 底部操作 -->
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,0,22,18">
-        <TextBlock Classes="v2Caption" Text="保存为 256×256 图片。" VerticalAlignment="Center" />
+      <!-- 底部操作：错误信息就地显示在按钮旁 -->
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,12,22,16">
+        <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{DynamicResource DangerTextBrush}"
+                   TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="False" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
           <Button Classes="v2Soft" Content="取消" Click="Cancel_Click" />
           <Button Classes="v2Primary" Content="保存" Click="Save_Click" />

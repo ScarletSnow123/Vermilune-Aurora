@@ -53,13 +53,13 @@ public sealed class QuiltService
         if (_installer.HasValue) return _installer.Value;
         var json = await HttpService.GetStringAsync("https://meta.quiltmc.org/v3/versions/installer", ct);
         if (JsonNode.Parse(json) is not JsonArray array || array.Count == 0)
-            throw new InvalidOperationException("Quilt 安装器版本列表是空的，一个能用的都没有。");
+            throw new InvalidOperationException("Quilt 安装器版本列表为空。");
         var first = array.OfType<JsonObject>().FirstOrDefault();
         var url = first?["url"]?.GetValue<string>() ?? "";
         var version = first?["version"]?.GetValue<string>() ?? "";
         var sha1 = first?["hashes"]?["sha1"]?.GetValue<string>() ?? "";
         if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(version))
-            throw new InvalidOperationException("Quilt 安装器下载地址没拿到。");
+            throw new InvalidOperationException("Quilt 安装器下载地址获取失败。");
         var resolved = (url, sha1, version);
         _installer = resolved;
         return resolved;
@@ -74,7 +74,7 @@ public sealed class QuiltService
         var installer = Path.Combine(dir, $"quilt-installer-{installerVersion}.jar");
         if (!File.Exists(installer) || new FileInfo(installer).Length < 1024 * 100)
         {
-            progress?.Report(new DownloadProgress { Stage = "在下 Quilt 安装器", Detail = installerVersion });
+            progress?.Report(new DownloadProgress { Stage = "正在下载 Quilt 安装器", Detail = installerVersion });
             await HttpService.DownloadFileAsync(url, installer, sha1, null, ct, 3);
         }
 
@@ -84,7 +84,7 @@ public sealed class QuiltService
             foreach (var versionDir in Directory.EnumerateDirectories(versionsDir))
                 before.Add(Path.GetFileName(versionDir));
 
-        progress?.Report(new DownloadProgress { Stage = "在跑 Quilt 安装器", Detail = "Quilt Loader " + quiltVersion });
+        progress?.Report(new DownloadProgress { Stage = "正在运行 Quilt 安装器", Detail = "Quilt Loader " + quiltVersion });
         var psi = new ProcessStartInfo
         {
             FileName = javaPath,
@@ -107,9 +107,9 @@ public sealed class QuiltService
 
         using var process = new Process { StartInfo = psi };
         var log = new StringBuilder();
-        process.OutputDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "在跑 Quilt 安装器", Detail = Trim(e.Data) }); } };
-        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "在跑 Quilt 安装器", Detail = Trim(e.Data) }); } };
-        if (!process.Start()) throw new InvalidOperationException("Quilt 安装器没起来。");
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "正在运行 Quilt 安装器", Detail = Trim(e.Data) }); } };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "正在运行 Quilt 安装器", Detail = Trim(e.Data) }); } };
+        if (!process.Start()) throw new InvalidOperationException("Quilt 安装器启动失败。");
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         using var registration = ct.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch { } });
@@ -117,10 +117,10 @@ public sealed class QuiltService
         if (!exited)
         {
             try { process.Kill(true); } catch { }
-            throw new TimeoutException("Quilt 安装器跑了 15 分钟还没完，先给它停了。");
+            throw new TimeoutException("Quilt 安装器运行超过 15 分钟，已终止。");
         }
         if (process.ExitCode != 0)
-            throw new InvalidOperationException("Quilt 安装器中途退出了，退出码 " + process.ExitCode + "：\n" + Tail(log.ToString()));
+            throw new InvalidOperationException("Quilt 安装器异常退出，退出码 " + process.ExitCode + "：\n" + Tail(log.ToString()));
 
         var candidate = Directory.Exists(versionsDir)
             ? Directory.EnumerateDirectories(versionsDir)
@@ -138,8 +138,8 @@ public sealed class QuiltService
                                         File.Exists(Path.Combine(versionsDir, name, name + ".json")))
             : null;
         if (candidate is null)
-            throw new InvalidOperationException("Quilt 安装器跑完了，但没找到生成的版本 JSON。");
-        progress?.Report(new DownloadProgress { Stage = "Quilt 装好了", Current = 1, Total = 1, Detail = candidate });
+            throw new InvalidOperationException("Quilt 安装器已结束，但未找到生成的版本 JSON。");
+        progress?.Report(new DownloadProgress { Stage = "Quilt 安装完成", Current = 1, Total = 1, Detail = candidate });
         return candidate;
     }
 

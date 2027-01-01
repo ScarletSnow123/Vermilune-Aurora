@@ -10,7 +10,7 @@ public static class FontService
 
     public static readonly (string Name, string Family)[] Presets =
     {
-        ("默认（圆滑粗体）", DefaultFamily),
+        ("默认（终端展示字）", DefaultFamily),
         ("Segoe UI", "Segoe UI, Microsoft YaHei UI"),
         ("微软雅黑", "Microsoft YaHei UI, Segoe UI"),
         ("Bahnschrift（机械感）", "Bahnschrift, Microsoft YaHei UI, Segoe UI"),
@@ -18,13 +18,15 @@ public static class FontService
         ("等宽（Cascadia）", "Cascadia Mono, Consolas, Microsoft YaHei UI")
     };
 
+    /// <summary>展示字（Anybody 终端字）只负责拉丁字母和数字，中文与正文继续用用户在设置里选定的字体。</summary>
+    public const string DisplayFamily = "avares://Vermilune_Aurora/Assets/Fonts#Anybody, Microsoft YaHei UI, Segoe UI";
+
     public static void Apply(string? family)
     {
         if (Application.Current is null) return;
         var text = string.IsNullOrWhiteSpace(family) ? DefaultFamily : family;
-        var font = new FontFamily(text);
-        Application.Current.Resources["DisplayFont"] = font;
-        Application.Current.Resources["UiFont"] = font;
+        Application.Current.Resources["UiFont"] = new FontFamily(text);
+        Application.Current.Resources["DisplayFont"] = new FontFamily(DisplayFamily + ", " + text);
     }
 
     public static int IndexOf(string? family)

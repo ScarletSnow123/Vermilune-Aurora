@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
@@ -21,15 +22,15 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private bool _loaded;
     private bool _revealed;
     private VersionInfo? _selected;
-    private string _instanceTitle = "还没选实例";
-    private string _instanceSub = "先挑个实例，就能开";
+    private string _instanceTitle = "未选择实例";
+    private string _instanceSub = "";
     private string _meta = "";
     private string _accountName = "Player";
     private string _accountSub = "离线号";
     private string _status = "";
     private string _javaLabel = "";
     private string _indexText = "—";
-    private string _launchSub = "先挑个实例";
+    private string _launchSub = "未选择实例";
     private string _dateText = "";
     private string _launchButtonText = "启动游戏";
     private bool _launchEnabled = true;
@@ -38,6 +39,12 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     private bool _launchBusy;
     private bool _gameRunning;
     private bool _launchHooked;
+    private bool _hasSelection;
+    private bool _hasStatus;
+    private string _metaVersion = "";
+    private string _metaLoader = "";
+    private string _metaMods = "";
+    private string _metaMemory = "";
     private DispatcherTimer? _javaTimer;
 
     public LaunchPage()
@@ -50,26 +57,53 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
 
     public ObservableCollection<VersionInfo> Versions { get; } = new();
 
-    /// <summary>窗口偏窄或侧栏展开时收一下账号区和标题，避免实例名和下拉被挤掉。</summary>
+    /// <summary>窄窗或侧栏展开时收一下字号、按钮和右边操作员证。</summary>
     private void ApplyCompactLayout()
     {
         var narrow = Bounds.Width > 0 && Bounds.Width < 840;
-        if (HomeBody?.ColumnDefinitions.Count > 1)
+        if (HomeBody is not null)
         {
-            var target = narrow ? 280 : 340;
-            if (Math.Abs(HomeBody.ColumnDefinitions[1].Width.Value - target) > 0.5)
-                HomeBody.ColumnDefinitions[1].Width = new GridLength(target);
+            if (HomeBody.ColumnDefinitions.Count > 1)
+            {
+                var target = narrow ? 244 : 300;
+                if (Math.Abs(HomeBody.ColumnDefinitions[1].Width.Value - target) > 0.5)
+                    HomeBody.ColumnDefinitions[1].Width = new GridLength(target);
+            }
+            var gap = narrow ? 20 : 32;
+            if (Math.Abs(HomeBody.ColumnSpacing - gap) > 0.5) HomeBody.ColumnSpacing = gap;
+            HomeBody.Margin = narrow ? new Thickness(28, 0, 28, 0) : new Thickness(40, 0, 40, 0);
         }
         if (VersionSelector is not null)
         {
-            var min = narrow ? 260 : 420;
-            if (Math.Abs(VersionSelector.MinWidth - min) > 0.5) VersionSelector.MinWidth = min;
+            var width = narrow ? 220 : 300;
+            if (Math.Abs(VersionSelector.Width - width) > 0.5) VersionSelector.Width = width;
         }
         if (TitleBlock is not null)
         {
-            var size = narrow ? 58 : 76;
+            var size = narrow ? 60 : 88;
             if (Math.Abs(TitleBlock.FontSize - size) > 0.5) TitleBlock.FontSize = size;
+            TitleBlock.Margin = narrow ? new Thickness(0, 10, 0, 0) : new Thickness(0, 12, 0, 0);
         }
+        if (LaunchButton is not null)
+        {
+            var width = narrow ? 280 : 380;
+            if (Math.Abs(LaunchButton.Width - width) > 0.5) LaunchButton.Width = width;
+        }
+        if (AccountNameText is not null)
+        {
+            var size = narrow ? 17 : 20;
+            if (Math.Abs(AccountNameText.FontSize - size) > 0.5) AccountNameText.FontSize = size;
+        }
+        if (AccountBlock is not null)
+            AccountBlock.Padding = narrow ? new Thickness(12) : new Thickness(16);
+        if (TopBar is not null)
+            TopBar.Margin = narrow ? new Thickness(28, 16, 28, 0) : new Thickness(40, 22, 40, 0);
+        if (BottomBar is not null)
+            BottomBar.Margin = narrow ? new Thickness(28, 0, 28, 14) : new Thickness(40, 0, 40, 18);
+        if (MetaChips is not null)
+            MetaChips.Margin = narrow ? new Thickness(0, 14, 0, 0) : new Thickness(0, 18, 0, 0);
+        if (LaunchBlock is not null)
+            LaunchBlock.Margin = narrow ? new Thickness(0, 16, 0, 0) : new Thickness(0, 22, 0, 0);
     }
 
     /// <summary>主页皮肤预览框的圆角样式，设置里一改就跟着变。</summary>
@@ -77,7 +111,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (DollFrame is null) return;
         var settings = LauncherApp.I.Settings;
-        const double size = 148;
+        const double size = 64;
         var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
         if (customImage)
         {
@@ -156,11 +190,27 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     public string Meta { get => _meta; private set => Set(ref _meta, value); }
     public string AccountName { get => _accountName; private set => Set(ref _accountName, value); }
     public string AccountSub { get => _accountSub; private set => Set(ref _accountSub, value); }
-    public string Status { get => _status; private set => Set(ref _status, value); }
+    public string Status
+    {
+        get => _status;
+        private set
+        {
+            if (_status == value) return;
+            _status = value;
+            OnPropertyChanged();
+            HasStatus = !string.IsNullOrWhiteSpace(value);
+        }
+    }
+    public bool HasStatus { get => _hasStatus; private set => Set(ref _hasStatus, value); }
     public string JavaLabel { get => _javaLabel; private set => Set(ref _javaLabel, value); }
     public string IndexText { get => _indexText; private set => Set(ref _indexText, value); }
     public string LaunchSub { get => _launchSub; private set => Set(ref _launchSub, value); }
     public string DateText { get => _dateText; private set => Set(ref _dateText, value); }
+    public string MetaVersion { get => _metaVersion; private set => Set(ref _metaVersion, value); }
+    public string MetaLoader { get => _metaLoader; private set => Set(ref _metaLoader, value); }
+    public string MetaMods { get => _metaMods; private set => Set(ref _metaMods, value); }
+    public string MetaMemory { get => _metaMemory; private set => Set(ref _metaMemory, value); }
+    public bool HasSelection { get => _hasSelection; private set => Set(ref _hasSelection, value); }
 
     private async Task LoadAsync()
     {
@@ -170,12 +220,12 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var app = LauncherApp.I;
         try
         {
-            Status = "看看有哪些实例…";
+            Status = "";
             if (!app.Initialized) await app.InitializeAsync();
         }
         catch (Exception ex)
         {
-            Status = "初始化没成：" + ex.Message;
+            Status = "启动器初始化失败：" + ex.Message;
             await RevealAsync();
             return;
         }
@@ -194,14 +244,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             _ => "离线号"
         };
         DateText = DateTime.Now.ToString("yyyy.MM.dd dddd");
-        Status = Versions.Count == 0 ? "一个版本都没装，先去下载页装一个" : "随时可以开";
+        Status = Versions.Count == 0 ? "没有可用实例，先到下载页安装" : "";
         if (app.Launch.IsRunning)
         {
             _gameRunning = true;
             LaunchButtonText = "游戏运行中";
             LaunchEnabled = false;
-            LaunchSub = "开着了，先玩吧";
-            Status = "游戏在跑着";
+            LaunchSub = "游戏运行中";
+            Status = "";
         }
 
         await LoadDollAsync();
@@ -245,7 +295,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         if (_revealed) return;
         _revealed = true;
 
-        var items = new Control[] { TopBar, TitleBlock, RuleRow, SubText, VersionRow, DollFrame, AccountBlock, LaunchBlock, BottomBar };
+        var items = new Control[] { TopBar, VersionRow, TitleBlock, RuleRow, MetaChips, LaunchBlock, AccountBlock, BottomBar };
         foreach (var control in items)
         {
             control.Transitions = new Transitions
@@ -253,7 +303,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 new DoubleTransition
                 {
                     Property = OpacityProperty,
-                    Duration = TimeSpan.FromMilliseconds(460),
+                    Duration = TimeSpan.FromMilliseconds(300),
                     Easing = new CubicEaseOut()
                 }
             };
@@ -261,7 +311,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
 
         for (var i = 0; i < items.Length; i++)
         {
-            await Task.Delay(55);
+            await Task.Delay(30);
             items[i].Opacity = 1;
         }
     }
@@ -270,20 +320,30 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (_selected is null)
         {
-            InstanceTitle = "还没选实例";
-            InstanceSub = "先挑个实例，就能开";
+            InstanceTitle = "未选择实例";
+            InstanceSub = "";
             Meta = "";
-            if (!_launchBusy && !_gameRunning) LaunchSub = "先挑个实例";
+            MetaVersion = "";
+            MetaLoader = "";
+            MetaMods = "";
+            MetaMemory = "";
+            HasSelection = false;
+            if (!_launchBusy && !_gameRunning) LaunchSub = "未选择实例";
             return;
         }
 
         var version = _selected;
         InstanceTitle = string.IsNullOrWhiteSpace(version.DisplayName) ? version.Id : version.DisplayName;
         InstanceSub = version.SubLine;
-        if (!_launchBusy && !_gameRunning) LaunchSub = $"{version.MinecraftVersion}，{version.LoaderName}";
+        if (!_launchBusy && !_gameRunning) LaunchSub = $"{version.MinecraftVersion} / {version.LoaderName}";
         var memory = LauncherApp.I.Initialized ? LauncherApp.I.Settings.MemoryMb : 0;
         Meta = $"{version.MinecraftVersion}，{version.LoaderName}，{version.ModCount} 个 Mod" +
                (memory > 0 ? $"，内存 {memory} MB" : "");
+        MetaVersion = version.MinecraftVersion;
+        MetaLoader = version.LoaderName;
+        MetaMods = $"{version.ModCount}";
+        MetaMemory = memory > 0 ? $"{memory} MB" : "";
+        HasSelection = true;
     }
 
     private void StartJavaPolling()
@@ -297,8 +357,8 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             var javas = LauncherApp.I.Java.All;
             if (javas.Count > 0 || ticks > 8 || !LauncherApp.I.JavaScanning) _javaTimer?.Stop();
             JavaLabel = javas.Count > 0
-                ? $"Java {javas.Max(j => j.Major)}，找到 {javas.Count} 个"
-                : (LauncherApp.I.JavaScanning ? "正在找 Java…" : "没找到 Java");
+                ? $"Java {javas.Max(j => j.Major)}，共 {javas.Count} 个"
+                : (LauncherApp.I.JavaScanning ? "正在检测 Java…" : "未检测到 Java");
         };
         _javaTimer.Start();
     }
@@ -331,7 +391,8 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                     LaunchEnabled = false;
                     LaunchFraction = 1;
                     LaunchProgressVisible = false;
-                    LaunchSub = "开着了，先玩吧";
+                    LaunchSub = "游戏运行中";
+                    Status = "";
                     break;
             }
         });
@@ -349,8 +410,8 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             LaunchFraction = 0;
             UpdateInfo();
             Status = code == 0
-                ? "游戏退出了"
-                : "游戏异常退出，退出码 " + code + (string.IsNullOrEmpty(crash) ? "" : "，崩溃报告已经生成了");
+                ? "游戏已退出"
+                : "游戏异常退出，退出码 " + code + (string.IsNullOrEmpty(crash) ? "" : "，已生成崩溃报告");
         });
     }
 
@@ -363,14 +424,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
         }
-        catch (Exception ex) { Status = "目录没打开：" + ex.Message; }
+        catch (Exception ex) { Status = "打开目录失败：" + ex.Message; }
     }
 
     private async void EditInstance_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null)
         {
-            Status = "先挑个实例再改。";
+            Status = "先选择一个实例";
             return;
         }
 
@@ -381,17 +442,17 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             if (changed)
             {
                 LauncherApp.I.Versions.Refresh();
-                Status = "实例设置改好了。";
+                Status = "实例设置已保存";
             }
         }
-        catch (Exception ex) { Status = "实例设置没打开：" + ex.Message; }
+        catch (Exception ex) { Status = "实例设置打开失败：" + ex.Message; }
     }
 
     private void OpenInstanceResources_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null)
         {
-            Status = "先挑个实例再看资源。";
+            Status = "先选择一个实例";
             return;
         }
 
@@ -404,7 +465,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         if (!ok) return;
         RefreshAccount();
         await LoadDollAsync();
-        (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("登录好了", "皮肤和披风会跟着账号走。");
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("账号已切换", "已加载该账号的皮肤和披风");
     }
 
     private void RefreshAccount()
@@ -426,10 +487,10 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var changed = await Dialogs.SkinDialog.ShowAsync(owner);
         if (changed)
         {
-            Status = "皮肤换成「" + LauncherApp.I.Skins.ActiveSkinName + "」了";
+            Status = "已切换皮肤：" + LauncherApp.I.Skins.ActiveSkinName;
             var account = LauncherApp.I.Settings.Account;
-            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("换好了",
-                account.IsMicrosoft ? "已经传到 Microsoft 账号，进游戏就能看到。" : "下次启动就用这张皮肤。");
+            (TopLevel.GetTopLevel(this) as MainWindow)?.ShowToast("皮肤已切换",
+                account.IsMicrosoft ? "已同步到 Microsoft 账号" : "下次启动生效");
             await LoadDollAsync();
         }
     }
@@ -440,7 +501,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var app = LauncherApp.I;
         if (app.Settings.Account.IsMicrosoft && !await app.EnsureAccountReadyAsync())
         {
-            await Dialogs.MessageDialog.InfoAsync(owner, "登录过期了", "得重新登一下 Microsoft 账号。");
+            await Dialogs.MessageDialog.InfoAsync(owner, "登录已过期", "请重新登录 Microsoft 账号。");
             return;
         }
 
@@ -448,7 +509,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var changed = await Dialogs.CapeDialog.ShowAsync(owner);
         if (changed)
         {
-            Status = app.Settings.Account.CapeEnabled ? "披风换好了" : "披风摘了";
+            Status = app.Settings.Account.CapeEnabled ? "披风已启用" : "披风已关闭";
             await LoadDollAsync();
         }
     }
@@ -462,13 +523,13 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             _gameRunning = true;
             LaunchButtonText = "游戏运行中";
             LaunchEnabled = false;
-            LaunchSub = "开着了，先玩吧";
-            Status = "游戏已经在跑了，先玩这一把吧";
+            LaunchSub = "游戏运行中";
+            Status = "";
             return;
         }
         if (_selected is null)
         {
-            Status = "没实例可开，先去装一个";
+            Status = "先选择一个实例";
             return;
         }
 
@@ -477,10 +538,10 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         _gameRunning = false;
         LaunchEnabled = false;
         LaunchButtonText = "正在准备…";
-        LaunchSub = "先别急，在准备了";
+        LaunchSub = "正在检查环境";
         LaunchFraction = 0;
         LaunchProgressVisible = true;
-        Status = "先看看环境齐不齐…";
+        Status = "正在检查环境";
         try
         {
             await app.EnsureJavaAsync();
@@ -488,14 +549,14 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                        ?? app.Java.All.FirstOrDefault();
             if (java is null)
             {
-                Status = "没找着能用的 Java，去设置里指一个";
+                Status = "没有可用的 Java，请到设置里指定";
                 return;
             }
 
             var resolved = app.Versions.Resolve(version.Id);
             if (resolved is null)
             {
-                Status = "版本文件缺东西，解析不了";
+                Status = "版本文件不完整，无法解析";
                 return;
             }
 
@@ -549,7 +610,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                         customPaths);
                     try
                     {
-                        Status = "先把源实例的数据同步过来…";
+                        Status = "正在同步源实例数据";
                         await Task.Run(() => GameDataSyncService.Apply(source, new[] { version }, selection));
                     }
                     catch (Exception ex)
@@ -562,11 +623,11 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             await app.Launch.LaunchAsync(options, CancellationToken.None);
             app.Settings.LastVersion = version.Id;
             app.Save();
-            Status = "开起来了，去玩吧";
+            Status = "";
         }
         catch (Exception ex)
         {
-            Status = "游戏没开起来：" + ex.Message;
+            Status = "启动失败：" + ex.Message;
             Log.Error(ex, "Avalonia 启动失败");
         }
         finally
@@ -579,7 +640,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 LaunchEnabled = false;
                 LaunchFraction = 1;
                 LaunchProgressVisible = false;
-                LaunchSub = "开着了，先玩吧";
+                LaunchSub = "游戏运行中";
             }
             else
             {

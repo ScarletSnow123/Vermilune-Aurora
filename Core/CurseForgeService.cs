@@ -74,7 +74,7 @@ public sealed class CurseForgeService
 
     private async Task<JsonObject> GetJsonAsync(string url, CancellationToken ct)
     {
-        if (!HasKey) throw new InvalidOperationException("CurseForge 得先有 API Key，去设置里的「下载」页填一个。");
+        if (!HasKey) throw new InvalidOperationException("CurseForge 需要 API Key，请在设置「下载」页填写。");
         Exception? last = null;
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -88,14 +88,14 @@ public sealed class CurseForgeService
                 var text = await response.Content.ReadAsStringAsync(ct);
                 if (response.IsSuccessStatusCode)
                     return JsonNode.Parse(text) as JsonObject ?? new JsonObject();
-                last = new InvalidOperationException($"服务器回了 {(int)response.StatusCode}");
+                last = new InvalidOperationException($"服务器返回 HTTP {(int)response.StatusCode}");
                 if ((int)response.StatusCode is not (429 or 500 or 502 or 503 or 504)) break;
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { last = ex; }
             if (attempt < 2) await Task.Delay(350 * (attempt + 1), ct);
         }
-        throw new InvalidOperationException("CurseForge 那边现在连不上，过会儿再试试" +
+        throw new InvalidOperationException("CurseForge 请求失败，请稍后重试" +
             (last is null ? "" : "：" + last.Message));
     }
 
@@ -247,7 +247,7 @@ public sealed class CurseForgeService
         var installed = new List<string>();
         var warnings = new List<string>();
 
-        await InstallModJarAsync(file, folder, progress, installed, ct, "把 Mod 下下来");
+        await InstallModJarAsync(file, folder, progress, installed, ct, "正在下载 Mod");
 
         List<ResolvedDependency> deps;
         try { deps = await ResolveDependenciesAsync(project, file, target, ct, overrides); }
@@ -266,7 +266,7 @@ public sealed class CurseForgeService
             }
             try
             {
-                await InstallModJarAsync(dep.File, folder, progress, installed, ct, "把前置下下来");
+                await InstallModJarAsync(dep.File, folder, progress, installed, ct, "正在下载前置");
                 Log.Info($"已装前置：{dep.Project.Title} {dep.File.FileName}");
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -276,7 +276,7 @@ public sealed class CurseForgeService
             }
         }
 
-        progress?.Report(new DownloadProgress { Stage = "Mod 装好了", Current = 1, Total = 1, Detail = file.FileName });
+        progress?.Report(new DownloadProgress { Stage = "Mod 安装完成", Current = 1, Total = 1, Detail = file.FileName });
         return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = folder, Files = installed.Count, Warnings = warnings };
     }
 
@@ -293,7 +293,7 @@ public sealed class CurseForgeService
             catch { }
         }
         if (string.IsNullOrWhiteSpace(file.FileName))
-            throw new InvalidOperationException("这个文件没名字，装不了。");
+            throw new InvalidOperationException("该文件缺少名称，无法安装。");
         var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
         var exists = File.Exists(targetPath) && (file.Size <= 0 || new FileInfo(targetPath).Length == file.Size);
         if (!exists)
@@ -302,7 +302,7 @@ public sealed class CurseForgeService
             if (string.IsNullOrWhiteSpace(url) && !string.IsNullOrWhiteSpace(file.ProjectId) && !string.IsNullOrWhiteSpace(file.Id))
                 url = await ResolveDownloadUrlAsync(file.ProjectId, file.Id, file.FileName, null, ct) ?? "";
             if (string.IsNullOrWhiteSpace(url))
-                throw new InvalidOperationException($"CurseForge 没给 {file.FileName} 的自动下载地址，可能作者关了第三方下载，得手动下一份丢进 {folder}。");
+                throw new InvalidOperationException($"CurseForge 未提供 {file.FileName} 的自动下载地址，可能作者已关闭第三方下载。请手动获取后放入 {folder}。");
             progress?.Report(new DownloadProgress { Stage = stage, Detail = file.FileName });
             await HttpService.DownloadFileAsync(url, targetPath, file.Sha1, null, ct);
         }
@@ -576,7 +576,7 @@ public sealed class CurseForgeService
             url = await ResolveDownloadUrlAsync(file.ProjectId, file.Id, file.FileName, null, ct) ?? "";
         if (string.IsNullOrWhiteSpace(url))
             throw new InvalidOperationException(
-                $"CurseForge 没给这个文件自动下载地址，可能作者关了第三方下载。点「去项目主页」手动下一份，再放进 {folder} 就行。");
+                $"CurseForge 未提供该文件的自动下载地址，可能作者已关闭第三方下载。请点击「去项目主页」手动获取后放入 {folder}。");
         try
         {
             await HttpService.DownloadFileAsync(url, targetPath, file.Sha1, null, ct);
@@ -584,7 +584,7 @@ public sealed class CurseForgeService
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             throw new InvalidOperationException(
-                $"这个文件没下下来，可能作者关了自动下载，或者网络抽风。点「去项目主页」手动下一份，放进 {folder} 也行。", ex);
+                $"文件下载失败，可能是作者关闭了自动下载或网络异常。请点击「去项目主页」手动获取后放入 {folder}。", ex);
         }
         return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = targetPath, Files = 1 };
     }
@@ -601,19 +601,19 @@ public sealed class CurseForgeService
             if (string.IsNullOrWhiteSpace(packUrl) && !string.IsNullOrWhiteSpace(file.ProjectId) && !string.IsNullOrWhiteSpace(file.Id))
                 packUrl = await ResolveDownloadUrlAsync(file.ProjectId, file.Id, file.FileName, null, ct) ?? "";
             if (string.IsNullOrWhiteSpace(packUrl))
-                throw new InvalidOperationException("CurseForge 没给这个整合包自动下载地址，可能作者关了第三方下载。点「去项目主页」手动下一份吧。");
-            progress?.Report(new DownloadProgress { Stage = "把整合包下下来", Detail = file.FileName });
+                throw new InvalidOperationException("CurseForge 未提供该整合包的自动下载地址，可能作者已关闭第三方下载。请点击「去项目主页」手动获取。");
+            progress?.Report(new DownloadProgress { Stage = "正在下载整合包", Detail = file.FileName });
             await HttpService.DownloadFileAsync(packUrl, archive, file.Sha1, null, ct);
         }
         using var zip = ZipFile.OpenRead(archive);
         var manifestEntry = zip.GetEntry("manifest.json")
-                            ?? throw new InvalidOperationException("这不像个 CurseForge 整合包，里面没有 manifest.json。");
+                            ?? throw new InvalidOperationException("该文件不是有效的 CurseForge 整合包：缺少 manifest.json。");
         string manifestText;
         using (var reader = new StreamReader(manifestEntry.Open()))
             manifestText = await reader.ReadToEndAsync(ct);
-        var manifest = JsonNode.Parse(manifestText) as JsonObject ?? throw new InvalidOperationException("整合包 manifest 没看懂，文件可能坏了。");
+        var manifest = JsonNode.Parse(manifestText) as JsonObject ?? throw new InvalidOperationException("整合包 manifest 解析失败，文件可能已损坏。");
         var mc = manifest["minecraft"]?["version"]?.GetValue<string>()
-                 ?? throw new InvalidOperationException("整合包没写自己要哪个 Minecraft 版本。");
+                 ?? throw new InvalidOperationException("整合包未指定 Minecraft 版本。");
         var name = manifest["name"]?.GetValue<string>() ?? project.Title;
         var loaderId = manifest["minecraft"]?["modLoaders"] as JsonArray;
         var primaryLoader = loaderId?.OfType<JsonObject>().FirstOrDefault(x => x["primary"]?.GetValue<bool>() == true)
@@ -627,9 +627,9 @@ public sealed class CurseForgeService
         else if (loaderString.StartsWith("neoforge-", StringComparison.OrdinalIgnoreCase))
             installedLoader = await ModpackInstaller.EnsureNeoForgeAsync(mc, loaderString["neoforge-".Length..], progress, ct);
         else if (loaderString.StartsWith("quilt-", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
+            throw new InvalidOperationException("暂不支持一键安装 Quilt 整合包，请先手动配置 Quilt 后再安装。");
         else
-            throw new InvalidOperationException("整合包没写用哪个加载器，或者写了个我们不认识的：" + loaderString);
+            throw new InvalidOperationException("整合包未指定加载器，或使用了无法识别的加载器：" + loaderString);
 
         var id = ModpackInstaller.UniqueInstanceId(name);
         var gameDir = ModpackInstaller.CreateVersion(LauncherApp.I.MinecraftDir, id, installedLoader, mc, name);
@@ -660,7 +660,7 @@ public sealed class CurseForgeService
         var downloaded = await ModpackInstaller.DownloadFilesAsync(packFiles, gameDir, progress, ct);
         var overridesFolder = manifest["overrides"]?.GetValue<string>() ?? "overrides";
         var overrides = ModpackInstaller.ExtractOverrides(zip, gameDir, overridesFolder);
-        progress?.Report(new DownloadProgress { Stage = "整合包装好了", Current = 1, Total = 1, Detail = name });
+        progress?.Report(new DownloadProgress { Stage = "整合包安装完成", Current = 1, Total = 1, Detail = name });
         return new ResourceInstallResult { Id = id, Name = name, Path = gameDir, Files = downloaded + overrides };
     }
 
@@ -668,18 +668,18 @@ public sealed class CurseForgeService
         IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
         if (!HasKey)
-            throw new InvalidOperationException("装 CurseForge 整合包得先在设置里填 CurseForge API Key。\n" +
-                                                "也可以去资源页找个 Modrinth 整合包，或者自己解压后手动丢进实例。");
+            throw new InvalidOperationException("安装 CurseForge 整合包需要先在设置中填写 CurseForge API Key。\n" +
+                                                "也可以改用 Modrinth 整合包，或自行解压后手动放入实例目录。");
         await using var stream = File.OpenRead(archive);
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
         var manifestEntry = zip.GetEntry("manifest.json")
-                            ?? throw new InvalidOperationException("这不像个 CurseForge 整合包，里面没有 manifest.json。");
+                            ?? throw new InvalidOperationException("该文件不是有效的 CurseForge 整合包：缺少 manifest.json。");
         string manifestText;
         using (var reader = new StreamReader(manifestEntry.Open()))
             manifestText = await reader.ReadToEndAsync(ct);
-        var manifest = JsonNode.Parse(manifestText) as JsonObject ?? throw new InvalidOperationException("整合包 manifest 没看懂，文件可能坏了。");
+        var manifest = JsonNode.Parse(manifestText) as JsonObject ?? throw new InvalidOperationException("整合包 manifest 解析失败，文件可能已损坏。");
         var mc = manifest["minecraft"]?["version"]?.GetValue<string>()
-                 ?? throw new InvalidOperationException("整合包没写自己要哪个 Minecraft 版本。");
+                 ?? throw new InvalidOperationException("整合包未指定 Minecraft 版本。");
         var name = manifest["name"]?.GetValue<string>() ?? fallbackName ?? Path.GetFileNameWithoutExtension(archive);
         var loaderId = manifest["minecraft"]?["modLoaders"] as JsonArray;
         var primaryLoader = loaderId?.OfType<JsonObject>().FirstOrDefault(x => x["primary"]?.GetValue<bool>() == true)
@@ -693,9 +693,9 @@ public sealed class CurseForgeService
         else if (loaderString.StartsWith("neoforge-", StringComparison.OrdinalIgnoreCase))
             installedLoader = await ModpackInstaller.EnsureNeoForgeAsync(mc, loaderString["neoforge-".Length..], progress, ct);
         else if (loaderString.StartsWith("quilt-", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
+            throw new InvalidOperationException("暂不支持一键安装 Quilt 整合包，请先手动配置 Quilt 后再安装。");
         else
-            throw new InvalidOperationException("整合包没写用哪个加载器，或者写了个我们不认识的：" + loaderString);
+            throw new InvalidOperationException("整合包未指定加载器，或使用了无法识别的加载器：" + loaderString);
 
         var id = ModpackInstaller.UniqueInstanceId(name);
         var gameDir = ModpackInstaller.CreateVersion(LauncherApp.I.MinecraftDir, id, installedLoader, mc, name);
@@ -725,7 +725,7 @@ public sealed class CurseForgeService
         var downloaded = await ModpackInstaller.DownloadFilesAsync(packFiles, gameDir, progress, ct);
         var overridesFolder = manifest["overrides"]?.GetValue<string>() ?? "overrides";
         var overrides = ModpackInstaller.ExtractOverrides(zip, gameDir, overridesFolder);
-        progress?.Report(new DownloadProgress { Stage = "整合包装好了", Current = 1, Total = 1, Detail = name });
+        progress?.Report(new DownloadProgress { Stage = "整合包安装完成", Current = 1, Total = 1, Detail = name });
         Log.Info($"本地 CurseForge 整合包安装完成：{name} → {id}，文件 {downloaded}，覆盖 {overrides}");
         return new ResourceInstallResult { Id = id, Name = name, Path = gameDir, Files = downloaded + overrides };
     }

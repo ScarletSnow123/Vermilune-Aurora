@@ -22,16 +22,16 @@ public static class ThemeService
         string LogBg, string LogText, string SplashBg, string SplashTitle, string SplashText);
 
     public static readonly Palette Dark = new(
-        "#0A0C0D", "#111518", "#171D21", "#1E262B",
-        "#1EFFFFFF", "#33FFFFFF", "#0E1013", "#99000000",
-        "#E6EDF0", "#9AA8B0", "#E6EDF0", "#66757E",
-        "#0B0E10", "#C6D2D8", "#111518", "#E6EDF0", "#9AA8B0");
+        "#111213", "#1A1B1C", "#222425", "#2B2D2F",
+        "#26FFFFFF", "#4DF2F1EA", "#0C0D0E", "#D9111213",
+        "#F5F5F3", "#A8ABA8", "#F2F1EA", "#737777",
+        "#0E0F10", "#C9CBC9", "#111213", "#F5F5F3", "#909393");
 
     public static readonly Palette Light = new(
-        "#F4F6F7", "#FFFFFF", "#EEF1F3", "#E3E8EB",
-        "#22000000", "#3D000000", "#FFFFFF", "#B3FFFFFF",
-        "#1B2126", "#566269", "#24292D", "#7C8991",
-        "#F7F9FA", "#2C3438", "#FFFFFF", "#1B2126", "#5A666E");
+        "#F5F5F3", "#FBFBF8", "#ECEBE5", "#E2E1DA",
+        "#26000000", "#4D171819", "#ECEBE5", "#D9F5F5F3",
+        "#171819", "#4E5254", "#171819", "#7B7E7E",
+        "#ECEBE5", "#242627", "#F5F5F3", "#171819", "#666A6C");
 
     public static AppSettings Current => LauncherApp.I.Settings;
 
@@ -61,9 +61,9 @@ public static class ThemeService
     /// <summary>边栏配色：深/浅模式用固定值，自定义模式用用户配的。</summary>
     public static (string Background, string Text, string Icon, double Opacity) RailColors => Mode switch
     {
-        "light" => ("#F0F3F5", "#46545C", "#56636B", 1.0),
+        "light" => ("#171819", "#F5F5F3", "#F5F5F3", 1.0),
         "custom" => (Current.RailBackground, Current.RailTextColor, Current.RailIconColor, Current.RailOpacity),
-        _ => ("#0E1013", "#9AA8B0", "#9AA8B0", 1.0)
+        _ => ("#0C0D0E", "#F2F1EA", "#F2F1EA", 1.0)
     };
 
     public static void Apply(AppSettings? settings = null)
@@ -121,9 +121,9 @@ public static class ThemeService
         if (s.UiThemeMode != "custom" || s.ThemeCustomSeeded) return false;
 
         s.ThemeCustomSeeded = true;
-        s.RailBackground = "#F0F3F5";
-        s.RailTextColor = "#46545C";
-        s.RailIconColor = "#56636B";
+        s.RailBackground = "#171819";
+        s.RailTextColor = "#F5F5F3";
+        s.RailIconColor = "#F5F5F3";
         s.RailOpacity = 1.0;
         LauncherApp.I.Save();
         return true;
@@ -150,9 +150,9 @@ public static class ThemeService
         s.CustomSplashBg = d.SplashBg;
         s.CustomSplashTitle = d.SplashTitle;
         s.CustomSplashText = d.SplashText;
-        s.RailBackground = "#F0F3F5";
-        s.RailTextColor = "#46545C";
-        s.RailIconColor = "#56636B";
+        s.RailBackground = "#171819";
+        s.RailTextColor = "#F5F5F3";
+        s.RailIconColor = "#F5F5F3";
         s.RailOpacity = 1.0;
         s.ThemeCustomSeeded = true;
         LauncherApp.I.Save();
@@ -164,9 +164,9 @@ public static class ThemeService
         SetBrush("SurfaceBrush", p.Surface);
         SetBrush("Surface2Brush", p.Surface2);
         SetBrush("Surface3Brush", p.Surface3);
-        SetBrush("SurfaceHoverBrush", IsLightVariant ? "#12000000" : "#12FFFFFF");
-        SetBrush("HomeCardBrush", IsLightVariant ? "#D9FFFFFF" : "#B3111518");
-        SetBrush("HomeCardBorderBrush", IsLightVariant ? "#1F000000" : "#26FFFFFF");
+        SetBrush("SurfaceHoverBrush", IsLightVariant ? "#14000000" : "#18FFFFFF");
+        SetBrush("HomeCardBrush", p.Surface);
+        SetBrush("HomeCardBorderBrush", p.StrokeStrong);
         SetBrush("StrokeBrush", p.Stroke);
         SetBrush("StrokeStrongBrush", p.StrokeStrong);
         SetBrush("BarBgBrush", p.BarBg);
@@ -180,12 +180,16 @@ public static class ThemeService
         SetBrush("SplashBgBrush", p.SplashBg);
         SetBrush("SplashTitleBrush", p.SplashTitle);
         SetBrush("SplashTextBrush", p.SplashText);
-        SetBrush("TrackBrush", IsLightVariant ? "#22000000" : "#22FFFFFF");
-        SetBrush("ScrollThumbBrush", IsLightVariant ? "#40000000" : "#40FFFFFF");
-        SetBrush("OverlayBrush", IsLightVariant ? "#33000000" : "#66000000");
-        SetBrush("DangerTextBrush", IsLightVariant ? "#C23B3B" : "#F07A7A");
-        SetBrush("WarnTextBrush", IsLightVariant ? "#9A5B00" : "#F0C86A");
-        SetBrush("InfoTextBrush", IsLightVariant ? "#2F6FB0" : "#7FB5F0");
+        SetBrush("TrackBrush", IsLightVariant ? "#26000000" : "#26FFFFFF");
+        SetBrush("ScrollThumbBrush", IsLightVariant ? "#55000000" : "#55FFFFFF");
+        SetBrush("OverlayBrush", IsLightVariant ? "#4D000000" : "#80000000");
+        SetBrush("DangerBrush", IsLightVariant ? "#C23B3B" : "#FF6B5A");
+        SetBrush("WarnBrush", IsLightVariant ? "#9A5B00" : "#FFD24A");
+        SetBrush("SuccessBrush", IsLightVariant ? "#2F7D4F" : "#8CD17D");
+        SetBrush("InfoBrush", IsLightVariant ? "#2F6FB0" : "#7FB5F0");
+        SetBrush("DangerTextBrush", IsLightVariant ? "#C23B3B" : "#FF8A7D");
+        SetBrush("WarnTextBrush", IsLightVariant ? "#9A5B00" : "#FFD24A");
+        SetBrush("InfoTextBrush", IsLightVariant ? "#2F6FB0" : "#8FC4F5");
     }
 
     private static void SetBrush(string key, string hex)

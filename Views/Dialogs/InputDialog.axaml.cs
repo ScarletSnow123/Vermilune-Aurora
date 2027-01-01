@@ -33,15 +33,18 @@ public partial class InputDialog : Window
 
     /// <summary>显示输入框；取消时返回 null。validate 返回错误文案表示不通过。</summary>
     public static async Task<string?> ShowAsync(Window? owner, string title, string message,
-        string initial = "", string okText = "行", string cancelText = "算了",
+        string initial = "", string okText = "确定", string cancelText = "取消",
         Func<string, string?>? validate = null)
     {
         var dialog = new InputDialog();
         dialog.TitleText.Text = title;
         dialog.BodyText.Text = message;
+        dialog.BodyText.IsVisible = !string.IsNullOrWhiteSpace(message);
         dialog.ValueBox.Text = initial;
         dialog._validate = validate;
         if (dialog.FindControl<Button>("OkButton") is { } ok) ok.Content = okText;
+        dialog.CancelButton.Content = cancelText;
+        dialog.CancelButton.IsVisible = !string.IsNullOrEmpty(cancelText);
 
         if (owner is null) return null;
 
@@ -77,6 +80,7 @@ public partial class InputDialog : Window
             ErrorText.IsVisible = true;
             return;
         }
+        ErrorText.Text = "";
         Close(value);
     }
 }

@@ -1,61 +1,76 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- 字体：与 WPF 版 Theme.xaml 保持一致 -->
+  <!-- 字段终端字体：Anybody 做展示字，Martian Mono 做编号/参数，中文回退到雅黑 -->
   <FontFamily x:Key="UiFont">Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI</FontFamily>
-  <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Microsoft YaHei UI, Segoe UI</FontFamily>
-  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
+  <FontFamily x:Key="DisplayFont">avares://Vermilune_Aurora/Assets/Fonts#Anybody, Microsoft YaHei UI, Segoe UI</FontFamily>
+  <FontFamily x:Key="MonoFont">avares://Vermilune_Aurora/Assets/Fonts#Martian Mono, Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
 
-  <!-- 强调色 -->
-  <SolidColorBrush x:Key="AccentBrush" Color="#8FD6B4" />
-  <SolidColorBrush x:Key="AccentHoverBrush" Color="#A8E3C8" />
-  <SolidColorBrush x:Key="AccentPressedBrush" Color="#6FB391" />
-  <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E8FD6B4" />
+  <!-- 纸面、墨黑、信号黄：整套界面的骨架色，不随强调色变化 -->
+  <SolidColorBrush x:Key="InkBrush" Color="#171819" />
+  <SolidColorBrush x:Key="InkHoverBrush" Color="#2A2B2D" />
+  <SolidColorBrush x:Key="PaperBrush" Color="#F5F5F3" />
+  <SolidColorBrush x:Key="PaperSubBrush" Color="#B8BAB8" />
+  <SolidColorBrush x:Key="PaperMutedBrush" Color="#8B8E8E" />
+  <SolidColorBrush x:Key="SignalBrush" Color="#FFEF00" />
+  <SolidColorBrush x:Key="SignalHoverBrush" Color="#FFF45C" />
+  <SolidColorBrush x:Key="SignalPressedBrush" Color="#E6D800" />
+  <SolidColorBrush x:Key="SignalSoftBrush" Color="#26FFEF00" />
+  <SolidColorBrush x:Key="OnSignalBrush" Color="#171819" />
+  <SolidColorBrush x:Key="OnSignalSubBrush" Color="#B3000000" />
+
+  <!-- 强调色：设置里可改，保留六色；用于进度、焦点、滑块等个人化反馈，主操作和导航固定走信号黄 -->
+  <SolidColorBrush x:Key="AccentBrush" Color="#FFEF00" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#FFF45C" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#E6D800" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="#26FFEF00" />
   <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-    <GradientStop Offset="0" Color="#A8E3C8" />
-    <GradientStop Offset="1" Color="#6FB391" />
+    <GradientStop Offset="0" Color="#FFF45C" />
+    <GradientStop Offset="1" Color="#E6D800" />
   </LinearGradientBrush>
 
   <!-- 背景与面板 -->
-  <SolidColorBrush x:Key="WindowBgBrush" Color="#0A0C0D" />
-  <SolidColorBrush x:Key="SurfaceBrush" Color="#111518" />
-  <SolidColorBrush x:Key="Surface2Brush" Color="#171D21" />
-  <SolidColorBrush x:Key="Surface3Brush" Color="#1E262B" />
-  <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#12FFFFFF" />
-  <SolidColorBrush x:Key="HomeCardBrush" Color="#B3111518" />
-  <SolidColorBrush x:Key="HomeCardBorderBrush" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="WindowBgBrush" Color="#111213" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1B1C" />
+  <SolidColorBrush x:Key="Surface2Brush" Color="#222425" />
+  <SolidColorBrush x:Key="Surface3Brush" Color="#2B2D2F" />
+  <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#18FFFFFF" />
+  <SolidColorBrush x:Key="HomeCardBrush" Color="#1A1B1C" />
+  <SolidColorBrush x:Key="HomeCardBorderBrush" Color="#4DF2F1EA" />
 
   <!-- 描边 -->
-  <SolidColorBrush x:Key="StrokeBrush" Color="#1EFFFFFF" />
-  <SolidColorBrush x:Key="StrokeStrongBrush" Color="#33FFFFFF" />
+  <SolidColorBrush x:Key="StrokeBrush" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="StrokeStrongBrush" Color="#4DF2F1EA" />
 
   <!-- 文本 -->
-  <SolidColorBrush x:Key="TextBrush" Color="#E6EDF0" />
-  <SolidColorBrush x:Key="TextSubBrush" Color="#9AA8B0" />
-  <SolidColorBrush x:Key="TextMutedBrush" Color="#66757E" />
+  <SolidColorBrush x:Key="TextBrush" Color="#F2F1EA" />
+  <SolidColorBrush x:Key="TextSubBrush" Color="#A8ABA8" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="#737777" />
 
   <!-- 语义色 -->
-  <SolidColorBrush x:Key="DangerBrush" Color="#EB6B6B" />
-  <SolidColorBrush x:Key="WarnBrush" Color="#F0C86A" />
-  <SolidColorBrush x:Key="SuccessBrush" Color="#7BD88F" />
+  <SolidColorBrush x:Key="DangerBrush" Color="#FF6B5A" />
+  <SolidColorBrush x:Key="WarnBrush" Color="#FFD24A" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="#8CD17D" />
   <SolidColorBrush x:Key="InfoBrush" Color="#7FB5F0" />
-  <!-- 语义色用作小字时的文字色，浅色主题下会由 ThemeService 换成更深的一档 -->
-  <SolidColorBrush x:Key="DangerTextBrush" Color="#F07A7A" />
-  <SolidColorBrush x:Key="WarnTextBrush" Color="#F0C86A" />
-  <SolidColorBrush x:Key="InfoTextBrush" Color="#7FB5F0" />
+  <SolidColorBrush x:Key="DangerTextBrush" Color="#FF8A7D" />
+  <SolidColorBrush x:Key="WarnTextBrush" Color="#FFD24A" />
+  <SolidColorBrush x:Key="InfoTextBrush" Color="#8FC4F5" />
 
   <!-- 杂项 -->
   <SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
-  <SolidColorBrush x:Key="TrackBrush" Color="#22FFFFFF" />
-  <SolidColorBrush x:Key="TextTitleBrush" Color="#E6EDF0" />
-  <SolidColorBrush x:Key="BarBgBrush" Color="#0E1013" />
-  <SolidColorBrush x:Key="BackdropTintBrush" Color="#99000000" />
-  <SolidColorBrush x:Key="LogBgBrush" Color="#0B0E10" />
-  <SolidColorBrush x:Key="LogTextBrush" Color="#C6D2D8" />
-  <SolidColorBrush x:Key="SplashBgBrush" Color="#111518" />
-  <SolidColorBrush x:Key="SplashTitleBrush" Color="#E6EDF0" />
-  <SolidColorBrush x:Key="SplashTextBrush" Color="#9AA8B0" />
-  <SolidColorBrush x:Key="ScrollThumbBrush" Color="#40FFFFFF" />
+  <SolidColorBrush x:Key="TrackBrush" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="TextTitleBrush" Color="#F5F5F3" />
+  <SolidColorBrush x:Key="BarBgBrush" Color="#0C0D0E" />
+  <SolidColorBrush x:Key="BackdropTintBrush" Color="#D9111213" />
+  <SolidColorBrush x:Key="LogBgBrush" Color="#0E0F10" />
+  <SolidColorBrush x:Key="LogTextBrush" Color="#C9CBC9" />
+  <SolidColorBrush x:Key="SplashBgBrush" Color="#111213" />
+  <SolidColorBrush x:Key="SplashTitleBrush" Color="#F5F5F3" />
+  <SolidColorBrush x:Key="SplashTextBrush" Color="#909393" />
+  <SolidColorBrush x:Key="ScrollThumbBrush" Color="#55FFFFFF" />
 
+  <!-- 导航栏文字/图标：自定义侧栏颜色时由 MainWindow.ApplyRailTheme 改写 -->
+  <SolidColorBrush x:Key="RailTextBrush" Color="#F2F1EA" />
+  <SolidColorBrush x:Key="RailIconBrush" Color="#F2F1EA" />
 
 </ResourceDictionary>

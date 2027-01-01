@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Vermilune.Avalonia.Controls"
         x:Class="Vermilune.Avalonia.Views.MainWindow"
         x:CompileBindings="False"
         Title="Vermilune Aurora"
@@ -11,150 +12,163 @@
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1">
 
-  <Grid RowDefinitions="48,*,26">
+  <Grid RowDefinitions="44,*,28">
 
-    <!-- 背景层 -->
+    <!-- 背景层：整窗铺底，标题栏/侧栏/底栏用实墨盖住，只有页面区露出 -->
     <Image x:Name="Backdrop" Grid.RowSpan="3" Stretch="UniformToFill" Opacity="0" IsHitTestVisible="False" />
     <Border Grid.RowSpan="3" IsHitTestVisible="False" Background="{DynamicResource BackdropTintBrush}" x:Name="BackdropTint" />
 
-    <!-- 标题栏 -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Background="Transparent"
+    <!-- 标题栏：墨黑底，品牌字 + 页码 + 方形窗口按钮 -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Background="{DynamicResource InkBrush}"
           PointerPressed="TitleBar_PointerPressed">
-      <StackPanel Orientation="Horizontal" Margin="18,0,0,0" Spacing="10" VerticalAlignment="Center">
-        <TextBlock Text="VERMILUNE AURORA" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
-        <Border Background="{StaticResource Surface2Brush}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-          <TextBlock x:Name="TitleVersionLabel" Text="1.1.1" Classes="micro" Foreground="{DynamicResource AccentBrush}" />
-        </Border>
+      <StackPanel Orientation="Horizontal" Margin="16,0,0,0" Spacing="9" VerticalAlignment="Center">
+        <Border Width="12" Height="12" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+        <TextBlock Text="VERMILUNE" FontFamily="{DynamicResource DisplayFont}" FontSize="18" FontWeight="Black"
+                   Foreground="{DynamicResource PaperBrush}" VerticalAlignment="Center" />
+        <TextBlock Text="AURORA" FontFamily="{StaticResource MonoFont}" FontSize="9" FontWeight="SemiBold"
+                   Foreground="{DynamicResource PaperMutedBrush}" VerticalAlignment="Center" Margin="2,3,0,0" />
+        <Border Width="1" Height="14" Background="#3DFFFFFF" VerticalAlignment="Center" Margin="6,0,2,0" />
+        <TextBlock x:Name="TitleVersionLabel" Text="1.1.1" Classes="micro" Foreground="{DynamicResource PaperSubBrush}"
+                   VerticalAlignment="Center" />
       </StackPanel>
 
-      <TextBlock x:Name="PageCounter" Grid.Column="1" Classes="micro" VerticalAlignment="Center" Margin="0,0,14,0" />
+      <TextBlock x:Name="PageCounter" Grid.Column="1" Classes="fieldKicker"
+                 Foreground="{DynamicResource PaperSubBrush}" VerticalAlignment="Center" Margin="0,0,16,0" />
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2" Margin="0,0,6,0">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
         <Button Classes="chrome" Click="Minimize_Click">
-          <Path Data="M3,8 H13" Stroke="{StaticResource TextBrush}" StrokeThickness="1.2" Width="16" Height="16" Stretch="None" StrokeLineCap="Square" />
+          <Path Data="M3,8 H13" Stroke="{DynamicResource PaperBrush}" StrokeThickness="1.4" Width="16" Height="16" Stretch="None" StrokeLineCap="Square" />
         </Button>
         <Button Classes="chrome" Click="Maximize_Click">
-          <Path Data="M3,3 H13 V13 H3 Z" Stroke="{StaticResource TextBrush}" StrokeThickness="1.2" Width="16" Height="16" Stretch="None" StrokeJoin="Miter" />
+          <Path Data="M3,3 H13 V13 H3 Z" Stroke="{DynamicResource PaperBrush}" StrokeThickness="1.4" Width="16" Height="16" Stretch="None" StrokeJoin="Miter" />
         </Button>
         <Button Classes="chrome close" Click="Close_Click">
-          <Path Data="M3.2,3.2 L12.8,12.8 M12.8,3.2 L3.2,12.8" Stroke="{StaticResource TextBrush}" StrokeThickness="1.2" Width="16" Height="16" Stretch="None" StrokeLineCap="Square" />
+          <Path Data="M3.2,3.2 L12.8,12.8 M12.8,3.2 L3.2,12.8" Stroke="{DynamicResource PaperBrush}" StrokeThickness="1.4" Width="16" Height="16" Stretch="None" StrokeLineCap="Square" />
         </Button>
       </StackPanel>
     </Grid>
 
-    <!-- 主体 -->
-    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,30">
+    <!-- 主体：左侧编号导轨 + 页面区 -->
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
 
-      <!-- 导航栏：悬停展开 -->
+      <!-- 导航栏：悬停展开，当前页整块信号黄 -->
       <Border x:Name="NavRail" Grid.Column="0" Classes="rail"
               PointerEntered="Rail_PointerEntered" PointerExited="Rail_PointerExited">
         <Grid Width="200" HorizontalAlignment="Left" RowDefinitions="Auto,*,Auto">
-          <StackPanel x:Name="NavItemsStack" Margin="8,12,0,0" Spacing="2">
-            <Button Classes="nav" Tag="launch" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M8,5 L19,12 L8,19 Z" Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="主页" />
-              </StackPanel>
+          <StackPanel x:Name="NavItemsStack" Margin="0,10,0,0" Spacing="0">
+            <Button Classes="nav" Tag="launch" Click="Nav_Click" ToolTip.Tip="主页">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="01" />
+                  <Path Classes="fill" Data="M8,5 L19,12 L8,19 Z" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="主页" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="settings" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M4,7 L20,7 M4,12 L20,12 M4,17 L20,17 M8,4 L8,10 M16,9 L16,15 M10,14 L10,20"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="设置" />
-              </StackPanel>
+            <Button Classes="nav" Tag="settings" Click="Nav_Click" ToolTip.Tip="设置">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="02" />
+                  <Path Data="M4,7 L20,7 M4,12 L20,12 M4,17 L20,17 M8,4 L8,10 M16,9 L16,15 M10,14 L10,20" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="设置" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="download" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="下载" />
-              </StackPanel>
+            <Button Classes="nav" Tag="download" Click="Nav_Click" ToolTip.Tip="下载">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="03" />
+                  <Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="下载" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="versions" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M12,3 L21,7.5 L21,16.5 L12,21 L3,16.5 L3,7.5 Z M12,3 L12,12 M3,7.5 L12,12 L21,7.5"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="版本" />
-              </StackPanel>
+            <Button Classes="nav" Tag="versions" Click="Nav_Click" ToolTip.Tip="版本">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="04" />
+                  <Path Data="M12,3 L21,7.5 L21,16.5 L12,21 L3,16.5 L3,7.5 Z M12,3 L12,12 M3,7.5 L12,12 L21,7.5" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="版本" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="multiplayer" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M3,12 L21,12 M12,3 C15,7 15,17 12,21 M12,3 C9,7 9,17 12,21"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="联机" />
-              </StackPanel>
+            <Button Classes="nav" Tag="multiplayer" Click="Nav_Click" ToolTip.Tip="联机">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="05" />
+                  <Path Data="M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M3,12 L21,12 M12,3 C15,7 15,17 12,21 M12,3 C9,7 9,17 12,21" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="联机" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="sync" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M20,12 A8,8 0 1 1 17.6,6.4 M20,4 L20,8 L16,8"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="同步" />
-              </StackPanel>
+            <Button Classes="nav" Tag="sync" Click="Nav_Click" ToolTip.Tip="同步">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="06" />
+                  <Path Data="M20,12 A8,8 0 1 1 17.6,6.4 M20,4 L20,8 L16,8" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="同步" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="error" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20"><Path Data="M12,3 L22,20 L2,20 Z M12,9 L12,14 M12,17 L12,17.5"
-                      Stroke="{StaticResource TextSubBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
-                <TextBlock Classes="navlabel" Text="报错" />
-              </StackPanel>
+            <Button Classes="nav" Tag="error" Click="Nav_Click" ToolTip.Tip="报错">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="07" />
+                  <Path Data="M12,3 L22,20 L2,20 Z M12,9 L12,14 M12,17 L12,17.5" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="报错" />
+              </Grid>
             </Button>
-            <Button Classes="nav" Tag="more" Click="Nav_Click">
-              <StackPanel Orientation="Horizontal" Spacing="14">
-                <Panel Width="20" Height="20">
-                  <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
-                    <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
-                    <Ellipse Width="3.5" Height="3.5" Fill="{StaticResource TextSubBrush}" />
+            <Button Classes="nav" Tag="more" Click="Nav_Click" ToolTip.Tip="更多">
+              <Grid ColumnDefinitions="76,*" Width="200" Height="46">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Classes="navindex" Text="08" />
+                  <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                    <Ellipse Width="3.5" Height="3.5" />
+                    <Ellipse Width="3.5" Height="3.5" />
+                    <Ellipse Width="3.5" Height="3.5" />
                   </StackPanel>
-                </Panel>
-                <TextBlock Classes="navlabel" Text="更多" />
-              </StackPanel>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="navlabel" Text="更多" />
+              </Grid>
             </Button>
           </StackPanel>
 
-          <Border x:Name="NavIndicator" Width="3" Height="22" CornerRadius="1.5"
-                  HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,0,0,0"
-                  Background="{DynamicResource AccentBrush}" IsHitTestVisible="False">
-            <Border.RenderTransform>
-              <TranslateTransform Y="12" />
-            </Border.RenderTransform>
-          </Border>
-
-          <TextBlock Grid.Row="2" x:Name="RailVersionLabel" Classes="micro navlabel" Text="v1.1.1" Margin="20,0,0,14" VerticalAlignment="Bottom" />
+          <TextBlock Grid.Row="2" x:Name="RailVersionLabel" Classes="micro" Text="v1.1.1" Margin="18,0,0,14" VerticalAlignment="Bottom" />
         </Grid>
       </Border>
 
-      <!-- 页面容器 -->
+      <!-- 主页渐变纸面：只在主页显示；页面容器在它上面 -->
+      <Border x:Name="HomeScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
+      <controls:BlueprintLayer Grid.Column="1" IsHitTestVisible="False" />
+
       <ContentControl x:Name="PageHost" Grid.Column="1">
         <ContentControl.Transitions>
           <Transitions>
-            <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut" />
           </Transitions>
         </ContentControl.Transitions>
       </ContentControl>
-
-      <!-- 右侧刻度导轨：当前页对应的刻度会亮起 -->
-      <StackPanel x:Name="TickRail" Grid.Column="2" VerticalAlignment="Center" Spacing="9" Margin="0,0,10,0" />
     </Grid>
 
-    <!-- 提示条：最多同时叠 4 条，新来的在最上面，底下显示还有几条没轮上 -->
+    <!-- 提示条：墨黑块 + 信号黄标题，不抢内容 -->
     <StackPanel Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Margin="0,60,18,0" Spacing="6" IsHitTestVisible="False">
+                Margin="0,56,16,0" Spacing="6" IsHitTestVisible="False">
       <ItemsControl x:Name="ToastStack">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
+            <Border Background="{DynamicResource InkBrush}" BorderBrush="#33FFFFFF"
+                    BorderThickness="1" CornerRadius="0" Padding="14,10" Margin="0,0,0,8"
                     Loaded="ToastItem_Loaded"
                     Opacity="{Binding OpacityValue, Mode=OneWay}">
               <Border.Transitions>
                 <Transitions>
-                  <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                  <DoubleTransition Property="Opacity" Duration="0:0:0.20" Easing="CubicEaseOut" />
                 </Transitions>
               </Border.Transitions>
-              <StackPanel Spacing="3">
-                <TextBlock Text="{Binding Title}" Classes="micro" />
-                <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource TextBrush}"
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Title}" Classes="fieldKicker" Foreground="{DynamicResource SignalBrush}" />
+                <TextBlock Text="{Binding Body}" FontSize="12" Foreground="{DynamicResource PaperBrush}"
                            TextWrapping="Wrap" MaxWidth="320" />
                 <ProgressBar Value="{Binding Remaining, Mode=OneWay}" Height="2" Margin="0,4,0,0"
                              MinWidth="180" />
@@ -164,28 +178,28 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <Border x:Name="ToastOverflowChip" HorizontalAlignment="Right" IsVisible="False" Opacity="0"
-              Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeBrush}"
-              BorderThickness="1" CornerRadius="10" Padding="8,2">
+              Background="{DynamicResource SignalBrush}" CornerRadius="0" Padding="8,2">
         <Border.Transitions>
           <Transitions>
             <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
           </Transitions>
         </Border.Transitions>
-        <TextBlock x:Name="ToastOverflowText" Classes="micro" Text="" />
+        <TextBlock x:Name="ToastOverflowText" Classes="micro" Text="" Foreground="{DynamicResource OnSignalBrush}" />
       </Border>
     </StackPanel>
 
-    <!-- 底部任务条 -->
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Background="{DynamicResource BarBgBrush}">
+    <!-- 底部状态条：墨黑底，任务信息 + 运行环境 -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Background="{DynamicResource InkBrush}">
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,0,0,0" VerticalAlignment="Center">
-        <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" />
-        <TextBlock x:Name="TaskSummary" Classes="micro" Text="没事干" Foreground="{DynamicResource TextSubBrush}" />
+        <Border Width="6" Height="6" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+        <TextBlock x:Name="TaskSummary" Classes="micro" Text="就绪" Foreground="{DynamicResource PaperSubBrush}" />
       </StackPanel>
       <ProgressBar x:Name="TaskBarProgress" Grid.Column="1" Height="2" Margin="16,0"
                    VerticalAlignment="Center" IsVisible="False" />
-      <Button x:Name="TaskBarButton" Grid.Column="2" Classes="link" Content="看看任务" Margin="0,0,14,0"
-              VerticalAlignment="Center" IsVisible="False" Click="OpenTasks_Click" />
-      <TextBlock Grid.Column="3" Classes="micro" Text="AVALONIA 11.3，.NET 10" Margin="0,0,14,0" VerticalAlignment="Center" />
+      <Button x:Name="TaskBarButton" Grid.Column="2" Classes="link" Content="任务" Margin="0,0,12,0"
+              Foreground="{DynamicResource PaperBrush}" VerticalAlignment="Center" IsVisible="False" Click="OpenTasks_Click" />
+      <TextBlock Grid.Column="3" Classes="micro" Text="AVALONIA 11.3 / .NET 10" Foreground="{DynamicResource PaperMutedBrush}"
+                 Margin="0,0,14,0" VerticalAlignment="Center" />
     </Grid>
   </Grid>
 </Window>

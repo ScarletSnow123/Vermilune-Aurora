@@ -70,7 +70,7 @@ public sealed class LaunchService
             $"{mcVersion}-{forgeVersion}", $"forge-{mcVersion}-{forgeVersion}-universal.jar");
         if (!File.Exists(universal))
         {
-            Report(LaunchState.Downloading, "补一下 Forge 的 universal 库…", 0.01);
+            Report(LaunchState.Downloading, "正在补全 Forge universal 库…", 0.01);
             var url = $"https://maven.minecraftforge.net/net/minecraftforge/forge/{mcVersion}-{forgeVersion}/forge-{mcVersion}-{forgeVersion}-universal.jar";
             try
             {
@@ -80,15 +80,15 @@ public sealed class LaunchService
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 throw new InvalidOperationException(
-                    $"Forge {forgeVersion} 少了 universal jar，自动补也没补上：{ex.Message}\n" +
-                    "看看网络再重启试试，或者去下载页重装 Forge。", ex);
+                    $"Forge {forgeVersion} 缺少 universal jar，自动补全失败：{ex.Message}\n" +
+                    "请检查网络后重试，或在「下载」页重新安装 Forge。", ex);
             }
         }
 
         if (File.Exists(universal)) return;
         throw new InvalidOperationException(
-            $"Forge {forgeVersion} 没装全，差了 universal jar：\n{universal}\n" +
-            "把这个 Forge 版本删了，换个下载源重装一遍。");
+            $"Forge {forgeVersion} 安装不完整，缺少 universal jar：\n{universal}\n" +
+            "请删除该 Forge 版本后更换下载源重新安装。");
     }
 
     private async Task EnsureBaseVanillaAsync(LaunchOptions opt, CancellationToken ct)
@@ -131,7 +131,7 @@ public sealed class LaunchService
         var baseJar = Path.Combine(mcDir, "versions", baseId, baseId + ".jar");
         if (File.Exists(baseJson) && File.Exists(baseJar)) return;
 
-        Report(LaunchState.Downloading, $"把原版 {baseId} 补上…", 0.01);
+        Report(LaunchState.Downloading, $"正在补全原版 {baseId}…", 0.01);
         Log.Warn($"检测到继承版本 {baseId} 不完整，自动补全");
         var progress = new Progress<DownloadProgress>(p =>
             Report(LaunchState.Downloading, string.IsNullOrWhiteSpace(p.Detail) ? p.Stage : p.Detail, 0.02));
@@ -143,14 +143,14 @@ public sealed class LaunchService
         {
             Log.Error(ex, "自动补全原版失败");
             throw new InvalidOperationException(
-                $"这个版本要依赖原版 {baseId}，可自动补全没成：{ex.Message}\n先去「下载」里把原版 {baseId} 装上，再启动。", ex);
+                $"该版本依赖原版 {baseId}，自动补全失败：{ex.Message}\n请先在「下载」页安装原版 {baseId} 后启动。", ex);
         }
 
         var refreshed = LauncherApp.I.Versions.Resolve(opt.Version.Id);
         if (refreshed is not null) opt.Resolved = refreshed;
         if (!File.Exists(baseJar))
             throw new FileNotFoundException(
-                $"原版 {baseId} 还是缺客户端 jar，重新装一遍原版 {baseId} 吧。", baseJar);
+                $"原版 {baseId} 仍缺少客户端 jar，请重新安装原版 {baseId}。", baseJar);
     }
 
     private static string ResolveParentChain(string baseId, string mcDir)
@@ -179,23 +179,23 @@ public sealed class LaunchService
         await _launchLock.WaitAsync(ct);
         try
         {
-            if (IsRunning) throw new InvalidOperationException("游戏已经在跑了。");
+            if (IsRunning) throw new InvalidOperationException("游戏已在运行。");
             _stopRequested = false;
             CurrentVersionId = opt.Version.Id;
             LastGameDir = opt.GameDir;
             LastCrashReport = null;
             LaunchStartedUtc = DateTime.UtcNow;
             State = LaunchState.Preparing;
-            Report(LaunchState.Preparing, "先看看运行环境…");
+            Report(LaunchState.Preparing, "正在检查运行环境…");
 
             if (!File.Exists(opt.JavaPath))
-                throw new FileNotFoundException("找不到 Java 可执行文件，去设置里重新挑一个 Java 吧。", opt.JavaPath);
+                throw new FileNotFoundException("未找到 Java 可执行文件，请在设置中重新选择 Java。", opt.JavaPath);
 
             await EnsureBaseVanillaAsync(opt, ct);
             await EnsureForgeInstallCompleteAsync(opt, ct);
 
             if (!File.Exists(opt.Resolved.ClientJarPath) && string.IsNullOrEmpty(opt.Resolved.ClientJarUrl))
-                throw new FileNotFoundException("客户端 jar 缺了，版本 JSON 里也没给下载地址，把这个版本重装一下吧。", opt.Resolved.ClientJarPath);
+                throw new FileNotFoundException("缺少客户端 jar，且版本 JSON 未提供下载地址，请重新安装该版本。", opt.Resolved.ClientJarPath);
 
             Directory.CreateDirectory(opt.GameDir);
             Directory.CreateDirectory(opt.NativesDir);
@@ -204,7 +204,7 @@ public sealed class LaunchService
             ApplyDefaultLanguage(opt);
             var mcDir = opt.MinecraftDir;
             if (string.IsNullOrWhiteSpace(mcDir))
-                throw new InvalidOperationException("还没指定 Minecraft 目录。");
+                throw new InvalidOperationException("尚未指定 Minecraft 目录。");
 
             var features = new LaunchFeatures
             {
@@ -213,14 +213,14 @@ public sealed class LaunchService
             };
 
             // 1. 资源索引与客户端 jar
-            Report(LaunchState.Downloading, "先看看游戏资源…", 0.02);
+            Report(LaunchState.Downloading, "正在检查游戏资源…", 0.02);
             await AssetService.EnsureIndexAsync(opt.Resolved, mcDir, new Progress<string>(s => Report(LaunchState.Downloading, s, 0.05)), ct);
 
             if (!File.Exists(opt.Resolved.ClientJarPath))
             {
                 if (string.IsNullOrEmpty(opt.Resolved.ClientJarUrl))
-                    throw new FileNotFoundException("客户端 jar 缺了，也没地方下载。", opt.Resolved.ClientJarPath);
-                Report(LaunchState.Downloading, "正在下客户端 jar…", 0.08);
+                    throw new FileNotFoundException("缺少客户端 jar，且无可用下载地址。", opt.Resolved.ClientJarPath);
+                Report(LaunchState.Downloading, "正在下载客户端 jar…", 0.08);
                 await HttpService.DownloadFileAsync(opt.Resolved.ClientJarUrl, opt.Resolved.ClientJarPath,
                     opt.Resolved.ClientJarSha1, null, ct);
             }
@@ -247,7 +247,7 @@ public sealed class LaunchService
             var allMissing = missing.Concat(missingNatives).ToList();
             if (allMissing.Count > 0)
             {
-                Report(LaunchState.Downloading, $"补一下运行库（{allMissing.Count} 个）…", 0.12);
+                Report(LaunchState.Downloading, $"正在补全运行库（{allMissing.Count} 个）…", 0.12);
                 var done = 0;
                 var errors = new ConcurrentBag<string>();
                 var semaphore = new SemaphoreSlim(8);
@@ -259,7 +259,7 @@ public sealed class LaunchService
                         var urls = item.Lib.AllUrls().ToList();
                         if (urls.Count == 0)
                         {
-                            errors.Add($"{item.Lib.Name} 没给下载地址");
+                            errors.Add($"{item.Lib.Name} 未提供下载地址");
                             return;
                         }
                         await HttpService.DownloadFileAsync(urls, item.Path, item.Lib.Sha1, null, ct, 3);
@@ -271,14 +271,14 @@ public sealed class LaunchService
                         var d = Interlocked.Increment(ref done);
                         semaphore.Release();
                         if (d % 3 == 0 || d == allMissing.Count)
-                            Report(LaunchState.Downloading, $"补运行库，第 {d} 个，共 {allMissing.Count} 个", 0.12 + 0.35 * d / allMissing.Count);
+                            Report(LaunchState.Downloading, $"正在补全运行库，第 {d} 个，共 {allMissing.Count} 个", 0.12 + 0.35 * d / allMissing.Count);
                     }
                 });
                 await Task.WhenAll(tasks);
                 if (!errors.IsEmpty)
                 {
                     var msg = string.Join(Environment.NewLine, errors.Take(6));
-                    throw new InvalidOperationException("运行库没下下来：" + Environment.NewLine + msg);
+                    throw new InvalidOperationException("运行库下载失败：" + Environment.NewLine + msg);
                 }
             }
 
@@ -311,7 +311,7 @@ public sealed class LaunchService
             }
 
             // 5. 解压 natives
-            Report(LaunchState.Preparing, "整理一下本地运行库…", 0.82);
+            Report(LaunchState.Preparing, "正在整理本地运行库…", 0.82);
             ExtractNatives(nativeLibs, enabledLibs, libDir, opt.NativesDir);
 
             // 6. 构造命令行
@@ -324,7 +324,7 @@ public sealed class LaunchService
             var missingClasspath = classpathItems.Where(x => !File.Exists(x.Path)).ToList();
             if (missingClasspath.Count > 0)
             {
-                Report(LaunchState.Downloading, $"把缺的运行库补上（{missingClasspath.Count} 个）…", 0.84);
+                Report(LaunchState.Downloading, $"正在补全缺少的运行库（{missingClasspath.Count} 个）…", 0.84);
                 foreach (var item in missingClasspath)
                 {
                     if (item.Lib is null) continue;
@@ -338,7 +338,7 @@ public sealed class LaunchService
                 {
                     var list = string.Join("\n", missingClasspath.Take(5).Select(x => x.Path));
                     throw new InvalidOperationException(
-                        $"启动前又查了一遍，运行库还是缺（{missingClasspath.Count} 个）：\n{list}\n去版本「修改」里重装 Forge，或者翻翻杀毒软件的隔离区。");
+                        $"启动前检查发现仍缺少运行库（{missingClasspath.Count} 个）：\n{list}\n请在版本「修改」中重新安装 Forge，或检查杀毒软件隔离区。");
                 }
             }
             var classpath = string.Join(';', classpathItems.Select(x => x.Path));
@@ -348,7 +348,7 @@ public sealed class LaunchService
             string? nideJar = null;
             if (opt.Account.IsYggdrasil)
             {
-                Report(LaunchState.Preparing, "准备一下外置登录的组件…", 0.84);
+                Report(LaunchState.Preparing, "正在准备外置登录组件…", 0.84);
                 authlibJar = await AuthlibInjector.EnsureAsync(ct);
                 try
                 {
@@ -362,7 +362,7 @@ public sealed class LaunchService
             }
             else if (opt.Account.IsNide)
             {
-                Report(LaunchState.Preparing, "准备一下统一通行证的组件…", 0.84);
+                Report(LaunchState.Preparing, "正在准备统一通行证组件…", 0.84);
                 nideJar = await Nide8Service.EnsureJarAsync(opt.Account.NideServer, ct);
             }
 
@@ -386,25 +386,25 @@ public sealed class LaunchService
             StartLogFile(opt, args);
 
             State = LaunchState.Starting;
-            Report(LaunchState.Starting, "正在拉起 Java 进程…", 0.9);
+            Report(LaunchState.Starting, "正在启动 Java 进程…", 0.9);
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, e) => { if (e.Data is not null) OnGameOutput(e.Data); };
             process.ErrorDataReceived += (_, e) => { if (e.Data is not null) OnGameOutput(e.Data); };
             process.Exited += (_, _) => OnProcessExited(process);
 
-            if (!process.Start()) throw new InvalidOperationException("Java 进程没拉起来。");
+            if (!process.Start()) throw new InvalidOperationException("Java 进程启动失败。");
             CurrentProcess = process;
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             State = LaunchState.Running;
-            Report(LaunchState.Running, "游戏起来了", 1.0);
+            Report(LaunchState.Running, "游戏已启动", 1.0);
             Log.Info($"游戏进程已启动：{opt.JavaPath}，版本 {opt.Version.Id}，PID {process.Id}");
             ApplyProcessOptions(process, opt);
         }
         catch (OperationCanceledException)
         {
             State = LaunchState.Idle;
-            Report(LaunchState.Idle, "取消了");
+            Report(LaunchState.Idle, "已取消");
             throw;
         }
         catch (Exception ex)
@@ -451,7 +451,7 @@ public sealed class LaunchService
         }
         LastCrashReport = crash;
         Log.Info($"游戏进程退出，退出码 {code}" + (crash is null ? "" : $"，崩溃报告 {crash}"));
-        Report(State, code == 0 ? "游戏退出了" : $"游戏异常退出，退出码 {code}", 1.0, code);
+        Report(State, code == 0 ? "游戏已退出" : $"游戏异常退出，退出码 {code}", 1.0, code);
         Exited?.Invoke(code, crash);
     }
 
@@ -542,7 +542,7 @@ public sealed class LaunchService
         catch (Exception ex)
         {
             Log.Warn("准备 natives 目录失败：" + ex.Message);
-            throw new IOException("natives 目录没弄好（可能正被游戏占着）：" + ex.Message, ex);
+            throw new IOException("natives 目录准备失败（可能被游戏占用）：" + ex.Message, ex);
         }
     }
 

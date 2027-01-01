@@ -43,8 +43,8 @@ public static class SingleInstance
         try
         {
             MessageBoxW(IntPtr.Zero,
-                "已经有一个 Vermilune 在跑，而且它用的是同一个数据目录。\n" +
-                "先把那个关掉再开这个，不然两边会互相覆盖 launcher.json（自定义头像就是这么没的）。",
+                "检测到另一个 Vermilune 正在使用同一数据目录。\n" +
+                "请先关闭该进程后再启动，否则两个进程会互相覆盖 launcher.json。",
                 "Vermilune", 0x40);
         }
         catch { }

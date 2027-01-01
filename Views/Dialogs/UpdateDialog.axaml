@@ -1,32 +1,34 @@
 <Window xmlns="https://github.com/avaloniaui"
+        FontFamily="{DynamicResource UiFont}"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.UpdateDialog"
         x:CompileBindings="False"
-        Width="352" SizeToContent="Height" CanResize="False"
+        Width="360" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="Manual" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Topmost="True" Background="Transparent">
+        Background="Transparent" Title="更新">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="6">
-    <StackPanel Spacing="10">
+  <Border Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+          BorderThickness="1" CornerRadius="0" BoxShadow="6 6 0 0 #E6171819" Margin="10">
+    <StackPanel>
 
-      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-        <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentBrush}" VerticalAlignment="Top">
-          <TextBlock Text="↓" FontSize="13" FontWeight="Bold" Foreground="#08110D"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
-        <TextBlock Grid.Column="1" x:Name="TitleText" Classes="v2CardTitle" FontSize="13.5"
-                   Text="有新版本" TextWrapping="Wrap" VerticalAlignment="Center" />
-        <Button Grid.Column="2" Classes="v2Icon" Content="✕" FontSize="12" VerticalAlignment="Top"
-                ToolTip.Tip="关闭" Click="Close_Click" />
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="14,12,10,0">
+        <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Top"
+                Margin="0,5,0,0" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Classes="fieldKicker" Text="UPDATE" />
+          <TextBlock x:Name="TitleText" FontFamily="{DynamicResource DisplayFont}" FontSize="18"
+                     FontWeight="Black" Foreground="{DynamicResource TextBrush}" Text="新版本" TextWrapping="Wrap" LineHeight="26" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="v2Icon" Content="×" FontSize="18" Click="Close_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
 
       <TextBlock x:Name="BodyText" Classes="v2Label" TextWrapping="Wrap"
-                 Text="前往「更多」页面下载。" Margin="34,0,0,0" />
+                 Text="打开发布页下载。" Margin="28,8,14,0" />
 
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="34,2,0,0">
-        <Button x:Name="OpenButton" Classes="v2Primary" Content="去看看" Click="Open_Click" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,10,14,14">
+        <Button x:Name="OpenButton" Classes="v2Primary" Content="打开发布页" Click="Open_Click" />
       </StackPanel>
     </StackPanel>
   </Border>

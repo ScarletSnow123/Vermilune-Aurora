@@ -47,7 +47,7 @@ public partial class InstallDialog : Window
         dialog._loaderIndex = Math.Clamp(presetLoader, 0, 9);
         dialog._presetMcVersion = presetMcVersion;
         if (dialog._loaderIndex > 0)
-            dialog.DialogSubtitle.Text = $"安装 {LoaderNames[dialog._loaderIndex]}，选择版本与安装位置。";
+            dialog.DialogSubtitle.Text = "加载器 " + LoaderNames[dialog._loaderIndex];
         return await dialog.ShowDialog<bool>(owner);
     }
 
@@ -68,10 +68,14 @@ public partial class InstallDialog : Window
 
     private async Task LoadManifestAsync()
     {
-        StatusText.Text = "等会儿，在拉版本清单…";
+        VersionSkeleton.IsVisible = true;
+        VersionEmpty.IsVisible = false;
+        CountText.Text = "…";
+        StatusText.Text = "正在获取版本清单…";
         try
         {
             _manifest = await LauncherApp.I.Downloads.GetVersionManifestAsync(false, CancellationToken.None);
+            VersionSkeleton.IsVisible = false;
             ApplyFilter();
             if (!string.IsNullOrWhiteSpace(_presetMcVersion))
             {
@@ -79,12 +83,14 @@ public partial class InstallDialog : Window
                     .FirstOrDefault(v => v.Id == _presetMcVersion);
                 if (match is not null) VersionList.SelectedItem = match;
             }
-            StatusText.Text = $"共 {_manifest.Count} 个版本。";
+            StatusText.Text = "";
         }
         catch (Exception ex)
         {
-            StatusText.Text = "版本清单没拉到：" + ex.Message;
-            HintText.Text = "检查网络后重试。";
+            VersionSkeleton.IsVisible = false;
+            VersionEmpty.IsVisible = false;
+            CountText.Text = "…";
+            StatusText.Text = "获取版本清单失败：" + ex.Message;
         }
     }
 
@@ -101,10 +107,23 @@ public partial class InstallDialog : Window
             .Where(v => string.IsNullOrWhiteSpace(keyword) || v.Id.Contains(keyword, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
+        var previous = _selected;
         VersionList.ItemsSource = items;
-        CountText.Text = $"{items.Count} 个版本";
-        if (items.Count > 0 && (_selected is null || !items.Contains(_selected))) VersionList.SelectedIndex = 0;
-        InstallButton.IsEnabled = items.Count > 0 && !_busy;
+        CountText.Text = $"{items.Count} 个";
+        VersionEmpty.IsVisible = items.Count == 0 && !VersionSkeleton.IsVisible;
+        if (items.Count == 0)
+        {
+            _selected = null;
+            SelectedText.Text = "未选择版本";
+            SelectedSub.Text = "";
+            InstallButton.IsEnabled = false;
+            return;
+        }
+
+        // 过滤后尽量保留原来的选中项，不在结果里就落到第一项。
+        var index = previous is null ? -1 : items.IndexOf(previous);
+        VersionList.SelectedIndex = index >= 0 ? index : 0;
+        InstallButton.IsEnabled = !_busy;
     }
 
     private void Version_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -113,12 +132,13 @@ public partial class InstallDialog : Window
         if (_selected is null)
         {
             SelectedText.Text = "未选择版本";
+            SelectedSub.Text = "";
             InstallButton.IsEnabled = false;
             return;
         }
 
-        SelectedText.Text = $"Minecraft {_selected.Id}";
-        SelectedSub.Text = $"{_selected.DisplayType}，{_selected.ReleaseTime.ToLocalTime():yyyy-MM-dd} 发布";
+        SelectedText.Text = "Minecraft " + _selected.Id;
+        SelectedSub.Text = $"{_selected.DisplayType}，{_selected.ReleaseTime.ToLocalTime():yyyy-MM-dd}";
         if (!_nameEdited) InstanceNameBox.Text = BuildInstanceName(_selected.Id);
         InstallButton.IsEnabled = !_busy;
     }
@@ -131,29 +151,28 @@ public partial class InstallDialog : Window
         _selected ??= VersionList.SelectedItem as RemoteVersion ?? (VersionList.ItemsSource as System.Collections.IEnumerable)?.Cast<RemoteVersion>().FirstOrDefault();
         if (_selected is null)
         {
-            StatusText.Text = "先挑个版本啊。";
+            StatusText.Text = "请先选择版本。";
             return;
         }
         var remote = _selected;
 
-        // PCL 列表里这些先占位：还没接自动化安装
+        // 这些加载器还没接自动化安装
         if (_loaderIndex is 1 or 4 or 8 or 9)
         {
             var name = LoaderNames[_loaderIndex];
-            StatusText.Text = $"{name} 不支持自动安装，请从官网下载；安装后将显示在左侧列表。";
-            HintText.Text = "自动安装仅支持原版、Forge、NeoForge、Fabric、Legacy Fabric、Quilt。";
+            StatusText.Text = $"{name} 暂不支持自动安装，请从官网下载后手动安装。";
             return;
         }
 
-        InstallButton.Content = "装着…";
-        HintText.Text = "下载中，可点击「算了」停止。";
+        InstallButton.Content = "安装中…";
+        HintText.Text = "下载中，可点「取消」停止。";
         var app = LauncherApp.I;
 
         _busy = true;
         InstallButton.IsEnabled = false;
         InstallBar.Value = 0;
         _cts = new CancellationTokenSource();
-        var task = TaskCenter.Begin($"装 Minecraft {remote.Id}");
+        var task = TaskCenter.Begin($"安装 Minecraft {remote.Id}");
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
@@ -161,7 +180,6 @@ public partial class InstallDialog : Window
             {
                 InstallBar.Value = p.Fraction * 100;
                 StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail);
-                HintText.Text = $"安装进度 {(int)(p.Fraction * 100)}%，可点击「算了」停止。";
             });
         });
 
@@ -169,64 +187,64 @@ public partial class InstallDialog : Window
         {
             if (_loaderIndex > 0)
             {
-                StatusText.Text = "先把原版装上…";
+                StatusText.Text = "安装原版…";
                 await app.Downloads.EnsureVanillaAsync(remote.Id, _mcDir, progress, _cts.Token);
 
                 string installed;
                 switch (_loaderIndex)
                 {
                     case 5:
-                        StatusText.Text = "在加 Fabric…";
+                        StatusText.Text = "安装 Fabric…";
                         installed = await app.Downloads.InstallFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 6:
-                        StatusText.Text = "在加 Legacy Fabric…";
+                        StatusText.Text = "安装 Legacy Fabric…";
                         installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, _mcDir, progress, _cts.Token);
                         break;
                     case 2:
                     {
-                        StatusText.Text = "翻 Forge 版本…";
+                        StatusText.Text = "获取 Forge 版本…";
                         var forge = await app.Forge.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = forge.FirstOrDefault(v => v.Recommended) ?? forge.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 Forge");
+                        if (pick is null) throw new InvalidOperationException("此版本没有可用的 Forge。");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("找不到能用的 Java，先装一个");
+                        if (java is null) throw new InvalidOperationException("找不到可用 Java，请先安装 Java。");
                         installed = await app.Forge.InstallAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     case 3:
                     {
-                        StatusText.Text = "翻 NeoForge 版本…";
+                        StatusText.Text = "获取 NeoForge 版本…";
                         var neo = await app.Forge.GetNeoForgeVersionsAsync(remote.Id, _cts.Token);
                         var pick = neo.FirstOrDefault(v => v.Latest) ?? neo.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 NeoForge");
+                        if (pick is null) throw new InvalidOperationException("此版本没有可用的 NeoForge。");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("找不到能用的 Java，先装一个");
+                        if (java is null) throw new InvalidOperationException("找不到可用 Java，请先安装 Java。");
                         installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     case 7:
                     {
-                        StatusText.Text = "翻 Quilt 版本…";
+                        StatusText.Text = "获取 Quilt 版本…";
                         var quilt = await app.Quilt.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = quilt.FirstOrDefault(v => v.Latest) ?? quilt.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 Quilt");
+                        if (pick is null) throw new InvalidOperationException("此版本没有可用的 Quilt。");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("找不到能用的 Java，先装一个");
+                        if (java is null) throw new InvalidOperationException("找不到可用 Java，请先安装 Java。");
                         installed = await app.Quilt.InstallAsync(remote.Id, pick.ForgeVersion, _mcDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     default:
-                        throw new InvalidOperationException("这加载器我不认识");
+                        throw new InvalidOperationException("不支持的加载器。");
                 }
 
                 installed = ApplyInstanceName(installed);
                 task.Done();
                 app.Versions.Refresh();
-                StatusText.Text = $"装好了：{installed}";
+                StatusText.Text = $"安装完成：{installed}";
                 _busy = false;
                 Close(true);
                 return;
@@ -235,27 +253,27 @@ public partial class InstallDialog : Window
             await app.Downloads.InstallVanillaAsync(remote, _mcDir, progress, _cts.Token);
             task.Done();
             app.Versions.Refresh();
-            StatusText.Text = $"装好了：Minecraft {remote.Id}";
+            StatusText.Text = $"安装完成：Minecraft {remote.Id}";
             _busy = false;
             Close(true);
         }
         catch (OperationCanceledException)
         {
             task.Cancelled();
-            StatusText.Text = "算了算了，没装上。";
+            StatusText.Text = "已取消安装。";
         }
         catch (Exception ex)
         {
             task.Fail(ex.Message);
-            StatusText.Text = "没装成：" + ex.Message;
-            Log.Error(ex, "安装原版失败");
+            StatusText.Text = "安装失败：" + ex.Message;
+            Log.Error(ex, "安装失败");
         }
         finally
         {
             _busy = false;
-            InstallButton.IsEnabled = true;
-            InstallButton.Content = "开装";
-            HintText.Text = "可在下载页查看进度。";
+            InstallButton.IsEnabled = _selected is not null;
+            InstallButton.Content = "开始安装";
+            HintText.Text = "";
         }
     }
 
@@ -265,7 +283,7 @@ public partial class InstallDialog : Window
         if (owner is null) return;
         var folders = await owner.StorageProvider.OpenFolderPickerAsync(new global::Avalonia.Platform.Storage.FolderPickerOpenOptions
         {
-            Title = "挑个 Minecraft 游戏目录",
+            Title = "选择 Minecraft 游戏目录",
             AllowMultiple = false
         });
         var folder = folders.FirstOrDefault()?.Path.LocalPath;
@@ -316,6 +334,7 @@ public partial class InstallDialog : Window
         var cleaned = new string(name.Where(c => !invalid.Contains(c)).ToArray()).Trim();
         return cleaned.Length == 0 ? "instance" : cleaned;
     }
+
     private void Cancel_Click(object? sender, RoutedEventArgs e)
     {
         _cts?.Cancel();

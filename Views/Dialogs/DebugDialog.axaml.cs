@@ -44,21 +44,21 @@ public partial class DebugDialog : Window
     }
 
     private void Toast_Click(object? sender, RoutedEventArgs e)
-        => Host?.ShowToast("测试提示", "调试面板弹的，几秒后自己消失。");
+        => Host?.ShowToast("测试通知", "几秒后自动消失。");
 
     private void LongToast_Click(object? sender, RoutedEventArgs e)
-        => Host?.ShowToast("长文本测试",
-            "这是一条故意写得很长的通知，用来看看换行和小字号在卡片里会不会挤成一坨，顺便验证一下高度会不会把下面的东西顶飞。");
+        => Host?.ShowToast("长文本通知",
+            "这是一条用于检查换行和高度变化的长通知，包含足够多的文字来占满两到三行，方便确认布局不被顶开。");
 
     private void FourToasts_Click(object? sender, RoutedEventArgs e)
     {
-        for (var i = 1; i <= 4; i++) Host?.ShowToast($"排队的第 {i} 条", "连续来四条，看看会不会叠在一起。");
+        for (var i = 1; i <= 4; i++) Host?.ShowToast($"第 {i} 条", "连续测试通知。");
     }
 
     private void FakeTask_Click(object? sender, RoutedEventArgs e)
     {
         _fakeCount++;
-        var task = TaskCenter.Begin($"假下载 #{_fakeCount}");
+        var task = TaskCenter.Begin($"模拟下载 #{_fakeCount}");
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         var progress = 0.0;
         timer.Tick += (_, _) =>
@@ -66,7 +66,7 @@ public partial class DebugDialog : Window
             progress += 0.04;
             task.Report(new DownloadProgress
             {
-                Stage = "假装在下载",
+                Stage = "模拟下载",
                 Current = (long)(progress * 100),
                 Total = 100,
                 Detail = "fake.jar"
@@ -84,7 +84,7 @@ public partial class DebugDialog : Window
     private void Pause_Click(object? sender, RoutedEventArgs e)
     {
         DownloadGate.Toggle();
-        Host?.ShowToast("下载队列", DownloadGate.IsPaused ? "全暂停了" : "又跑起来了");
+        Host?.ShowToast("下载队列", DownloadGate.IsPaused ? "已全部暂停。" : "已继续。");
     }
 
     private void OpenTasks_Click(object? sender, RoutedEventArgs e) => Host?.OpenTaskWindow();
@@ -98,27 +98,27 @@ public partial class DebugDialog : Window
             task.Cancel();
             count++;
         }
-        Host?.ShowToast("停完了", $"停了 {count} 个任务");
+        Host?.ShowToast("已停止", $"停止了 {count} 个任务。");
     }
 
     private void Replay_Click(object? sender, RoutedEventArgs e) => Host?.ReplayCurrentPage();
 
     private void FakeUpdate_Click(object? sender, RoutedEventArgs e)
-        => Host?.ShowToast("有新版本 9.9.9", "假的，别去下。");
+        => Host?.ShowToast("新版本 9.9.9", "测试通知，不会实际下载。");
 
     private void Dialog_Click(object? sender, RoutedEventArgs e)
-        => _ = MessageDialog.ShowAsync(this, "确认一下", "这就是个测试用的确认框，点哪个都行。", "好的", "算了");
+        => _ = MessageDialog.ShowAsync(this, "确认对话框", "测试确认对话框。", "确定", "取消");
 
     private void DangerDialog_Click(object? sender, RoutedEventArgs e)
-        => _ = MessageDialog.ShowAsync(this, "危险弹窗测试",
-            "这行提示是红色的，用来确认危险样式还活着。", "删", "算了", danger: true);
+        => _ = MessageDialog.ShowAsync(this, "危险确认测试",
+            "测试危险确认样式。", "删除", "取消", danger: true);
 
     private void InputDialog_Click(object? sender, RoutedEventArgs e)
-        => _ = InputDialog.ShowAsync(this, "输入测试", "随便打点什么，回车提交。", "默认值");
+        => _ = InputDialog.ShowAsync(this, "输入测试", "输入内容后按回车提交。", "默认值");
 
     private async void Latency_Click(object? sender, RoutedEventArgs e)
     {
-        LatencyText.Text = "量三次，取最差的看看…";
+        LatencyText.Text = "正在测量 3 次，取最大值…";
         var worst = 0.0;
         for (var i = 0; i < 3; i++)
         {

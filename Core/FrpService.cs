@@ -29,12 +29,12 @@ public sealed class FrpService : IDisposable
         if (!File.Exists(zip) || new FileInfo(zip).Length < 1024 * 1024)
         {
             var url = $"https://github.com/fatedier/frp/releases/download/v{FrpVersion}/frp_{FrpVersion}_windows_amd64.zip";
-            progress?.Report(new DownloadProgress { Stage = "在下 FRP 组件", Detail = "frpc " + FrpVersion });
+            progress?.Report(new DownloadProgress { Stage = "正在下载 FRP 组件", Detail = "frpc " + FrpVersion });
             var downloadProgress = progress is null
                 ? null
                 : new Progress<(long Done, long Total)>(p => progress.Report(new DownloadProgress
                 {
-                    Stage = "在下 FRP 组件",
+                    Stage = "正在下载 FRP 组件",
                     Current = p.Done,
                     Total = p.Total,
                     Detail = p.Total > 0 ? $"{p.Done * 100 / p.Total}%" : "frpc " + FrpVersion
@@ -47,7 +47,7 @@ public sealed class FrpService : IDisposable
         {
             ZipFile.ExtractToDirectory(zip, temp, true);
             var source = Directory.EnumerateFiles(temp, "frpc.exe", SearchOption.AllDirectories).FirstOrDefault();
-            if (source is null) throw new InvalidOperationException("FRP 压缩包里没找到 frpc.exe，下到的包可能不对。");
+            if (source is null) throw new InvalidOperationException("FRP 压缩包中未找到 frpc.exe，压缩包可能不完整。");
             File.Copy(source, client, true);
         }
         finally
@@ -97,17 +97,17 @@ public sealed class FrpService : IDisposable
         {
             if (ReferenceEquals(_process, process))
             {
-                LastError = $"FRP 客户端退出了，代码 {process.ExitCode}。";
+                LastError = $"FRP 客户端已退出，退出码 {process.ExitCode}。";
                 LogReceived?.Invoke(LastError);
             }
         };
-        if (!process.Start()) throw new InvalidOperationException("FRP 客户端没起来。");
+        if (!process.Start()) throw new InvalidOperationException("FRP 客户端未能启动。");
         _process = process;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         await Task.Delay(1000, ct);
         if (process.HasExited)
-            throw new InvalidOperationException(LastError ?? "FRP 客户端没起来，看看服务器地址、端口和 token 对不对。");
+            throw new InvalidOperationException(LastError ?? "FRP 客户端未正常启动，请检查服务器地址、端口和 token。");
     }
 
     private void Append(string? line)
@@ -136,16 +136,16 @@ public sealed class FrpService : IDisposable
                 .Select(x => x["value"]?.GetValue<string>()?.TrimEnd('/'))
                 .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
             if (string.IsNullOrWhiteSpace(full) || string.IsNullOrWhiteSpace(source))
-                throw new InvalidOperationException("OpenFrp 客户端下载地址没拿到。");
+                throw new InvalidOperationException("OpenFrp 客户端下载地址获取失败。");
             var url = source + "/" + full + "/frpc_windows_amd64.zip";
             var zip = Path.Combine(AppPaths.CacheDir, "openfrp-frpc.zip");
             if (!File.Exists(zip) || new FileInfo(zip).Length < 1024 * 1024)
             {
-                progress?.Report(new DownloadProgress { Stage = "在下 OpenFrp 客户端", Detail = full });
+                progress?.Report(new DownloadProgress { Stage = "正在下载 OpenFrp 客户端", Detail = full });
                 var downloadProgress = progress is null ? null : new Progress<(long Done, long Total)>(p =>
                     progress.Report(new DownloadProgress
                     {
-                        Stage = "在下 OpenFrp 客户端",
+                        Stage = "正在下载 OpenFrp 客户端",
                         Current = p.Done,
                         Total = p.Total,
                         Detail = p.Total > 0 ? $"{p.Done * 100 / p.Total}%" : full
@@ -158,7 +158,7 @@ public sealed class FrpService : IDisposable
             {
                 ZipFile.ExtractToDirectory(zip, temp, true);
                 var exe = Directory.EnumerateFiles(temp, "frpc*.exe", SearchOption.AllDirectories).FirstOrDefault();
-                if (exe is null) throw new InvalidOperationException("OpenFrp 压缩包里没找到 frpc.exe，下到的包可能不对。");
+                if (exe is null) throw new InvalidOperationException("OpenFrp 压缩包中未找到 frpc.exe，压缩包可能不完整。");
                 File.Copy(exe, client, true);
             }
             finally { try { Directory.Delete(temp, true); } catch { } }
@@ -186,17 +186,17 @@ public sealed class FrpService : IDisposable
         {
             if (ReferenceEquals(_process, process))
             {
-                LastError = $"OpenFrp 客户端退出了，代码 {process.ExitCode}。";
+                LastError = $"OpenFrp 客户端已退出，退出码 {process.ExitCode}。";
                 LogReceived?.Invoke(LastError);
             }
         };
-        if (!process.Start()) throw new InvalidOperationException("OpenFrp 客户端没起来。");
+        if (!process.Start()) throw new InvalidOperationException("OpenFrp 客户端未能启动。");
         _process = process;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         await Task.Delay(1200, ct);
         if (process.HasExited)
-            throw new InvalidOperationException(LastError ?? "OpenFrp 没起来，看看访问密钥和隧道 ID 对不对。");
+            throw new InvalidOperationException(LastError ?? "OpenFrp 未正常启动，请检查访问密钥和隧道 ID。");
     }
 
     public void Stop()

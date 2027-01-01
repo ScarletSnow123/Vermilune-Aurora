@@ -16,6 +16,7 @@ public partial class GameFolderDialog : Window
 {
     private sealed class FolderItem
     {
+        public string Index { get; init; } = "";
         public string Name { get; init; } = "";
         public string Path { get; init; } = "";
         public bool IsCurrent { get; init; }
@@ -23,6 +24,7 @@ public partial class GameFolderDialog : Window
 
     private sealed class InstanceItem
     {
+        public string Index { get; init; } = "";
         public string Id { get; init; } = "";
         public string Name { get; init; } = "";
         public string SubLine { get; init; } = "";
@@ -34,16 +36,21 @@ public partial class GameFolderDialog : Window
     private string? _selectedFolder;
     private InstanceItem? _selectedInstance;
     private bool _busy;
+    private bool _closed;
+    private int _scanVersion;
+    private string _instanceError = "";
 
     public GameFolderDialog()
     {
         InitializeComponent();
         UiMotion.AttachDialog(this);
+        WindowDragHelper.Enable(this);
         Opened += (_, _) =>
         {
             Reload();
             FolderList.Focus();
         };
+        Closed += (_, _) => _closed = true;
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape && !_busy)
@@ -64,7 +71,6 @@ public partial class GameFolderDialog : Window
     private void Reload(string? selectFolder = null)
     {
         var currentDir = LauncherApp.I.MinecraftDir;
-        var currentVersion = LauncherApp.I.Settings.LastVersion;
         var candidates = new List<(string Name, string Path)>();
 
         void Add(string name, string path)
@@ -83,23 +89,23 @@ public partial class GameFolderDialog : Window
         Add("现在用的这个", currentDir);
 
         _folders.Clear();
+        var index = 0;
         foreach (var (name, path) in candidates)
         {
             _folders.Add(new FolderItem
             {
+                Index = (++index).ToString("00"),
                 Name = name,
                 Path = path,
                 IsCurrent = string.Equals(Path.GetFullPath(path), Path.GetFullPath(currentDir), StringComparison.OrdinalIgnoreCase)
             });
         }
 
-        FolderList.ItemsSource = null;
         FolderList.ItemsSource = _folders;
         var target = _folders.FirstOrDefault(f => string.Equals(f.Path, selectFolder, StringComparison.OrdinalIgnoreCase))
                      ?? _folders.FirstOrDefault(f => f.IsCurrent)
                      ?? _folders.FirstOrDefault();
         FolderList.SelectedItem = target;
-        _ = currentVersion; // 实例的“当前”标记在 LoadInstances 里处理
     }
 
     private void FolderList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -111,23 +117,45 @@ public partial class GameFolderDialog : Window
         LoadInstances();
     }
 
-    private void LoadInstances()
+    private async void LoadInstances()
     {
+        var scan = ++_scanVersion;
         _instances = new List<InstanceItem>();
-        if (_selectedFolder is not null && Directory.Exists(_selectedFolder))
+        _selectedInstance = null;
+        _instanceError = "";
+        InstanceList.ItemsSource = null;
+        InstanceSkeleton.IsVisible = true;
+        InstanceEmpty.IsVisible = false;
+        InstanceHint.Text = "";
+        InstanceCount.Text = "…";
+        UpdateBottom();
+
+        var folder = _selectedFolder;
+        if (folder is null || !Directory.Exists(folder))
         {
-            try
+            FinishScan(scan, new List<InstanceItem>());
+            return;
+        }
+
+        var currentVersion = LauncherApp.I.Settings.LastVersion;
+        var isCurrentFolder = false;
+        try
+        {
+            isCurrentFolder = string.Equals(Path.GetFullPath(folder), Path.GetFullPath(LauncherApp.I.MinecraftDir), StringComparison.OrdinalIgnoreCase);
+        }
+        catch { }
+
+        List<InstanceItem> items;
+        try
+        {
+            items = await Task.Run(() =>
             {
-                var vs = new VersionService(_selectedFolder);
-                var currentVersion = LauncherApp.I.Settings.LastVersion;
-                var isCurrentFolder = string.Equals(
-                    Path.GetFullPath(_selectedFolder),
-                    Path.GetFullPath(LauncherApp.I.MinecraftDir),
-                    StringComparison.OrdinalIgnoreCase);
-                _instances = vs.Refresh()
+                var vs = new VersionService(folder);
+                return vs.Refresh()
                     .OrderByDescending(v => v.LastWriteUtc)
-                    .Select(v => new InstanceItem
+                    .Select((v, i) => new InstanceItem
                     {
+                        Index = (i + 1).ToString("00"),
                         Id = v.Id,
                         Name = string.IsNullOrWhiteSpace(v.DisplayName) ? v.Id : v.DisplayName,
                         SubLine = $"{v.MinecraftVersion}，{v.LoaderName}" +
@@ -135,13 +163,24 @@ public partial class GameFolderDialog : Window
                         IsCurrent = isCurrentFolder && string.Equals(v.Id, currentVersion, StringComparison.OrdinalIgnoreCase)
                     })
                     .ToList();
-            }
-            catch (Exception ex)
-            {
-                InstanceHint.Text = "实例读不出来：" + ex.Message;
-            }
+            });
+        }
+        catch (Exception ex)
+        {
+            if (scan != _scanVersion || _closed) return;
+            FinishScan(scan, new List<InstanceItem>(), "读取实例失败：" + ex.Message);
+            return;
         }
 
+        FinishScan(scan, items);
+    }
+
+    private void FinishScan(int scan, List<InstanceItem> items, string? error = null)
+    {
+        if (scan != _scanVersion || _closed) return;
+        _instances = items;
+        _instanceError = error ?? "";
+        InstanceSkeleton.IsVisible = false;
         ApplyInstanceFilter();
     }
 
@@ -155,15 +194,29 @@ public partial class GameFolderDialog : Window
                 i.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 i.SubLine.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        InstanceList.ItemsSource = null;
+        // 过滤时保留原选中项；它被筛掉时清掉，避免按钮作用在看不见的实例上。
+        var previous = _selectedInstance;
         InstanceList.ItemsSource = list;
-        InstanceEmpty.IsVisible = list.Count == 0 && _instances.Count == 0;
+        if (previous is not null && list.Contains(previous))
+        {
+            InstanceList.SelectedItem = previous;
+        }
+        else
+        {
+            _selectedInstance = null;
+        }
+
+        InstanceEmpty.IsVisible = list.Count == 0 && _instances.Count == 0 &&
+                                  string.IsNullOrEmpty(_instanceError) && !InstanceSkeleton.IsVisible;
         InstanceCount.Text = string.IsNullOrWhiteSpace(query)
             ? $"{_instances.Count} 个"
-            : $"找到 {list.Count} 个，一共 {_instances.Count} 个";
-        InstanceHint.Text = _selectedFolder is not null && _instances.Count > 0 && list.Count == 0
-            ? "未找到匹配项，请更换关键词。"
-            : "";
+            : $"找到 {list.Count} 个，共 {_instances.Count} 个";
+        InstanceHint.Text = !string.IsNullOrEmpty(_instanceError)
+            ? _instanceError
+            : (_selectedFolder is not null && _instances.Count > 0 && list.Count == 0
+                ? "没有匹配的实例。"
+                : "");
+        UpdateBottom();
     }
 
     private void InstanceList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -181,8 +234,9 @@ public partial class GameFolderDialog : Window
 
     private void UpdateBottom()
     {
-        ApplyButton.Content = _selectedInstance is not null ? "就玩这个" : "就用这个文件夹";
+        ApplyButton.Content = _selectedInstance is not null ? "切换到该实例" : "使用此目录";
         ApplyButton.IsEnabled = !_busy && (_selectedInstance is not null || _selectedFolder is not null);
+        ImportModpackButton.IsEnabled = !_busy && _selectedFolder is not null;
     }
 
     private async Task ApplyAsync()
@@ -198,14 +252,14 @@ public partial class GameFolderDialog : Window
                 app.Save();
             }
             var target = TopLevel.GetTopLevel(this) as MainWindow;
-            target?.ShowToast("搞定", _selectedInstance is not null
-                ? "切到「" + _selectedInstance.Name + "」了"
-                : "游戏目录换好了");
+            target?.ShowToast("实例", _selectedInstance is not null
+                ? "已切换到「" + _selectedInstance.Name + "」。"
+                : "游戏目录已更新。");
             Close(true);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "没切过去：" + ex.Message;
+            StatusText.Text = "切换失败：" + ex.Message;
         }
     }
 
@@ -213,7 +267,7 @@ public partial class GameFolderDialog : Window
 
     private async void NewFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var parent = await PickFolderAsync("选个地方，在里面新建 .minecraft");
+        var parent = await PickFolderAsync("选择新目录的位置");
         if (string.IsNullOrWhiteSpace(parent)) return;
         try
         {
@@ -222,14 +276,14 @@ public partial class GameFolderDialog : Window
                 : Path.Combine(parent, ".minecraft");
             Directory.CreateDirectory(target);
             Reload(target);
-            StatusText.Text = "建好了。往里丢个整合包，或者直接点「就用这个文件夹」。";
+            StatusText.Text = "已新建目录。";
         }
-        catch (Exception ex) { StatusText.Text = "没建起来：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "新建失败：" + ex.Message; }
     }
 
     private async void AddFolder_Click(object? sender, RoutedEventArgs e)
     {
-        var folder = await PickFolderAsync("挑一个现成的 .minecraft 文件夹");
+        var folder = await PickFolderAsync("选择 .minecraft 文件夹");
         if (string.IsNullOrWhiteSpace(folder)) return;
         try
         {
@@ -240,9 +294,9 @@ public partial class GameFolderDialog : Window
                 !Directory.Exists(Path.Combine(folder, "versions")))
                 chosen = child;
             Reload(chosen);
-            StatusText.Text = "加进来了，右边挑一个。";
+            StatusText.Text = "已添加目录。";
         }
-        catch (Exception ex) { StatusText.Text = "没加上：" + ex.Message; }
+        catch (Exception ex) { StatusText.Text = "添加失败：" + ex.Message; }
     }
 
     private async void ImportModpack_Click(object? sender, RoutedEventArgs e)
@@ -253,7 +307,7 @@ public partial class GameFolderDialog : Window
 
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "挑个整合包",
+            Title = "选择整合包",
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
@@ -265,22 +319,22 @@ public partial class GameFolderDialog : Window
 
         _busy = true;
         UpdateBottom();
+        BusyText.Text = "正在导入整合包…";
         BusyOverlay.IsVisible = true;
-        BusyText.Text = "等会儿，在导整合包…";
         try
         {
             LauncherApp.I.SetMinecraftDir(_selectedFolder);
             var result = await LocalModpackService.InstallAsync(archive!, Path.GetFileNameWithoutExtension(archive!),
-                new Progress<DownloadProgress>(p => BusyText.Text = p.Stage + "  " + (int)Math.Round(p.Fraction * 100) + "%"),
+                new Progress<DownloadProgress>(p => BusyText.Text = $"正在导入整合包 {(int)Math.Round(p.Fraction * 100)}%"),
                 CancellationToken.None);
             LauncherApp.I.Versions.Refresh();
             Reload(_selectedFolder);
-            StatusText.Text = $"「{result.Name}」导进来了，一共 {result.Files} 个文件。";
+            StatusText.Text = $"已导入「{result.Name}」，{result.Files} 个文件。";
             Close(true);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "没导进来：" + ex.Message;
+            StatusText.Text = "导入失败：" + ex.Message;
         }
         finally
         {
@@ -303,9 +357,4 @@ public partial class GameFolderDialog : Window
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);
-
-    private void Header_Pressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-    }
 }

@@ -1,43 +1,47 @@
 <Window xmlns="https://github.com/avaloniaui"
+        FontFamily="{DynamicResource UiFont}"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.InstanceSettingsDialog"
-        Width="620" Height="620" CanResize="False"
+        Width="640" Height="650" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        Background="Transparent" Title="实例设置">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
-    <Grid RowDefinitions="Auto,*,Auto">
+  <Border Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+          BorderThickness="1" CornerRadius="0" BoxShadow="6 6 0 0 #E6171819" Margin="10">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
       <!-- 页头 -->
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,18,14,0">
-        <StackPanel Spacing="2">
-          <TextBlock Classes="v2CardTitle" FontSize="16" Text="改改它" />
-          <TextBlock x:Name="InstanceText" Classes="v2Caption" Text="" FontSize="12" />
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,16,14,12">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="fieldKicker" Text="CONFIG" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="实例设置" />
+          <TextBlock x:Name="InstanceText" Classes="fieldMeta" Text="" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
-          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
-                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
-        </Button>
+        <Button Grid.Column="1" Classes="v2Icon" Content="×" FontSize="18" Click="Cancel_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
+      <Border Grid.Row="1" Height="1" Background="{DynamicResource StrokeBrush}" />
 
       <!-- 表单 -->
-      <ScrollViewer Grid.Row="1" Margin="22,14,22,0" HorizontalScrollBarVisibility="Disabled"
+      <ScrollViewer Grid.Row="2" Margin="22,14,22,0" HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="10">
           <Border Classes="v2Card" Padding="14">
             <StackPanel Spacing="10">
-              <TextBlock Classes="v2CardTitle" Text="窗口和内存" />
+              <TextBlock Classes="v2CardTitle" Text="窗口与内存" />
               <Grid ColumnDefinitions="132,*" RowDefinitions="Auto,Auto" RowSpacing="10">
-                <TextBlock Classes="v2Label" Text="给多少内存（MB）" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1" x:Name="MemoryBox" Classes="v2Input" Watermark="未填写时使用全局设置" />
+                <TextBlock Classes="v2Label" Text="内存（MB）" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="MemoryBox" Classes="v2Input" Watermark="留空用全局设置" />
 
-                <TextBlock Grid.Row="1" Classes="v2Label" Text="窗口多大" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="1" Classes="v2Label" Text="窗口尺寸" VerticalAlignment="Center" />
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8"
                             VerticalAlignment="Center">
                   <TextBox x:Name="WidthBox" Classes="v2Input" Width="104" Watermark="宽" />
-                  <TextBlock Classes="v2Caption" Text="×" VerticalAlignment="Center" />
+                  <TextBlock Text="×" Classes="fieldMeta" VerticalAlignment="Center" />
                   <TextBox x:Name="HeightBox" Classes="v2Input" Width="104" Watermark="高" />
                   <CheckBox x:Name="FullscreenCheck" Classes="v2Check" Content="全屏"
                             VerticalAlignment="Center" Margin="6,0,0,0" />
@@ -48,22 +52,22 @@
 
           <Border Classes="v2Card" Padding="14">
             <StackPanel Spacing="10">
-              <TextBlock Classes="v2CardTitle" Text="Java 和参数" />
+              <TextBlock Classes="v2CardTitle" Text="Java 与参数" />
 
               <StackPanel Spacing="6">
-                <TextBlock Classes="v2Label" Text="Java 在哪儿" />
+                <TextBlock Classes="v2Label" Text="Java 路径" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                  <TextBox x:Name="JavaBox" Classes="v2Input" Watermark="未填写时自动查找" />
-                  <Button Grid.Column="1" Classes="v2Soft" Content="找一下…" Click="BrowseJava_Click" />
+                  <TextBox x:Name="JavaBox" Classes="v2Input" Watermark="留空自动查找" />
+                  <Button Grid.Column="1" Classes="v2Soft" Content="浏览" Click="BrowseJava_Click" />
                   <CheckBox Grid.Column="2" x:Name="AutoJavaCheck" Classes="v2Check"
-                            Content="让它自己找" VerticalAlignment="Center" />
+                            Content="自动查找" VerticalAlignment="Center" />
                 </Grid>
               </StackPanel>
 
               <StackPanel Spacing="6">
-                <TextBlock Classes="v2Label" Text="调一下 JVM" />
-                <CheckBox x:Name="OptimizeCheck" Classes="v2Check"
-                          Content="用推荐参数（G1、内存对齐之类的）" />
+                <TextBlock Classes="v2Label" Text="JVM" />
+                <CheckBox x:Name="OptimizeCheck" Classes="v2Check" Content="使用推荐参数"
+                          ToolTip.Tip="G1 垃圾回收器、内存对齐等" />
               </StackPanel>
 
               <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
@@ -82,19 +86,16 @@
               </Grid>
             </StackPanel>
           </Border>
-
-          <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}" FontSize="12"
-                     TextWrapping="Wrap" IsVisible="False" Margin="4,0,4,0" />
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 底部操作 -->
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="22,14,22,18">
-        <TextBlock Classes="v2Caption" Text="未填写时使用全局设置。" VerticalAlignment="Center"
-                   Margin="0,0,12,0" />
+      <!-- 底部操作：错误与按钮同排，始终可见 -->
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,12,22,16">
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerTextBrush}" FontSize="12"
+                   TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="False" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Classes="v2Soft" Content="算了" Click="Cancel_Click" />
-          <Button Classes="v2Primary" Content="存上" Click="Save_Click" />
+          <Button Classes="v2Soft" Content="取消" Click="Cancel_Click" />
+          <Button Classes="v2Primary" Content="保存" Click="Save_Click" />
         </StackPanel>
       </Grid>
     </Grid>

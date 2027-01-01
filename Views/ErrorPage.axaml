@@ -4,73 +4,40 @@
              x:CompileBindings="False">
 
   <UserControl.Styles>
-    <!-- 统计卡：外层 Button 只管点击、按压和焦点环，卡片本体仍然是 Border.v2Stat -->
-    <Style Selector="Button.statBtn">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Height" Value="NaN" />
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="VerticalContentAlignment" Value="Stretch" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Panel>
-            <ContentPresenter Content="{TemplateBinding Content}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-            <Border Name="Bd" Background="Transparent" BorderBrush="Transparent"
-                    BorderThickness="2" CornerRadius="9" Margin="-2" IsHitTestVisible="False" />
-          </Panel>
-        </ControlTemplate>
-      </Setter>
+    <!-- 严重度只用 mono 文本 + 语义色，异常/警告才着色，信息用中性色 -->
+    <Style Selector="TextBlock.sevLabel">
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
-    <Style Selector="Button.statBtn:pointerover /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    <Style Selector="TextBlock.sevLabel.sevCritical">
+      <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
-    <Style Selector="Button.statBtn:pressed /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Style Selector="TextBlock.sevLabel.sevWarning">
+      <Setter Property="Foreground" Value="{DynamicResource WarnTextBrush}" />
     </Style>
-    <Style Selector="Button.statBtn:focus-visible /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Style Selector="TextBlock.sevLabel.sevInfo">
+      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
     </Style>
 
-    <!-- 报错条目：整块表头都能点开证据；悬停和选中由外层列表行负责 -->
-    <Style Selector="Button.findingHead">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Height" Value="NaN" />
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Name="Bd" Background="Transparent" BorderBrush="Transparent"
-                  BorderThickness="2" CornerRadius="0" Padding="0">
-            <ContentPresenter Content="{TemplateBinding Content}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalAlignment="Stretch" VerticalAlignment="Top" />
-          </Border>
-        </ControlTemplate>
-      </Setter>
+    <!-- 问题计数只在真有 Mod 问题时用危险色，正常态保持中性 -->
+    <Style Selector="TextBlock.issueCount">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
-    <Style Selector="Button.findingHead:focus-visible /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Style Selector="TextBlock.issueCount.danger">
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
 
-    <!-- 报错列表：铺满卡片宽度的行，行与行之间用顶部分隔线 -->
+    <!-- 报错列表：行本身是整行按钮，列表项只负责铺满宽度 -->
     <Style Selector="ListBox.v2List ListBoxItem">
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="0" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Name="Bd" Background="{TemplateBinding Background}"
-                  BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0">
+          <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="0">
             <ContentPresenter Content="{TemplateBinding Content}"
                               ContentTemplate="{TemplateBinding ContentTemplate}"
                               HorizontalAlignment="Stretch" VerticalAlignment="Top" />
@@ -78,124 +45,101 @@
         </ControlTemplate>
       </Setter>
     </Style>
-    <!-- 用键盘在列表里走的时候也要看得出当前在哪一行 -->
+    <Style Selector="ListBox.v2List ListBoxItem:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
     <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
     </Style>
   </UserControl.Styles>
 
-  <Grid Margin="34,22,34,18" RowDefinitions="Auto,Auto,Auto,*">
+  <Grid Margin="34,22,34,18" RowDefinitions="Auto,Auto,*">
 
-    <!-- 页头：标题和当前状态在左，页面操作在右 -->
+    <!-- 页头：标题 + 功能型 mono 状态；实例选择和重新分析在右 -->
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-      <StackPanel Spacing="4" VerticalAlignment="Center">
+      <StackPanel Spacing="2" VerticalAlignment="Bottom">
         <TextBlock Classes="v2PageTitle" Text="报错" />
-        <TextBlock x:Name="ContextText" Classes="v2PageSub" Text="选择实例后重新分析。"
-                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="ContextText" Classes="v2PageSub" Text="未选择实例"
+                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding $self.Text}" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom"
+                  Margin="0,0,0,3">
         <ComboBox x:Name="VersionCombo" Classes="v2Combo" Width="230" VerticalAlignment="Center"
                   SelectionChanged="Version_Changed" />
         <Button Classes="v2Primary" Content="重新分析" Click="Analyze_Click" VerticalAlignment="Center" />
-        <Button Classes="v2Icon" Content="⋯" VerticalAlignment="Center" ToolTip.Tip="更多操作">
-          <Button.Flyout>
-            <MenuFlyout>
-              <MenuItem Header="打开日志" Click="OpenLog_Click" />
-              <MenuItem Header="打开崩溃报告" Click="OpenCrashFolder_Click" />
-              <MenuItem Header="打开 Mods 文件夹" Click="OpenModsFolder_Click" />
-              <MenuItem Header="复制报告" Click="CopyReport_Click" />
-            </MenuFlyout>
-          </Button.Flyout>
-        </Button>
       </StackPanel>
     </Grid>
 
-    <!-- 顶部统计：点统计卡可以直接筛到对应类别 -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8" Margin="0,14,0,0">
-      <Button Classes="statBtn" Click="FilterCritical_Click" ToolTip.Tip="仅显示严重项">
-        <Border Classes="v2Stat">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2StatLabel" Text="严重" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                        Foreground="{DynamicResource DangerTextBrush}" FontWeight="SemiBold" />
-            <TextBlock x:Name="CriticalCountText" Classes="v2StatValue" Text="—" />
+    <!-- 筛选条：类别与计数合并成一行；前置是搜索动作；复制报告保留 -->
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,12,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Border Classes="v2SegGroup" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="FilterAllRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="all" IsChecked="True"
+                         Checked="Filter_Checked">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="全部" VerticalAlignment="Center" />
+                <TextBlock x:Name="AllCountText" Text="0" FontFamily="{DynamicResource MonoFont}" FontSize="10.5"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="FilterCriticalRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="critical"
+                         Checked="Filter_Checked">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="严重" VerticalAlignment="Center" />
+                <TextBlock x:Name="CriticalCountText" Text="0" FontFamily="{DynamicResource MonoFont}"
+                           FontSize="10.5" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="FilterWarningRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="warning"
+                         Checked="Filter_Checked">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="警告" VerticalAlignment="Center" />
+                <TextBlock x:Name="WarningCountText" Text="0" FontFamily="{DynamicResource MonoFont}"
+                           FontSize="10.5" VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="FilterInfoRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="info"
+                         Checked="Filter_Checked">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="信息" VerticalAlignment="Center" />
+                <TextBlock x:Name="InfoCountText" Text="0" FontFamily="{DynamicResource MonoFont}" FontSize="10.5"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </RadioButton>
           </StackPanel>
         </Border>
-      </Button>
-      <Button Grid.Column="1" Classes="statBtn" Click="FilterWarning_Click" ToolTip.Tip="仅显示警告项">
-        <Border Classes="v2Stat">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2StatLabel" Text="警告" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                        Foreground="{DynamicResource WarnTextBrush}" FontWeight="SemiBold" />
-            <TextBlock x:Name="WarningCountText" Classes="v2StatValue" Text="—" />
+        <Button Classes="v2Ghost" Click="FilterDependency_Click" ToolTip.Tip="搜索「前置」相关报错"
+                VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="前置缺失" VerticalAlignment="Center" />
+            <TextBlock x:Name="DependencyCountText" Text="0" FontFamily="{DynamicResource MonoFont}" FontSize="10.5"
+                       VerticalAlignment="Center" />
           </StackPanel>
-        </Border>
-      </Button>
-      <Button Grid.Column="2" Classes="statBtn" Click="FilterInfo_Click" ToolTip.Tip="仅显示提示项">
-        <Border Classes="v2Stat">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2StatLabel" Text="信息" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                        Foreground="{DynamicResource InfoTextBrush}" FontWeight="SemiBold" />
-            <TextBlock x:Name="InfoCountText" Classes="v2StatValue" Text="—" />
-          </StackPanel>
-        </Border>
-      </Button>
-      <Button Grid.Column="3" Classes="statBtn" Click="OpenModsFolder_Click" ToolTip.Tip="打开 Mods 文件夹">
-        <Border Classes="v2Stat">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2StatLabel" Text="Mod" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                        Foreground="{DynamicResource TextSubBrush}" FontWeight="SemiBold" />
-            <TextBlock x:Name="ModCountText" Classes="v2StatValue" Text="—" />
-          </StackPanel>
-        </Border>
-      </Button>
-      <Button Grid.Column="4" Classes="statBtn" Click="FilterDependency_Click" ToolTip.Tip="搜索「前置」相关报错">
-        <Border Classes="v2Stat">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2StatLabel" Text="前置缺失" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                        Foreground="{DynamicResource WarnTextBrush}" FontWeight="SemiBold" />
-            <TextBlock x:Name="DependencyCountText" Classes="v2StatValue" Text="—" />
-          </StackPanel>
-        </Border>
-      </Button>
-      <Button Grid.Column="5" Classes="statBtn" Click="OpenCrashFolder_Click" ToolTip.Tip="打开崩溃报告文件夹">
-        <Border Classes="v2Stat">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2StatLabel" Text="最近崩溃" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                        Foreground="{DynamicResource DangerTextBrush}" FontWeight="SemiBold" />
-            <TextBlock x:Name="CrashCountText" Classes="v2StatValue" Text="—" />
-          </StackPanel>
-        </Border>
-      </Button>
-    </Grid>
-
-    <!-- 筛选条：类别分段 + 搜索 + 复制报告 -->
-    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,12,0,0">
-      <Border Classes="v2SegGroup" VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" Spacing="2">
-          <RadioButton x:Name="FilterAllRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="all" Content="全部" IsChecked="True" Checked="Filter_Checked" />
-          <RadioButton x:Name="FilterCriticalRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="critical" Content="严重" Checked="Filter_Checked" />
-          <RadioButton x:Name="FilterWarningRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="warning" Content="警告" Checked="Filter_Checked" />
-          <RadioButton x:Name="FilterInfoRadio" Classes="v2Seg" GroupName="ErrFilter" Tag="info" Content="信息" Checked="Filter_Checked" />
-        </StackPanel>
-      </Border>
-      <TextBox Grid.Column="1" x:Name="SearchBox" Classes="v2Input" Watermark="搜索标题、建议或证据…"
+        </Button>
+      </StackPanel>
+      <TextBox Grid.Column="1" x:Name="SearchBox" Classes="v2Input" Watermark="搜索标题、建议、证据"
                TextChanged="Search_Changed" VerticalAlignment="Center" />
       <Button Grid.Column="2" Classes="v2Soft" Content="复制报告" Click="CopyReport_Click" VerticalAlignment="Center" />
     </Grid>
 
-    <!-- 主体：左边分析结果，右边辅助信息 -->
-    <Grid Grid.Row="3" ColumnDefinitions="*,14,300" Margin="0,12,0,0">
+    <!-- 主体：左边分析结果，右边 3 张辅助卡 -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,14,300" Margin="0,14,0,0">
 
       <!-- 左栏：报错条目列表 -->
       <Border Classes="v2CardFlush">
         <Grid RowDefinitions="Auto,*">
-          <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="16,11,12,9">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="14,12,14,10">
             <TextBlock Classes="v2CardTitle" Text="分析结果" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" x:Name="FindingCount" Classes="v2Caption" VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-            <Button Grid.Column="2" Classes="v2Ghost" Content="全部展开" Height="30" Padding="9,0"
-                    Click="ExpandAll_Click" VerticalAlignment="Center" ToolTip.Tip="展开全部证据" />
+            <TextBlock Grid.Column="1" x:Name="FindingCount" Classes="v2Mono" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Text="0 条" />
+            <Button Grid.Column="2" x:Name="ExpandAllButton" Classes="v2Ghost" Content="全部展开" Height="30"
+                    Padding="8,0" Click="ExpandAll_Click" VerticalAlignment="Center" ToolTip.Tip="展开全部证据" />
           </Grid>
 
           <Grid Grid.Row="1">
@@ -206,26 +150,20 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <StackPanel>
-                    <Button Classes="findingHead" Click="Evidence_Click">
-                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="16,11,16,10">
-                        <Border Width="28" Height="28" CornerRadius="6" Background="{Binding SeveritySoft}" VerticalAlignment="Top">
-                          <Panel Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Path IsVisible="{Binding IsCritical}"
-                                  Data="M8,1.8 A6.2,6.2 0 1 1 8,14.2 A6.2,6.2 0 1 1 8,1.8 M5.7,5.7 L10.3,10.3 M10.3,5.7 L5.7,10.3"
-                                  Width="16" Height="16" Stretch="Uniform" Stroke="{Binding SeverityBrush}"
-                                  StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
-                            <Path IsVisible="{Binding IsWarning}"
-                                  Data="M8,2 L14.7,13.8 H1.3 Z M8,6 V9.5 M8,11.4 V11.8"
-                                  Width="16" Height="16" Stretch="Uniform" Stroke="{Binding SeverityBrush}"
-                                  StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
-                            <Path IsVisible="{Binding IsInfo}"
-                                  Data="M8,1.8 A6.2,6.2 0 1 1 8,14.2 A6.2,6.2 0 1 1 8,1.8 M8,7.4 V11 M8,4.9 V5.1"
-                                  Width="16" Height="16" Stretch="Uniform" Stroke="{Binding SeverityBrush}"
-                                  StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
-                          </Panel>
-                        </Border>
-
-                        <StackPanel Grid.Column="1" Spacing="4">
+                    <!-- 整行可点：展开/收起证据 -->
+                    <Button Classes="v2RowButton" Click="Evidence_Click">
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                        <TextBlock Text="{Binding IndexText}" Classes="v2Mono" MinWidth="18" VerticalAlignment="Top"
+                                   Margin="0,2,0,0" />
+                        <Grid Grid.Column="1" VerticalAlignment="Top">
+                          <TextBlock Classes="sevLabel sevCritical" IsVisible="{Binding IsCritical}"
+                                     Text="{Binding SeverityText}" />
+                          <TextBlock Classes="sevLabel sevWarning" IsVisible="{Binding IsWarning}"
+                                     Text="{Binding SeverityText}" />
+                          <TextBlock Classes="sevLabel sevInfo" IsVisible="{Binding IsInfo}"
+                                     Text="{Binding SeverityText}" />
+                        </Grid>
+                        <StackPanel Grid.Column="2" Spacing="4">
                           <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
                                      Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                           <TextBlock Text="{Binding Detail}" Classes="v2Label" IsVisible="{Binding HasDetail}"
@@ -233,32 +171,22 @@
                           <TextBlock Text="{Binding Suggestion}" FontSize="12"
                                      Foreground="{DynamicResource TextSubBrush}" IsVisible="{Binding HasSuggestion}"
                                      TextWrapping="Wrap" />
-                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2,0,0">
-                            <TextBlock Text="{Binding SourceText}" Classes="v2Caption" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                            <TextBlock Grid.Column="1" Text="{Binding TimeText}" Classes="v2Caption"
-                                       VerticalAlignment="Center" />
-                          </Grid>
-                          <TextBlock Text="{Binding EvidenceLabel}" IsVisible="{Binding HasEvidence}"
-                                     FontSize="11.5" Foreground="{DynamicResource AccentBrush}" Margin="0,1,0,0" />
+                          <TextBlock Text="{Binding SourceText}" Classes="v2Mono" TextTrimming="CharacterEllipsis"
+                                     TextWrapping="NoWrap" ToolTip.Tip="{Binding SourceText}" />
                         </StackPanel>
-
-                        <Border Grid.Column="2" Classes="v2Badge" Background="{Binding SeveritySoft}" BorderThickness="0"
-                                VerticalAlignment="Top">
-                          <TextBlock Text="{Binding SeverityText}" FontSize="10.5" FontWeight="SemiBold"
-                                     Foreground="{Binding SeverityBrush}" />
-                        </Border>
+                        <TextBlock Grid.Column="3" Text="{Binding EvidenceLabel}" Classes="v2Mono"
+                                   IsVisible="{Binding HasEvidence}" VerticalAlignment="Top" Margin="0,2,0,0" />
                       </Grid>
                     </Button>
 
-                    <Border Classes="v2Inset" Margin="16,0,16,12" IsVisible="{Binding IsExpanded}">
+                    <Border Classes="v2Inset" Margin="14,0,14,12" IsVisible="{Binding IsExpanded}">
                       <StackPanel Spacing="8">
                         <TextBlock Text="{Binding Evidence}" Classes="v2Mono"
                                    Foreground="{DynamicResource LogTextBrush}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                          <Button Classes="v2Ghost" Content="复制这段" FontSize="11.5" Height="28" Padding="8,0"
+                          <Button Classes="v2Soft" Content="复制证据" FontSize="11.5" Height="28" Padding="8,0"
                                   Click="CopyEvidence_Click" />
-                          <Button Classes="v2Ghost" Content="去日志里找" FontSize="11.5" Height="28" Padding="8,0"
+                          <Button Classes="v2Ghost" Content="打开日志" FontSize="11.5" Height="28" Padding="8,0"
                                   Click="LocateEvidence_Click" />
                         </StackPanel>
                       </StackPanel>
@@ -268,36 +196,92 @@
               </ListBox.ItemTemplate>
             </ListBox>
 
+            <!-- 加载：与真实条目同结构的骨架，不用居中转圈 -->
+            <StackPanel x:Name="LoadingPanel" IsVisible="False">
+              <Border Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBlock x:Name="LoadingText" Classes="v2Mono"
+                             Text="正在分析 latest.log 和 crash-reports…" TextWrapping="Wrap"
+                             VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="v2Ghost" Content="取消分析" Click="CancelAnalyze_Click"
+                          VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                  <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Top" Margin="0,3,0,0" />
+                  <Border Grid.Column="1" Classes="skeleton" Width="28" Height="10" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <Border Classes="skeleton" Height="13" Width="220" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="330" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="270" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="8" Width="140" HorizontalAlignment="Left" />
+                  </StackPanel>
+                  <Border Grid.Column="3" Classes="skeleton" Width="48" Height="9" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                </Grid>
+              </Border>
+              <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                  <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Top" Margin="0,3,0,0" />
+                  <Border Grid.Column="1" Classes="skeleton" Width="28" Height="10" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <Border Classes="skeleton" Height="13" Width="180" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="300" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="240" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="8" Width="120" HorizontalAlignment="Left" />
+                  </StackPanel>
+                  <Border Grid.Column="3" Classes="skeleton" Width="48" Height="9" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                </Grid>
+              </Border>
+              <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                  <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Top" Margin="0,3,0,0" />
+                  <Border Grid.Column="1" Classes="skeleton" Width="28" Height="10" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <Border Classes="skeleton" Height="13" Width="240" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="310" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="250" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="8" Width="130" HorizontalAlignment="Left" />
+                  </StackPanel>
+                  <Border Grid.Column="3" Classes="skeleton" Width="48" Height="9" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                </Grid>
+              </Border>
+              <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                  <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Top" Margin="0,3,0,0" />
+                  <Border Grid.Column="1" Classes="skeleton" Width="28" Height="10" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <Border Classes="skeleton" Height="13" Width="200" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="320" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="9" Width="260" HorizontalAlignment="Left" />
+                    <Border Classes="skeleton" Height="8" Width="150" HorizontalAlignment="Left" />
+                  </StackPanel>
+                  <Border Grid.Column="3" Classes="skeleton" Width="48" Height="9" VerticalAlignment="Top"
+                          Margin="0,3,0,0" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
             <!-- 空状态 -->
             <Border x:Name="EmptyPanel" Classes="v2Empty" IsVisible="False"
                     HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="20">
               <StackPanel Spacing="8" HorizontalAlignment="Center">
-                <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource AccentSoftBrush}"
-                        HorizontalAlignment="Center">
-                  <Path Data="M4,8.5 L7.5,12 L14,5" Width="20" Height="20" Stretch="Uniform"
-                        Stroke="{DynamicResource SuccessBrush}" StrokeThickness="2"
-                        StrokeLineCap="Round" StrokeJoin="Round"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Classes="v2CardTitle" FontSize="14" Text="未发现明显错误"
-                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0" />
-                <TextBlock Classes="v2Caption" Text="可查看日志，或稍后重新分析。"
+                <TextBlock x:Name="EmptyTitleText" Classes="v2CardTitle" FontSize="16" Text="未发现问题"
+                           HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                <TextBlock x:Name="EmptyHintText" Classes="v2Caption" Text=""
                            HorizontalAlignment="Center" TextAlignment="Center" />
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
+                <StackPanel x:Name="EmptyActions" Orientation="Horizontal" Spacing="8"
+                            HorizontalAlignment="Center" Margin="0,4,0,0">
                   <Button Classes="v2Soft" Content="打开日志" Click="OpenLog_Click" />
                   <Button Classes="v2Soft" Content="重新分析" Click="Analyze_Click" />
                 </StackPanel>
-              </StackPanel>
-            </Border>
-
-            <!-- 加载状态 -->
-            <Border x:Name="LoadingPanel" Classes="v2Empty" IsVisible="False"
-                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300" Margin="20">
-              <StackPanel Spacing="10" HorizontalAlignment="Stretch">
-                <ProgressBar IsIndeterminate="True" Width="200" Height="4" HorizontalAlignment="Center" />
-                <TextBlock x:Name="LoadingText" Classes="v2Caption" Text="正在翻 latest.log…"
-                           HorizontalAlignment="Center" TextAlignment="Center" />
-                <Button Classes="v2Ghost" Content="算了，别分析了" Click="CancelAnalyze_Click" HorizontalAlignment="Center" />
               </StackPanel>
             </Border>
 
@@ -305,18 +289,12 @@
             <Border x:Name="ErrorPanel" Classes="v2Empty" IsVisible="False"
                     HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" Margin="20">
               <StackPanel Spacing="8" HorizontalAlignment="Stretch">
-                <Border Width="36" Height="36" CornerRadius="18" Background="#22EB6B6B" HorizontalAlignment="Center">
-                  <Path Data="M8,1.8 A6.2,6.2 0 1 1 8,14.2 A6.2,6.2 0 1 1 8,1.8 M5.7,5.7 L10.3,10.3 M10.3,5.7 L5.7,10.3"
-                        Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource DangerBrush}"
-                        StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Classes="v2CardTitle" FontSize="14" Text="分析失败"
+                <TextBlock Classes="v2CardTitle" FontSize="16" Text="分析失败"
                            HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                 <TextBlock x:Name="ErrorText" Classes="v2Caption" TextWrapping="Wrap"
                            HorizontalAlignment="Center" TextAlignment="Center" />
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
-                  <Button Classes="v2Soft" Content="重试" Click="Analyze_Click" />
+                  <Button Classes="v2Soft" Content="重新分析" Click="Analyze_Click" />
                   <Button Classes="v2Ghost" Content="打开日志" Click="OpenLog_Click" />
                 </StackPanel>
               </StackPanel>
@@ -325,65 +303,70 @@
         </Grid>
       </Border>
 
-      <!-- 右栏：辅助信息，放不下时自己滚动 -->
-      <ScrollViewer Grid.Column="2" x:Name="SideScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <!-- 右栏：分析结论 / Mods / 崩溃报告 -->
+      <ScrollViewer Grid.Column="2" x:Name="SideScroll" VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="10">
 
-          <!-- 自动分析 -->
-          <Border Classes="v2Card" Padding="0">
+          <!-- 分析结论：状态、结论、时间、latest.log 路径 -->
+          <Border Classes="v2CardFlush">
             <StackPanel>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,12,16,10">
-                <TextBlock Classes="v2CardTitle" Text="自动分析" VerticalAlignment="Center" />
-                <Border Grid.Column="1" Classes="v2Badge" VerticalAlignment="Center">
-                  <TextBlock x:Name="AnalysisStateText" Text="待分析" FontSize="10.5"
-                             Foreground="{DynamicResource TextSubBrush}" />
-                </Border>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="14,12,14,10">
+                <TextBlock Classes="v2CardTitle" Text="分析结论" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" x:Name="AnalysisStateText" Classes="v2Mono" Text="未分析"
+                           VerticalAlignment="Center" />
               </Grid>
-              <Border Classes="v2Row" Padding="16,10,16,10">
-                <StackPanel Spacing="3">
-                  <TextBlock Classes="v2Caption" Text="结论" />
-                  <TextBlock x:Name="SummaryText" Text="选择实例后自动分析。" FontSize="12.5"
-                             Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
-                </StackPanel>
+              <Border Classes="v2Row" Padding="14,10">
+                <TextBlock x:Name="SummaryText" Text="未分析" FontSize="12.5"
+                           Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
               </Border>
-              <Border Classes="v2Row" Padding="16,9,16,10">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                  <TextBlock x:Name="AnalysisTimeText" Classes="v2Mono" Text="尚未分析" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Classes="v2Caption" Text="切换实例时自动重新分析。" VerticalAlignment="Center"
-                             HorizontalAlignment="Right" TextAlignment="Right" />
-                </Grid>
+              <Border Classes="v2Row" Padding="14,10">
+                <TextBlock x:Name="AnalysisTimeText" Classes="v2Mono" Text="" MinHeight="16" />
+              </Border>
+              <Border Classes="v2Row" Padding="14,10">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Classes="v2Label" Text="latest.log" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="v2Link" Content="打开" Click="OpenLog_Click"
+                            ToolTip.Tip="打开日志" VerticalAlignment="Center" />
+                  </Grid>
+                  <TextBlock x:Name="LogPathText" Classes="v2Mono" Text="未分析"
+                             TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                </StackPanel>
               </Border>
             </StackPanel>
           </Border>
 
-          <!-- Mods 情况 -->
-          <Border Classes="v2Card" Padding="0">
+          <!-- Mods 情况：计数 + 警告/信息级问题列表（Critical 已并入左侧条目） -->
+          <Border Classes="v2CardFlush">
             <StackPanel>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,12,16,10">
-                <TextBlock Classes="v2CardTitle" Text="Mods 情况" VerticalAlignment="Center" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="14,12,14,10">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Classes="v2CardTitle" Text="Mods" />
+                  <TextBlock x:Name="ModCountText" Classes="v2Mono" Text="0" VerticalAlignment="Center" />
+                </StackPanel>
                 <Button Grid.Column="1" Classes="v2Link" Content="打开" Click="OpenModsFolder_Click"
-                        VerticalAlignment="Center" ToolTip.Tip="打开 Mods 文件夹" />
+                        ToolTip.Tip="打开 Mods 文件夹" VerticalAlignment="Center" />
               </Grid>
-              <Border Classes="v2Row" Padding="16,10,16,10">
+              <Border Classes="v2Row" Padding="14,10">
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                   <StackPanel Orientation="Horizontal" Spacing="5">
                     <TextBlock Classes="v2Caption" Text="启用" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ModEnabled" Classes="v2StatValue" FontSize="17" Text="—" />
+                    <TextBlock x:Name="ModEnabled" Classes="v2StatValue" FontSize="17" Text="0" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
                     <TextBlock Classes="v2Caption" Text="停用" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ModDisabled" Classes="v2StatValue" FontSize="17" Text="—" />
+                    <TextBlock x:Name="ModDisabled" Classes="v2StatValue" FontSize="17" Text="0" />
                   </StackPanel>
                   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
                     <TextBlock Classes="v2Caption" Text="问题" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ModIssues" Classes="v2StatValue" FontSize="17"
-                               Foreground="{DynamicResource DangerBrush}" Text="—" />
+                    <TextBlock x:Name="ModIssues" Classes="v2StatValue issueCount" FontSize="17" Text="0" />
                   </StackPanel>
                 </Grid>
               </Border>
-              <Border Classes="v2Row" Padding="16,9,16,10">
+              <Border Classes="v2Row" Padding="14,10">
                 <StackPanel Spacing="5">
-                  <TextBlock x:Name="ModSummaryText" Classes="v2Caption" Text="分析完成后显示结果。" TextWrapping="Wrap" />
+                  <TextBlock x:Name="ModSummaryText" Classes="v2Caption" Text="" TextWrapping="Wrap" />
                   <ItemsControl x:Name="ModIssueList">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
@@ -396,58 +379,34 @@
             </StackPanel>
           </Border>
 
-          <!-- 最近的崩溃报告 -->
-          <Border Classes="v2Card" Padding="0">
+          <!-- 崩溃报告：整行可点打开文件 -->
+          <Border Classes="v2CardFlush">
             <StackPanel>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,12,16,10">
-                <TextBlock Classes="v2CardTitle" Text="最近的崩溃报告" VerticalAlignment="Center" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="14,12,14,10">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Classes="v2CardTitle" Text="崩溃报告" />
+                  <TextBlock x:Name="CrashCountText" Classes="v2Mono" Text="0" VerticalAlignment="Center" />
+                </StackPanel>
                 <Button Grid.Column="1" Classes="v2Link" Content="打开" Click="OpenCrashFolder_Click"
-                        VerticalAlignment="Center" ToolTip.Tip="打开崩溃报告文件夹" />
+                        ToolTip.Tip="打开崩溃报告目录" VerticalAlignment="Center" />
               </Grid>
-              <Border Classes="v2Row" Padding="16,9,16,10">
-                <StackPanel Spacing="2">
-                  <ItemsControl x:Name="CrashList">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Button Classes="v2Link" Tag="{Binding Path}" Click="OpenCrashFile_Click"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Margin="0,0,0,1" ToolTip.Tip="{Binding Name}">
-                          <TextBlock Text="{Binding Name}" FontSize="11.5" Foreground="{DynamicResource AccentBrush}"
-                                     TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock x:Name="CrashEmptyText" Classes="v2Caption" Text="未找到崩溃报告" IsVisible="False" />
-                </StackPanel>
+              <Border Classes="v2Row" Padding="14,10">
+                <TextBlock x:Name="CrashPathText" Classes="v2Mono" Text="未分析"
+                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
               </Border>
-            </StackPanel>
-          </Border>
-
-          <!-- 日志和文件 -->
-          <Border Classes="v2Card" Padding="0">
-            <StackPanel>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,12,16,10">
-                <TextBlock Classes="v2CardTitle" Text="日志和文件" VerticalAlignment="Center" />
-              </Grid>
-              <Border Classes="v2Row" Padding="16,9,16,10">
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <TextBlock Classes="v2Caption" Text="latest.log" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="v2Link" Content="打开日志" Click="OpenLog_Click" />
-                  </Grid>
-                  <TextBlock x:Name="LogPathText" Classes="v2Mono" TextWrapping="Wrap" Text="—" />
-                </StackPanel>
-              </Border>
-              <Border Classes="v2Row" Padding="16,9,16,10">
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <TextBlock Classes="v2Caption" Text="崩溃报告" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="v2Link" Content="打开崩溃报告" Click="OpenCrashFolder_Click" />
-                  </Grid>
-                  <TextBlock x:Name="CrashPathText" Classes="v2Mono" TextWrapping="Wrap" Text="" />
-                </StackPanel>
-              </Border>
+              <ItemsControl x:Name="CrashList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Classes="v2RowButton" Padding="14,10" Tag="{Binding Path}" Click="OpenCrashFile_Click"
+                            ToolTip.Tip="{Binding Name}">
+                      <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                 TextWrapping="NoWrap" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="CrashEmptyText" Classes="v2Caption" Text="无崩溃报告" IsVisible="False"
+                         Margin="14,10" />
             </StackPanel>
           </Border>
 

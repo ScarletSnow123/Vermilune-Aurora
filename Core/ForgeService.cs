@@ -13,7 +13,7 @@ public sealed class ForgeVersionInfo
     public bool Recommended { get; init; }
     public bool Latest { get; init; }
     public string Display => ForgeVersion +
-        (Recommended && Latest ? "，推荐，也是最新的" :
+        (Recommended && Latest ? "，推荐，最新" :
          Recommended ? "，推荐" :
          Latest ? "，最新" : "");
 }
@@ -118,7 +118,7 @@ public sealed class ForgeService
                 try { if (File.Exists(target)) File.Delete(target); } catch { }
             }
         }
-        throw new InvalidOperationException("安装器没下下来，官方源和 BMCLAPI 镜像都不行" +
+        throw new InvalidOperationException("Forge 安装器下载失败，官方源和 BMCLAPI 镜像均不可用" +
             (last is null ? "" : "：" + last.Message));
     }
 
@@ -145,7 +145,7 @@ public sealed class ForgeService
         var installer = Path.Combine(dir, $"forge-{mcVersion}-{forgeVersion}-installer.jar");
         if (!File.Exists(installer) || new FileInfo(installer).Length < 1024 * 100)
         {
-            progress?.Report(new DownloadProgress { Stage = "在下 Forge 安装器", Detail = $"Forge {forgeVersion}" });
+            progress?.Report(new DownloadProgress { Stage = "正在下载 Forge 安装器", Detail = $"Forge {forgeVersion}" });
             await DownloadFirstAsync(new[]
             {
                 installerUrl,
@@ -157,7 +157,7 @@ public sealed class ForgeService
         installer = PrepareMirroredInstaller(installer, $"forge-{mcVersion}-{forgeVersion}");
         var start = DateTime.UtcNow;
         var runInstaller = await PrepareOfflineMappingsAsync(mcVersion, forgeVersion, mcDir, installer, progress, ct);
-        progress?.Report(new DownloadProgress { Stage = "在跑 Forge 安装器", Detail = "正在写 libraries 和版本 JSON，可能要等几分钟" });
+        progress?.Report(new DownloadProgress { Stage = "正在运行 Forge 安装器", Detail = "正在写入 libraries 和版本 JSON，可能需要几分钟" });
         var psi = new ProcessStartInfo
         {
             FileName = javaPath,
@@ -176,9 +176,9 @@ public sealed class ForgeService
 
         using var process = new Process { StartInfo = psi };
         var log = new System.Text.StringBuilder();
-        process.OutputDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "在跑 Forge 安装器", Detail = Trim(e.Data) }); } };
-        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "在跑 Forge 安装器", Detail = Trim(e.Data) }); } };
-        if (!process.Start()) throw new InvalidOperationException("Forge 安装器没起来。");
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "正在运行 Forge 安装器", Detail = Trim(e.Data) }); } };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "正在运行 Forge 安装器", Detail = Trim(e.Data) }); } };
+        if (!process.Start()) throw new InvalidOperationException("Forge 安装器启动失败。");
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         using var cancelRegistration = ct.Register(() =>
@@ -200,23 +200,23 @@ public sealed class ForgeService
         {
             try { process.Kill(true); } catch { }
             CleanupNewForgeVersions(mcDir, before, mcVersion, forgeVersion);
-            throw new TimeoutException("Forge 安装器跑了 10 分钟还没完，先给它停了。");
+            throw new TimeoutException("Forge 安装器运行超过 10 分钟，已终止。");
         }
         if (process.ExitCode != 0)
         {
             CleanupNewForgeVersions(mcDir, before, mcVersion, forgeVersion);
             var detail = Tail(log.ToString());
             var installerLog = Path.Combine(mcDir, "installer.log");
-            var logHint = File.Exists(installerLog) ? $"\n\n完整安装日志在这：{installerLog}" : "";
+            var logHint = File.Exists(installerLog) ? $"\n\n完整安装日志：{installerLog}" : "";
             if (detail.Contains("piston-data.mojang.com", StringComparison.OrdinalIgnoreCase) ||
                 detail.Contains("UnknownHostException", StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(
-                    "Forge 没装上：连不上 piston-data.mojang.com（Mojang 的映射表服务器）。\n" +
-                    "换个下载源、换 DNS 或者挂个代理再试；也可以把这个 Forge 版本删了重装。" +
+                    "无法连接 piston-data.mojang.com（Mojang 映射表服务器）。\n" +
+                    "请更换下载源、DNS 或使用代理后重试；也可删除该 Forge 版本后重新安装。" +
                     logHint + "\n\n" + detail);
             }
-            throw new InvalidOperationException("Forge 安装器中途退出了，退出码 " + process.ExitCode + "：" + logHint + "\n" + detail);
+            throw new InvalidOperationException("Forge 安装器异常退出，退出码 " + process.ExitCode + "：" + logHint + "\n" + detail);
         }
 
         var targetId = FindInstalledVersion(mcDir, mcVersion, forgeVersion, start);
@@ -228,7 +228,7 @@ public sealed class ForgeService
         if (string.IsNullOrEmpty(targetId))
         {
             CleanupNewForgeVersions(mcDir, before, mcVersion, forgeVersion);
-            throw new InvalidOperationException("Forge 安装器跑完了，但没找到新生成的版本。去 versions 目录看看安装日志。");
+            throw new InvalidOperationException("Forge 安装器已结束，但未找到新生成的版本。请查看 versions 目录中的安装日志。");
         }
 
         // 部署器可能先写版本 JSON，再在下载映射表时失败；必须检查核心库是否完整。
@@ -239,11 +239,11 @@ public sealed class ForgeService
         {
             CleanupNewForgeVersions(mcDir, before, mcVersion, forgeVersion);
             throw new InvalidOperationException(
-                "Forge 没装完整：缺 forge-universal.jar 或者版本 JSON。\n" +
-                "多半是连不上 piston-data.mojang.com，换个下载源重装一次。");
+                "Forge 安装不完整：缺少 forge-universal.jar 或版本 JSON。\n" +
+                "通常是无法连接 piston-data.mojang.com，请更换下载源后重新安装。");
         }
 
-        progress?.Report(new DownloadProgress { Stage = "Forge 装好了", Current = 1, Total = 1, Detail = targetId });
+        progress?.Report(new DownloadProgress { Stage = "Forge 安装完成", Current = 1, Total = 1, Detail = targetId });
         return targetId;
     }
 
@@ -353,7 +353,7 @@ public sealed class ForgeService
         var existingId = legacy ? $"{mcVersion}-forge-{neoVersion}" : $"neoforge-{neoVersion}";
         if (File.Exists(Path.Combine(versionsDir, existingId, existingId + ".json")))
         {
-            progress?.Report(new DownloadProgress { Stage = "NeoForge 已经装好了", Current = 1, Total = 1, Detail = existingId });
+            progress?.Report(new DownloadProgress { Stage = "NeoForge 已安装", Current = 1, Total = 1, Detail = existingId });
             return existingId;
         }
 
@@ -363,7 +363,7 @@ public sealed class ForgeService
         var installer = Path.Combine(installerDir, installerName);
         if (!File.Exists(installer) || new FileInfo(installer).Length < 1024 * 100)
         {
-            progress?.Report(new DownloadProgress { Stage = "在下 NeoForge 安装器", Detail = "NeoForge " + neoVersion });
+            progress?.Report(new DownloadProgress { Stage = "正在下载 NeoForge 安装器", Detail = "NeoForge " + neoVersion });
             var mirrorUrl = $"https://bmclapi2.bangbang93.com/maven/{relPath}";
             var installerUrls = HttpService.Source == "official" ? new[] { installerUrl }
                 : HttpService.Source == "bmclapi" ? new[] { mirrorUrl }
@@ -373,7 +373,7 @@ public sealed class ForgeService
 
         installer = PrepareMirroredInstaller(installer, $"neoforge-{neoVersion}");
         var start = DateTime.UtcNow;
-        progress?.Report(new DownloadProgress { Stage = "在跑 NeoForge 安装器", Detail = "正在写 libraries 和版本 JSON，可能要等几分钟" });
+        progress?.Report(new DownloadProgress { Stage = "正在运行 NeoForge 安装器", Detail = "正在写入 libraries 和版本 JSON，可能需要几分钟" });
         var psi = new ProcessStartInfo
         {
             FileName = javaPath,
@@ -392,9 +392,9 @@ public sealed class ForgeService
 
         using var process = new Process { StartInfo = psi };
         var log = new StringBuilder();
-        process.OutputDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "在跑 NeoForge 安装器", Detail = Trim(e.Data) }); } };
-        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "在跑 NeoForge 安装器", Detail = Trim(e.Data) }); } };
-        if (!process.Start()) throw new InvalidOperationException("NeoForge 安装器没起来。");
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "正在运行 NeoForge 安装器", Detail = Trim(e.Data) }); } };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is not null) { lock (log) log.AppendLine(e.Data); progress?.Report(new DownloadProgress { Stage = "正在运行 NeoForge 安装器", Detail = Trim(e.Data) }); } };
+        if (!process.Start()) throw new InvalidOperationException("NeoForge 安装器启动失败。");
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         using var cancelRegistration = ct.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch { } });
@@ -402,12 +402,12 @@ public sealed class ForgeService
         if (!exited)
         {
             try { process.Kill(true); } catch { }
-            throw new TimeoutException("NeoForge 安装器跑了 15 分钟还没完，先给它停了。");
+            throw new TimeoutException("NeoForge 安装器运行超过 15 分钟，已终止。");
         }
         if (process.ExitCode != 0)
         {
             var detail = Tail(log.ToString());
-            throw new InvalidOperationException("NeoForge 安装器中途退出了，退出码 " + process.ExitCode + "：\n" + detail);
+            throw new InvalidOperationException("NeoForge 安装器异常退出，退出码 " + process.ExitCode + "：\n" + detail);
         }
 
         var candidate = Directory.Exists(versionsDir)
@@ -428,8 +428,8 @@ public sealed class ForgeService
         candidate ??= legacy ? $"{mcVersion}-forge-{neoVersion}" : $"neoforge-{neoVersion}";
         var json = Path.Combine(versionsDir, candidate, candidate + ".json");
         if (!File.Exists(json))
-            throw new InvalidOperationException("NeoForge 安装器跑完了，但没找到生成的版本 JSON。");
-        progress?.Report(new DownloadProgress { Stage = "NeoForge 装好了", Current = 1, Total = 1, Detail = candidate });
+            throw new InvalidOperationException("NeoForge 安装器已结束，但未找到生成的版本 JSON。");
+        progress?.Report(new DownloadProgress { Stage = "NeoForge 安装完成", Current = 1, Total = 1, Detail = candidate });
         return candidate;
     }
 
@@ -496,7 +496,7 @@ public sealed class ForgeService
 
             if (!File.Exists(mappingPath) || new FileInfo(mappingPath).Length < 4096)
             {
-                progress?.Report(new DownloadProgress { Stage = "在下 Mojang 映射表", Detail = mcVersion });
+                progress?.Report(new DownloadProgress { Stage = "正在下载 Mojang 映射表", Detail = mcVersion });
                 try
                 {
                     var metaJson = await HttpService.GetStringAsync(

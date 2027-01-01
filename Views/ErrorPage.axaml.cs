@@ -5,25 +5,14 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
-using Avalonia.Media;
 using Vermilune.Core;
 
 namespace Vermilune.Avalonia.Views;
 
 public partial class ErrorPage : UserControl
 {
-    private static readonly IBrush CriticalBrush = new SolidColorBrush(Color.Parse("#EB6B6B"));
-    private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#F0C86A"));
-    private static readonly IBrush InfoBrush = new SolidColorBrush(Color.Parse("#7A8790"));
-    private static readonly IBrush CriticalSoft = new SolidColorBrush(Color.Parse("#33EB6B6B"));
-    private static readonly IBrush WarningSoft = new SolidColorBrush(Color.Parse("#33F0C86A"));
-    private static readonly IBrush InfoSoft = new SolidColorBrush(Color.Parse("#267A8790"));
-
     private readonly List<FindingItem> _findings = new();
     private CancellationTokenSource? _cts;
     private CrashAnalysis? _analysis;
@@ -32,39 +21,90 @@ public partial class ErrorPage : UserControl
     private string _search = "";
     private bool _expandAll;
     private bool _shown;
+    private bool _syncingCombo;
+
+    // 分析代际：旧请求的取消/异常/结果不能覆盖新请求的界面
+    private int _analyzeGen;
+    // 上一份稳定结果所属的实例与上下文，用于取消时恢复
+    private string? _displayedVersionId;
+    private string? _stableContext;
+
+    /// <summary>只有分析结果属于当前选中实例时才允许用它复制报告/定位日志。</summary>
+    private CrashAnalysis? CurrentAnalysis =>
+        _analysis is not null && _version is not null
+        && string.Equals(_analysis.VersionId, _version.Id, StringComparison.OrdinalIgnoreCase)
+            ? _analysis
+            : null;
 
     public ErrorPage()
     {
         InitializeComponent();
         Loaded += (_, _) => { _shown = true; Reload(); };
-        Unloaded += (_, _) => _cts?.Cancel();
-        SizeChanged += (_, _) => ResetScrolls();
+        Unloaded += (_, _) =>
+        {
+            _shown = false;
+            _cts?.Cancel();
+            _analyzeGen++;
+        };
     }
 
-    /// <summary>报错页每次重新显示都重新扫一遍，别把用户已经修掉的问题继续挂在那儿。</summary>
+    /// <summary>报错页每次重新显示都重新扫一遍，别把用户已经修掉的问题继续挂在那儿。
+    /// 同一实例已有结果时保留旧结果并显示“刷新中”，不把列表换成骨架。</summary>
     public void RefreshOnShow()
     {
-        if (!_shown || _version is null) return;
+        if (!_shown) return;
+        var current = _version;
+        if (current is null || !LauncherApp.I.Versions.Versions.Any(v =>
+                string.Equals(v.Id, current.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            Reload();
+            return;
+        }
         _ = AnalyzeAsync();
     }
 
     private void Reload()
     {
         var versions = LauncherApp.I.Versions.Versions;
+        // 重建下拉时自己接管选中项，避免 SelectedIndex 没变化时漏掉分析
+        _syncingCombo = true;
         VersionCombo.ItemsSource = versions.Select(v => new ComboTarget(v)).ToList();
         if (versions.Count == 0)
         {
-            ContextText.Text = "暂无实例，请先在下载页安装。";
+            _syncingCombo = false;
+            _cts?.Cancel();
+            _analyzeGen++;
+            _version = null;
+            _analysis = null;
+            _findings.Clear();
+            _displayedVersionId = null;
+            _stableContext = null;
+            ResetCounts();
+            FindingList.ItemsSource = null;
+            FindingCount.Text = "0 条";
+            ExpandAllButton.Content = "全部展开";
+            ShowState("empty");
+            SetEmpty("暂无实例", "请到下载页安装。", showActions: false);
+            AnalysisStateText.Text = "未分析";
+            SetSidePlaceholder("未分析");
+            ContextText.Text = "暂无实例，请到下载页安装。";
             return;
         }
 
         var list = versions.ToList();
         var index = list.FindIndex(v => string.Equals(v.Id, LauncherApp.I.Settings.LastVersion, StringComparison.OrdinalIgnoreCase));
         VersionCombo.SelectedIndex = index >= 0 ? index : 0;
+        _syncingCombo = false;
+        if (VersionCombo.SelectedItem is ComboTarget target)
+        {
+            _version = target.Version;
+            _ = AnalyzeAsync();
+        }
     }
 
     private void Version_Changed(object? sender, SelectionChangedEventArgs e)
     {
+        if (_syncingCombo) return;
         if (VersionCombo.SelectedItem is not ComboTarget target) return;
         _version = target.Version;
         _ = AnalyzeAsync();
@@ -75,21 +115,41 @@ public partial class ErrorPage : UserControl
     private void CancelAnalyze_Click(object? sender, RoutedEventArgs e)
     {
         _cts?.Cancel();
-        LoadingPanel.IsVisible = false;
     }
 
     private async Task AnalyzeAsync()
     {
         if (_version is null) return;
 
+        var version = _version;
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
-        var version = _version;
+        var gen = ++_analyzeGen;
 
-        ShowState("loading");
-        LoadingText.Text = "正在翻 latest.log 和 crash-reports…";
+        // 同一实例、上一份结果还在：保留列表和右栏，只打“刷新中”标记
+        var keep = _analysis is not null && _stableContext is not null
+                   && string.Equals(_analysis.VersionId, version.Id, StringComparison.OrdinalIgnoreCase);
+
+        if (keep)
+        {
+            if (!string.Equals(_displayedVersionId, version.Id, StringComparison.OrdinalIgnoreCase) && _analysis is not null)
+                Render(_analysis);
+            AnalysisStateText.Text = "刷新中";
+            ContextText.Text = $"{version.Id}，刷新中";
+        }
+        else
+        {
+            _displayedVersionId = null;
+            ShowState("loading");
+            LoadingText.Text = "正在分析 latest.log 和 crash-reports…";
+            FindingCount.Text = "分析中";
+            ContextText.Text = $"{version.Id}，分析中";
+            ResetCounts();
+            SetSidePlaceholder("分析中");
+            AnalysisStateText.Text = "分析中";
+        }
 
         try
         {
@@ -97,20 +157,66 @@ public partial class ErrorPage : UserControl
                 version.Id, version.Folder, version.Loader, version.MinecraftVersion,
                 includeMods: true, sinceUtc: null), token);
 
-            if (token.IsCancellationRequested) return;
+            if (gen != _analyzeGen) return;
+            if (token.IsCancellationRequested)
+            {
+                // 任务赶在取消前返回：仍按取消处理，别把界面留在加载态
+                RestoreOnCancel(version);
+                return;
+            }
             _analysis = analysis;
             Render(analysis);
         }
-        catch (OperationCanceledException) { ShowState("results"); }
+        catch (OperationCanceledException)
+        {
+            if (gen != _analyzeGen) return;
+            RestoreOnCancel(version);
+        }
         catch (Exception ex)
         {
+            if (gen != _analyzeGen) return;
+            _displayedVersionId = null;
+            ResetCounts();
+            SetSidePlaceholder("分析失败");
             ErrorText.Text = ex.Message;
-            AnalysisStateText.Text = "分析失败";
+            AnalysisStateText.Text = "失败";
             SummaryText.Text = "分析失败，请重试。";
             AnalysisTimeText.Text = "未完成";
+            FindingCount.Text = "分析失败";
             ShowState("error");
-            ContextText.Text = $"{version.Id} 分析失败";
+            ContextText.Text = $"{version.Id}，分析失败";
         }
+    }
+
+    /// <summary>取消分析：同一实例有旧结果就恢复旧结果；否则落到“已取消分析”的空态。</summary>
+    private void RestoreOnCancel(VersionInfo version)
+    {
+        if (_analysis is not null && _stableContext is not null
+            && string.Equals(_analysis.VersionId, version.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.Equals(_displayedVersionId, version.Id, StringComparison.OrdinalIgnoreCase))
+                Render(_analysis);
+            else
+                ShowState(_findings.Count == 0 ? "empty" : "results");
+
+            if (_findings.Count == 0)
+            {
+                SetEmpty("未发现问题", "", showActions: true);
+                FindingCount.Text = "0 条";
+            }
+            AnalysisStateText.Text = "完成";
+            ContextText.Text = _stableContext;
+            return;
+        }
+
+        _displayedVersionId = null;
+        ResetCounts();
+        SetSidePlaceholder("未分析");
+        FindingCount.Text = "0 条";
+        AnalysisStateText.Text = "未分析";
+        ShowState("empty");
+        SetEmpty("已取消分析", "可重新分析。", showActions: true);
+        ContextText.Text = $"{version.Id}，已取消分析";
     }
 
     private void ShowState(string state)
@@ -119,6 +225,48 @@ public partial class ErrorPage : UserControl
         EmptyPanel.IsVisible = state == "empty";
         ErrorPanel.IsVisible = state == "error";
         FindingList.IsVisible = state == "results";
+        // 加载时保留按钮槽但禁用，避免列表头从骨架切到结果时横向跳一下
+        ExpandAllButton.IsVisible = state is "results" or "loading";
+        ExpandAllButton.IsEnabled = state == "results";
+    }
+
+    private void SetEmpty(string title, string hint, bool showActions)
+    {
+        EmptyTitleText.Text = title;
+        EmptyHintText.Text = hint;
+        EmptyHintText.IsVisible = !string.IsNullOrWhiteSpace(hint);
+        EmptyActions.IsVisible = showActions;
+    }
+
+    private void ResetCounts()
+    {
+        AllCountText.Text = "0";
+        CriticalCountText.Text = "0";
+        WarningCountText.Text = "0";
+        InfoCountText.Text = "0";
+        DependencyCountText.Text = "0";
+    }
+
+    /// <summary>切换实例/分析中/失败时，右栏不保留上一个实例的旧数据。</summary>
+    private void SetSidePlaceholder(string text)
+    {
+        SummaryText.Text = text;
+        AnalysisTimeText.Text = "";
+        ModCountText.Text = "0";
+        ModEnabled.Text = "0";
+        ModDisabled.Text = "0";
+        ModIssues.Text = "0";
+        ModIssues.Classes.Remove("danger");
+        ModSummaryText.Text = text;
+        ModSummaryText.IsVisible = true;
+        ModIssueList.ItemsSource = null;
+        CrashList.ItemsSource = null;
+        CrashCountText.Text = "0";
+        CrashEmptyText.IsVisible = false;
+        LogPathText.Text = text;
+        ToolTip.SetTip(LogPathText, null);
+        CrashPathText.Text = text;
+        ToolTip.SetTip(CrashPathText, null);
     }
 
     private void Render(CrashAnalysis analysis)
@@ -128,46 +276,66 @@ public partial class ErrorPage : UserControl
             ? analysis.HasCrash ? "来源：崩溃报告和日志" : "来源：latest.log"
             : analysis.CrashFile is not null ? "来源：崩溃报告" : "来源：Mod 扫描";
         foreach (var finding in analysis.Findings.OrderByDescending(f => f.Severity))
-            _findings.Add(new FindingItem(finding, origin, analysis.AnalyzedAt));
+            _findings.Add(new FindingItem(finding, origin) { Index = _findings.Count + 1 });
 
         var critical = _findings.Count(f => f.Severity == ModIssueSeverity.Critical);
         var warning = _findings.Count(f => f.Severity == ModIssueSeverity.Warning);
         var info = _findings.Count(f => f.Severity is not (ModIssueSeverity.Critical or ModIssueSeverity.Warning));
         var deps = _findings.Count(f => f.IsDependencyRelated);
 
+        AllCountText.Text = _findings.Count.ToString();
         CriticalCountText.Text = critical.ToString();
         WarningCountText.Text = warning.ToString();
         InfoCountText.Text = info.ToString();
         DependencyCountText.Text = deps.ToString();
-        FindingCount.Text = _findings.Count == 0 ? "未发现明显问题" : $"共 {_findings.Count} 条，当前显示 {_findings.Count} 条";
 
         var mods = analysis.Mods;
-        ModEnabled.Text = mods is null ? "—" : mods.EnabledCount.ToString();
-        ModDisabled.Text = mods is null ? "—" : mods.DisabledCount.ToString();
-        ModIssues.Text = mods is null ? "—" : mods.Issues.Count.ToString();
-        ModCountText.Text = mods is null ? "—" : mods.EnabledCount.ToString();
-        ModSummaryText.Text = mods is null
-            ? "此实例无 Mods 文件夹。"
-            : $"{mods.EnabledCount} 个启用，{mods.DisabledCount} 个停用";
+        ModCountText.Text = mods is null ? "0" : (mods.EnabledCount + mods.DisabledCount).ToString();
+        ModEnabled.Text = mods is null ? "0" : mods.EnabledCount.ToString();
+        ModDisabled.Text = mods is null ? "0" : mods.DisabledCount.ToString();
+        ModIssues.Text = mods is null ? "0" : mods.Issues.Count.ToString();
+        if (mods is null || mods.Issues.Count == 0) ModIssues.Classes.Remove("danger");
+        else if (!ModIssues.Classes.Contains("danger")) ModIssues.Classes.Add("danger");
+        var modSummary = mods is null ? "此实例没有 Mods 文件夹。" : mods.Issues.Count == 0 ? "未发现问题" : "";
+        ModSummaryText.Text = modSummary;
+        ModSummaryText.IsVisible = !string.IsNullOrWhiteSpace(modSummary);
         ModIssueList.ItemsSource = mods is null
             ? null
             : mods.Issues.Take(4).Select(i => $"{SeverityWord(i.Severity)}：{i.Title}").ToList();
 
         var crashes = ListCrashReports();
         CrashList.ItemsSource = crashes;
-        CrashEmptyText.IsVisible = crashes.Count == 0;
-        CrashCountText.Text = crashes.Count == 0 ? "0 份" : $"{crashes.Count} 份";
+        // 空态文案由崩溃卡路径行的“未找到崩溃报告”承担，避免同卡出现两遍
+        CrashEmptyText.IsVisible = false;
+        CrashCountText.Text = crashes.Count.ToString();
 
-        SummaryText.Text = string.IsNullOrWhiteSpace(analysis.Summary) ? "未发现明显结论" : analysis.Summary;
+        SummaryText.Text = string.IsNullOrWhiteSpace(analysis.Summary) ? "未发现结论" : analysis.Summary;
         AnalysisTimeText.Text = $"分析于 {analysis.AnalyzedAt.ToLocalTime():HH:mm:ss}";
-        AnalysisStateText.Text = "分析完成";
+        AnalysisStateText.Text = "完成";
 
-        LogPathText.Text = analysis.LogFile ?? "未找到 logs/latest.log";
+        LogPathText.Text = analysis.LogFile ?? "未找到 latest.log";
+        ToolTip.SetTip(LogPathText, analysis.LogFile);
         CrashPathText.Text = analysis.CrashFile ?? "未找到崩溃报告";
-        ContextText.Text = $"{analysis.VersionId} ({_version?.LoaderName ?? "原版"})，{analysis.AnalyzedAt.ToLocalTime():HH:mm:ss} 分析完成";
+        ToolTip.SetTip(CrashPathText, analysis.CrashFile);
+
+        ContextText.Text = $"{analysis.VersionId}，{_version?.LoaderName ?? "原版"}，{analysis.AnalyzedAt.ToLocalTime():HH:mm:ss} 完成";
+        _stableContext = ContextText.Text;
+        _displayedVersionId = analysis.VersionId;
+
+        // 重新分析后展开状态归零，按钮文案跟着复位
+        _expandAll = false;
+        ExpandAllButton.Content = "全部展开";
 
         ApplyFilter();
-        ShowState(_findings.Count == 0 ? "empty" : "results");
+        if (_findings.Count == 0)
+        {
+            SetEmpty("未发现问题", "", showActions: true);
+            ShowState("empty");
+        }
+        else
+        {
+            ShowState("results");
+        }
     }
 
     private List<CrashItem> ListCrashReports()
@@ -209,8 +377,10 @@ public partial class ErrorPage : UserControl
 
         var list = items.ToList();
         FindingList.ItemsSource = list;
+        // 加载/失败/无实例时保持占位文案，不让旧结果改写计数
+        if (_displayedVersionId is null) return;
         FindingCount.Text = _findings.Count == 0
-            ? "未发现明显问题"
+            ? "0 条"
             : list.Count == _findings.Count
                 ? $"共 {_findings.Count} 条"
                 : $"显示 {list.Count} 条，共 {_findings.Count} 条";
@@ -220,16 +390,21 @@ public partial class ErrorPage : UserControl
     {
         if (sender is not RadioButton { Tag: string tag }) return;
         _filter = tag;
+        if (FindingList is null) return;
         ApplyFilter();
     }
 
     private void FilterCritical_Click(object? sender, RoutedEventArgs e) => SetFilter("critical");
     private void FilterWarning_Click(object? sender, RoutedEventArgs e) => SetFilter("warning");
     private void FilterInfo_Click(object? sender, RoutedEventArgs e) => SetFilter("info");
+
     private void FilterDependency_Click(object? sender, RoutedEventArgs e)
     {
         _filter = "all";
-        SearchBox.Text = "前置";
+        _search = "前置";
+        if (FilterAllRadio.IsChecked != true) FilterAllRadio.IsChecked = true;
+        if (SearchBox.Text != "前置") SearchBox.Text = "前置";
+        ApplyFilter();
     }
 
     private void SetFilter(string filter)
@@ -254,12 +429,15 @@ public partial class ErrorPage : UserControl
     {
         _expandAll = !_expandAll;
         if (sender is Button button) button.Content = _expandAll ? "全部收起" : "全部展开";
-        foreach (var item in _findings) item.IsExpanded = _expandAll;
+        foreach (var item in _findings)
+        {
+            if (item.HasEvidence) item.IsExpanded = _expandAll;
+        }
     }
 
     private void Evidence_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: FindingItem item })
+        if (sender is Button { DataContext: FindingItem { HasEvidence: true } item })
             item.IsExpanded = !item.IsExpanded;
     }
 
@@ -269,19 +447,19 @@ public partial class ErrorPage : UserControl
         var top = TopLevel.GetTopLevel(this);
         if (top?.Clipboard is null) return;
         await top.Clipboard.SetTextAsync(item.Evidence);
-        Toast("证据复制好了", "可以直接粘去问人。");
+        Toast("已复制证据", "已复制到剪贴板。");
     }
 
     private void LocateEvidence_Click(object? sender, RoutedEventArgs e)
     {
-        var path = _analysis?.LogFile;
+        var path = CurrentAnalysis?.LogFile;
         if (!string.IsNullOrEmpty(path) && File.Exists(path)) Shell.OpenFile(path);
-        else Toast("没日志", "这个实例没找到 latest.log。");
+        else Toast("未找到日志", "该实例没有 latest.log。");
     }
 
     private void OpenLog_Click(object? sender, RoutedEventArgs e)
     {
-        var path = _analysis?.LogFile;
+        var path = CurrentAnalysis?.LogFile;
         if (!string.IsNullOrEmpty(path) && File.Exists(path)) Shell.OpenFile(path);
         else if (_version is not null) Shell.OpenFolder(_version.Folder);
     }
@@ -310,9 +488,10 @@ public partial class ErrorPage : UserControl
     private async void CopyReport_Click(object? sender, RoutedEventArgs e)
     {
         var top = TopLevel.GetTopLevel(this);
-        if (top?.Clipboard is null || _analysis is null)
+        var analysis = CurrentAnalysis;
+        if (top?.Clipboard is null || analysis is null)
         {
-            Toast("没东西可复制", "先分析一次。");
+            Toast("未分析", "先分析一次。");
             return;
         }
 
@@ -320,12 +499,12 @@ public partial class ErrorPage : UserControl
         {
             $"# Vermilune 报错报告",
             "",
-            $"- 实例：{_analysis.VersionId}",
+            $"- 实例：{analysis.VersionId}",
             $"- 加载器：{_version?.LoaderName ?? "未知"}，Minecraft {_version?.MinecraftVersion ?? ""}",
-            $"- 分析时间：{_analysis.AnalyzedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss}",
-            $"- 结论：{_analysis.Summary}",
-            $"- 日志：{_analysis.LogFile ?? "无"}",
-            $"- 崩溃报告：{_analysis.CrashFile ?? "无"}",
+            $"- 分析时间：{analysis.AnalyzedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss}",
+            $"- 结论：{analysis.Summary}",
+            $"- 日志：{analysis.LogFile ?? "无"}",
+            $"- 崩溃报告：{analysis.CrashFile ?? "无"}",
             ""
         };
         foreach (var finding in _findings)
@@ -343,7 +522,7 @@ public partial class ErrorPage : UserControl
         }
 
         await top.Clipboard.SetTextAsync(string.Join(Environment.NewLine, lines));
-        Toast("报告复制好了", "整理成 Markdown 了，直接粘群里。");
+        Toast("已复制报告", "Markdown 格式。");
     }
 
     private void Toast(string title, string message)
@@ -355,7 +534,7 @@ public partial class ErrorPage : UserControl
     {
         ModIssueSeverity.Critical => "严重",
         ModIssueSeverity.Warning => "警告",
-        _ => "提示"
+        _ => "信息"
     };
 
     private sealed class ComboTarget
@@ -376,7 +555,7 @@ public partial class ErrorPage : UserControl
     {
         private bool _expanded;
 
-        public FindingItem(CrashFinding finding, string origin, DateTime analyzedAt)
+        public FindingItem(CrashFinding finding, string origin)
         {
             Title = finding.Title;
             Detail = finding.Detail;
@@ -384,36 +563,22 @@ public partial class ErrorPage : UserControl
             Evidence = finding.Evidence;
             Severity = finding.Severity;
             SeverityText = SeverityWord(finding.Severity);
-            SeverityBrush = finding.Severity switch
-            {
-                ModIssueSeverity.Critical => CriticalBrush,
-                ModIssueSeverity.Warning => WarningBrush,
-                _ => InfoBrush
-            };
-            SeveritySoft = finding.Severity switch
-            {
-                ModIssueSeverity.Critical => CriticalSoft,
-                ModIssueSeverity.Warning => WarningSoft,
-                _ => InfoSoft
-            };
             IsDependencyRelated = finding.Code.Contains("DEPENDENCY", StringComparison.OrdinalIgnoreCase) ||
                                   finding.Code.Contains("MISSING_LIBRARY", StringComparison.OrdinalIgnoreCase) ||
                                   finding.Title.Contains("前置", StringComparison.Ordinal);
             SourceText = DescribeSource(finding, origin);
-            TimeText = $"分析于 {analyzedAt.ToLocalTime():MM-dd HH:mm}";
         }
 
+        public int Index { get; init; }
+        public string IndexText => Index.ToString("00");
         public string Title { get; }
         public string Detail { get; }
         public string Suggestion { get; }
         public string Evidence { get; }
         public ModIssueSeverity Severity { get; }
         public string SeverityText { get; }
-        public IBrush SeverityBrush { get; }
-        public IBrush SeveritySoft { get; }
         public bool IsDependencyRelated { get; }
         public string SourceText { get; }
-        public string TimeText { get; }
         public bool IsCritical => Severity == ModIssueSeverity.Critical;
         public bool IsWarning => Severity == ModIssueSeverity.Warning;
         public bool IsInfo => !IsCritical && !IsWarning;
@@ -449,26 +614,8 @@ public partial class ErrorPage : UserControl
             }
         }
 
-        public string EvidenceLabel
-        {
-            get
-            {
-                if (!IsExpanded) return "▸ 查看证据";
-                return "▾ 收起证据";
-            }
-        }
+        public string EvidenceLabel => IsExpanded ? "收起证据" : "查看证据";
 
         public event PropertyChangedEventHandler? PropertyChanged;
-    }
-
-    /// <summary>窗口尺寸变化时列表和右栏容易被焦点带偏，这里回到顶部，避免首行被裁掉。</summary>
-    private void ResetScrolls()
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            var viewer = FindingList?.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-            if (viewer is not null) viewer.Offset = new Vector(0, 0);
-            if (SideScroll is not null) SideScroll.Offset = new Vector(0, 0);
-        }, DispatcherPriority.Background);
     }
 }

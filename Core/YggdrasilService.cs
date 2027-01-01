@@ -35,13 +35,13 @@ public static class YggdrasilService
     public static string NormalizeServer(string input)
     {
         var text = (input ?? "").Trim();
-        if (text.Length == 0) throw new AuthException("外置登录的服务器地址还没填。");
+        if (text.Length == 0) throw new AuthException("服务器地址未填写。");
         if (!text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
             !text.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             text = "https://" + text;
 
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri))
-            throw new AuthException("外置登录服务器地址写得不太对。");
+            throw new AuthException("服务器地址格式无效。");
 
         var path = uri.AbsolutePath.TrimEnd('/');
         if (path.Length == 0) path = "/api/yggdrasil";
@@ -54,8 +54,8 @@ public static class YggdrasilService
     {
         server = NormalizeServer(server);
         username = (username ?? "").Trim();
-        if (username.Length == 0) throw new AuthException("外置账号的邮箱或用户名还没填。");
-        if (string.IsNullOrEmpty(password)) throw new AuthException("外置账号的密码还没填。");
+        if (username.Length == 0) throw new AuthException("邮箱或用户名未填写。");
+        if (string.IsNullOrEmpty(password)) throw new AuthException("密码未填写。");
 
         var clientToken = Guid.NewGuid().ToString("N");
         var payload = new JsonObject
@@ -70,11 +70,11 @@ public static class YggdrasilService
         using var response = await PostJsonAsync(server + "/authserver/authenticate", payload.ToJsonString(), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            throw new AuthException(FriendlyError(body, "外置登录没成，看看邮箱、密码和服务器地址对不对。"));
+            throw new AuthException(FriendlyError(body, "请检查邮箱、密码和服务器地址。"));
 
         var root = JsonNode.Parse(body) as JsonObject;
         var token = root?["accessToken"]?.GetValue<string>() ?? "";
-        if (string.IsNullOrEmpty(token)) throw new AuthException("服务器没把 accessToken 发回来。");
+        if (string.IsNullOrEmpty(token)) throw new AuthException("服务器未返回 accessToken。");
 
         var characters = new List<YggdrasilCharacter>();
         if (root?["availableProfiles"] is JsonArray profiles)
@@ -96,7 +96,7 @@ public static class YggdrasilService
 
         var uuid = selected?["id"]?.GetValue<string>() ?? "";
         var name = selected?["name"]?.GetValue<string>() ?? username;
-        if (string.IsNullOrEmpty(uuid)) throw new AuthException("这个外置账号还没建角色，先去皮肤站建一个。");
+        if (string.IsNullOrEmpty(uuid)) throw new AuthException("该账号尚未创建角色，请先在皮肤站创建角色。");
         if (characters.Count == 0) characters.Add(new YggdrasilCharacter { Id = uuid, Name = name });
 
         return new YggdrasilProfile
@@ -116,7 +116,7 @@ public static class YggdrasilService
         var server = NormalizeServer(account.YggdrasilServer);
         var access = Dpapi.Unprotect(account.AccessTokenProtected);
         var client = Dpapi.Unprotect(account.ClientTokenProtected);
-        if (string.IsNullOrEmpty(access)) throw new AuthException("外置登录的令牌是空的，重新登一下吧。");
+        if (string.IsNullOrEmpty(access)) throw new AuthException("令牌为空，请重新登录。");
 
         var payload = new JsonObject
         {
@@ -126,11 +126,11 @@ public static class YggdrasilService
         };
         using var response = await PostJsonAsync(server + "/authserver/refresh", payload.ToJsonString(), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode) throw new AuthException(FriendlyError(body, "外置登录过期了，重新登一下吧。"));
+        if (!response.IsSuccessStatusCode) throw new AuthException(FriendlyError(body, "登录已过期，请重新登录。"));
 
         var root = JsonNode.Parse(body) as JsonObject;
         var token = root?["accessToken"]?.GetValue<string>() ?? "";
-        if (string.IsNullOrEmpty(token)) throw new AuthException("外置登录令牌没刷新成。");
+        if (string.IsNullOrEmpty(token)) throw new AuthException("令牌刷新失败。");
 
         return new YggdrasilProfile
         {
@@ -210,7 +210,7 @@ public static class YggdrasilService
         try
         {
             if (body.Contains("Incorrect username or password", StringComparison.OrdinalIgnoreCase))
-                return "登录邮箱或密码不对。这里填 LittleSkin 的登录邮箱，别填 Minecraft 角色名。";
+                return "登录邮箱或密码错误。请填写 LittleSkin 登录邮箱，不要填写 Minecraft 角色名。";
             var root = JsonNode.Parse(body) as JsonObject;
             var msg = root?["errorMessage"]?.GetValue<string>() ??
                       root?["message"]?.GetValue<string>() ??
@@ -242,17 +242,17 @@ public static class AuthlibInjector
         var metadata = await HttpService.GetStringAsync(LatestUrl, ct);
         var root = JsonNode.Parse(metadata) as JsonObject;
         var url = root?["download_url"]?.GetValue<string>() ?? "";
-        if (string.IsNullOrWhiteSpace(url)) throw new AuthException("authlib-injector 的下载地址不对。");
+        if (string.IsNullOrWhiteSpace(url)) throw new AuthException("authlib-injector 下载地址无效。");
 
         var bytes = await HttpService.GetBytesAsync(url, ct);
-        if (bytes.Length < 100_000) throw new AuthException("authlib-injector 没下完整。");
+        if (bytes.Length < 100_000) throw new AuthException("authlib-injector 下载不完整。");
 
         var expected = root?["checksums"]?["sha256"]?.GetValue<string>() ?? "";
         if (!string.IsNullOrEmpty(expected))
         {
             var actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
             if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
-                throw new AuthException("authlib-injector 校验没过，再试一次。");
+                throw new AuthException("authlib-injector 校验失败，请重试。");
         }
 
         var tmp = path + ".tmp";

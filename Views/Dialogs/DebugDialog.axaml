@@ -1,95 +1,103 @@
 <Window xmlns="https://github.com/avaloniaui"
+        FontFamily="{DynamicResource UiFont}"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.DebugDialog"
-        Width="600" SizeToContent="Height" CanResize="False"
+        Width="640" Height="580" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        Background="Transparent" Title="调试面板">
 
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BoxShadow="0 10 30 0 #55000000"
-          BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
-    <StackPanel>
+  <Border Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+          BorderThickness="1" CornerRadius="0" BoxShadow="6 6 0 0 #E6171819" Margin="10">
+    <Grid RowDefinitions="Auto,Auto,*">
 
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,16,12,0">
-        <StackPanel Spacing="2">
-          <TextBlock Classes="v2CardTitle" FontSize="16" Text="调试面板" />
-          <TextBlock Classes="v2Caption" Text="界面与任务调试工具。" />
+      <!-- 页头 -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,16,14,12">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="fieldKicker" Text="DEBUG" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="调试面板" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="v2Icon" Click="Close_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
-          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
-                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
-        </Button>
+        <Button Grid.Column="1" Classes="v2Icon" Content="×" FontSize="18" Click="Close_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
+      <Border Grid.Row="1" Height="1" Background="{DynamicResource StrokeBrush}" />
 
-      <StackPanel Margin="20,14,20,18" Spacing="12">
+      <ScrollViewer Grid.Row="2" Margin="22,14,22,0" HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="12">
 
-      <!-- 造东西的按钮按用途分组 -->
-      <Border Classes="v2CardFlush">
-        <StackPanel>
+          <!-- 造东西的按钮按用途分组 -->
+          <Border Classes="v2CardFlush">
+            <StackPanel>
 
-          <Border Classes="v2RowFirst">
-            <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="通知" VerticalAlignment="Center" />
-              <WrapPanel Grid.Column="1">
-                <Button Classes="v2Soft" Content="弹一条" Click="Toast_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Soft" Content="来条长的" Click="LongToast_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Soft" Content="连弹 4 条" Click="FourToasts_Click" Margin="0,0,6,6" />
-              </WrapPanel>
-            </Grid>
-          </Border>
+              <Border Classes="v2RowFirst">
+                <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
+                  <TextBlock Classes="fieldKicker" Text="通知" VerticalAlignment="Center" />
+                  <WrapPanel Grid.Column="1">
+                    <Button Classes="v2Soft" Content="显示通知" Click="Toast_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Soft" Content="长文本通知" Click="LongToast_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Soft" Content="连发 4 条" Click="FourToasts_Click" Margin="0,0,6,6" />
+                  </WrapPanel>
+                </Grid>
+              </Border>
 
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="下载任务" VerticalAlignment="Center" />
-              <WrapPanel Grid.Column="1">
-                <Button Classes="v2Soft" Content="造个假下载" Click="FakeTask_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Soft" Content="暂停下载" Click="Pause_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Soft" Content="打开任务列表" Click="OpenTasks_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Ghost" Content="停掉假任务" Click="CancelSim_Click" Margin="0,0,6,6" />
-              </WrapPanel>
-            </Grid>
-          </Border>
+              <Border Classes="v2Row">
+                <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
+                  <TextBlock Classes="fieldKicker" Text="下载任务" VerticalAlignment="Center" />
+                  <WrapPanel Grid.Column="1">
+                    <Button Classes="v2Soft" Content="模拟下载" Click="FakeTask_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Soft" Content="暂停下载" Click="Pause_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Soft" Content="打开任务列表" Click="OpenTasks_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Ghost" Content="停止模拟任务" Click="CancelSim_Click" Margin="0,0,6,6" />
+                  </WrapPanel>
+                </Grid>
+              </Border>
 
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="界面动画和更新提示" VerticalAlignment="Center" TextWrapping="Wrap" />
-              <WrapPanel Grid.Column="1">
-                <Button Classes="v2Soft" Content="重播页面动画" Click="Replay_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Soft" Content="试试更新提示" Click="FakeUpdate_Click" Margin="0,0,6,6" />
-              </WrapPanel>
-            </Grid>
-          </Border>
+              <Border Classes="v2Row">
+                <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
+                  <TextBlock Classes="fieldKicker" Text="界面" VerticalAlignment="Center" />
+                  <WrapPanel Grid.Column="1">
+                    <Button Classes="v2Soft" Content="重播页面动画" Click="Replay_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Soft" Content="模拟更新提示" Click="FakeUpdate_Click" Margin="0,0,6,6" />
+                  </WrapPanel>
+                </Grid>
+              </Border>
 
-          <Border Classes="v2Row">
-            <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
-              <TextBlock Classes="v2Label" Text="弹窗" VerticalAlignment="Center" />
-              <WrapPanel Grid.Column="1">
-                <Button Classes="v2Soft" Content="普通弹窗" Click="Dialog_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Danger" Content="危险弹窗" Click="DangerDialog_Click" Margin="0,0,6,6" />
-                <Button Classes="v2Soft" Content="输入框" Click="InputDialog_Click" Margin="0,0,6,6" />
-              </WrapPanel>
-            </Grid>
-          </Border>
-        </StackPanel>
-      </Border>
-
-      <!-- 性能 -->
-      <Border Classes="v2CardFlush">
-        <Border Classes="v2RowFirst">
-          <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
-            <TextBlock Classes="v2Label" Text="性能" VerticalAlignment="Top" Margin="0,2,0,0" />
-            <StackPanel Grid.Column="1" Spacing="8">
-              <TextBlock x:Name="StatsText" Classes="v2Mono" TextWrapping="Wrap" />
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Classes="v2Ghost" Content="量一下 UI 线程延迟" Click="Latency_Click" />
-                <TextBlock x:Name="LatencyText" Classes="v2Mono" Text="" VerticalAlignment="Center" TextWrapping="Wrap" />
-              </StackPanel>
+              <Border Classes="v2Row">
+                <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
+                  <TextBlock Classes="fieldKicker" Text="测试弹窗" VerticalAlignment="Center" />
+                  <WrapPanel Grid.Column="1">
+                    <Button Classes="v2Soft" Content="普通对话框" Click="Dialog_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Danger" Content="危险确认" Click="DangerDialog_Click" Margin="0,0,6,6" />
+                    <Button Classes="v2Soft" Content="输入框" Click="InputDialog_Click" Margin="0,0,6,6" />
+                  </WrapPanel>
+                </Grid>
+              </Border>
             </StackPanel>
-          </Grid>
-        </Border>
-      </Border>
+          </Border>
 
-      </StackPanel>
-    </StackPanel>
+          <!-- 性能 -->
+          <Border Classes="v2CardFlush">
+            <Border Classes="v2RowFirst">
+              <Grid ColumnDefinitions="112,*" ColumnSpacing="12">
+                <TextBlock Classes="fieldKicker" Text="性能" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1" Spacing="8">
+                  <TextBlock x:Name="StatsText" Classes="v2Mono" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Classes="v2Ghost" Content="测量 UI 线程延迟" Click="Latency_Click" />
+                    <TextBlock x:Name="LatencyText" Classes="fieldMeta" Text="" VerticalAlignment="Center"
+                               TextWrapping="Wrap" MinHeight="18" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </Border>
+
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
   </Border>
 </Window>

@@ -18,6 +18,15 @@ public static class AccentService
         resources["AccentHoverBrush"] = new SolidColorBrush(Lighten(color, 0.18));
         resources["AccentPressedBrush"] = new SolidColorBrush(Lighten(color, -0.20));
         resources["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(30, color.R, color.G, color.B));
+
+        // Fluent 自带的 Slider / ToggleSwitch / CheckBox / ColorPicker 用 SystemAccentColor，跟着用户强调色走
+        resources["SystemAccentColor"] = color;
+        resources["SystemAccentColorLight1"] = Lighten(color, 0.12);
+        resources["SystemAccentColorLight2"] = Lighten(color, 0.24);
+        resources["SystemAccentColorLight3"] = Lighten(color, 0.36);
+        resources["SystemAccentColorDark1"] = Lighten(color, -0.12);
+        resources["SystemAccentColorDark2"] = Lighten(color, -0.24);
+        resources["SystemAccentColorDark3"] = Lighten(color, -0.36);
     }
 
     private static Color Lighten(Color color, double amount)

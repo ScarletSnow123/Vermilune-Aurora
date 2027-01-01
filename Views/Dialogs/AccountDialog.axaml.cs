@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -8,14 +11,26 @@ using Vermilune.Core;
 namespace Vermilune.Avalonia.Views.Dialogs;
 
 /// <summary>
-/// 账户对话框：看当前是谁，换离线号、登微软、登外置皮肤站、退出登录。
-/// 所有操作点完就落盘，没有「保存」按钮；报错都写在窗口里的红字，不再弹第二个窗。
+/// 账号对话框：看当前是谁，切换已保存账号，换离线号、登微软、登外置皮肤站、退出登录。
+/// 所有操作点完就落盘，没有「保存」按钮；微软设备码登录也在这个窗里完成，报错都写在窗内状态槽。
 /// </summary>
 public partial class AccountDialog : Window
 {
+    private sealed class SavedAccountRow
+    {
+        public string Id { get; init; } = "";
+        public string Name { get; init; } = "";
+        public string Detail { get; init; } = "";
+        public bool IsCurrent { get; init; }
+    }
+
     private bool _busy;
     private bool _closed;
     private bool _changed;
+    private bool _msRunning;
+    private bool _msHasCode;
+    private string _msVerificationUri = "https://www.microsoft.com/link";
+    private CancellationTokenSource? _msCts;
 
     public AccountDialog()
     {
@@ -26,13 +41,18 @@ public partial class AccountDialog : Window
         WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape && !_busy)
+            if (e.Key != Key.Escape) return;
+            if (_msRunning)
             {
                 e.Handled = true;
-                Close(_changed);
+                CancelMicrosoftLogin();
+                return;
             }
+            if (_busy) return;
+            e.Handled = true;
+            Close(_changed);
         };
-        // 离线昵称框里回车 = 直接换号，省得再去摸鼠标。
+        // 离线昵称框里回车 = 直接换号。
         OfflineNameBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
@@ -46,7 +66,11 @@ public partial class AccountDialog : Window
             RefreshCurrent();
             ClearMessages();
         };
-        Closed += (_, _) => _closed = true;
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            try { _msCts?.Cancel(); } catch { }
+        };
     }
 
     /// <summary>模态打开；返回 true 表示账号动过了，调用方可以顺手刷新一下界面。</summary>
@@ -57,23 +81,25 @@ public partial class AccountDialog : Window
         return await dialog.ShowDialog<bool>(owner);
     }
 
-    // ================= 顶部：当前账号 =================
+    // ================= 当前账号 / 已保存列表 =================
 
     private void RefreshCurrent()
     {
-        var account = LauncherApp.I.Settings.Account;
+        var app = LauncherApp.I;
+        var account = app.Settings.Account;
         var name = string.IsNullOrWhiteSpace(account.Name) ? "Player" : account.Name;
 
         CurrentTypeText.Text = TypeLabel(account);
         CurrentNameText.Text = name;
+        CurrentDetailText.Text = DetailFor(account);
 
-        var detail = "皮肤模型：" + SkinModelLabel(account);
-        if (!string.IsNullOrWhiteSpace(account.Uuid)) detail += "，UUID " + ShortUuid(account.Uuid);
-        if (!string.IsNullOrWhiteSpace(account.CapeUrl)) detail += "，有披风";
-        CurrentDetailText.Text = detail;
-        SavedDetailText.Text = $"{name}（{TypeLabel(account)}），{detail}";
+        if (_msRunning)
+        {
+            // 登录中不覆盖正在填的外置信息，也不动离线框。
+            UpdateControls();
+            return;
+        }
 
-        LogoutButton.IsEnabled = account.IsOnline && !_busy;
         OfflineNameBox.Text = account.IsOnline ? "" : name;
 
         if (account.IsYggdrasil)
@@ -83,23 +109,96 @@ public partial class AccountDialog : Window
         }
         else if (string.IsNullOrWhiteSpace(YggServerBox.Text))
         {
-            // 跟 WPF 版一样，地址先帮忙填好，省得每次找。
             YggServerBox.Text = YggdrasilService.DefaultServer;
         }
+
+        UpdateSavedList(account);
+        UpdateControls();
     }
 
-    private static string TypeLabel(AccountSettings account) =>
-        account.IsMicrosoft ? "微软" :
-        account.IsYggdrasil ? "外置" :
-        account.IsNide ? "通行证" : "离线";
-
-    private static string SkinModelLabel(AccountSettings account) =>
-        string.Equals(account.SkinModel, "slim", StringComparison.OrdinalIgnoreCase) ? "纤细" : "经典";
-
-    private static string ShortUuid(string uuid)
+    private static string DetailFor(AccountSettings account)
     {
-        var compact = uuid.Replace("-", "");
-        return compact.Length <= 8 ? compact : compact[..8] + "…";
+        var detail = SkinModelLabel(account);
+        if (!string.IsNullOrWhiteSpace(account.Uuid)) detail += "，UUID " + ShortUuid(account.Uuid);
+        if (!string.IsNullOrWhiteSpace(account.CapeUrl)) detail += "，有披风";
+        return detail;
+    }
+
+    private static string SavedDetailFor(AccountSettings account)
+    {
+        var detail = TypeLabel(account) + "，" + SkinModelLabel(account);
+        if (!string.IsNullOrWhiteSpace(account.Uuid)) detail += "，UUID " + ShortUuid(account.Uuid);
+        if (!string.IsNullOrWhiteSpace(account.CapeUrl)) detail += "，有披风";
+        return detail;
+    }
+
+    private void UpdateSavedList(AccountSettings current)
+    {
+        var accounts = LauncherApp.I.Settings.Accounts ?? new List<AccountSettings>();
+        var rows = new List<SavedAccountRow>();
+        var hasCurrent = false;
+
+        foreach (var account in accounts)
+        {
+            var isCurrent = IsSameAccount(account, current);
+            if (isCurrent) hasCurrent = true;
+            rows.Add(new SavedAccountRow
+            {
+                Id = account.Id ?? "",
+                Name = string.IsNullOrWhiteSpace(account.Name) ? "Player" : account.Name,
+                Detail = SavedDetailFor(account),
+                IsCurrent = isCurrent
+            });
+        }
+
+        // 当前账号还没写进已保存列表时，也给它留一行，保证列表里能看到自己。
+        if (!hasCurrent)
+        {
+            rows.Insert(0, new SavedAccountRow
+            {
+                Id = current.Id ?? "",
+                Name = string.IsNullOrWhiteSpace(current.Name) ? "Player" : current.Name,
+                Detail = SavedDetailFor(current),
+                IsCurrent = true
+            });
+        }
+
+        SavedList.ItemsSource = rows;
+        SavedCountText.Text = rows.Count.ToString();
+        SavedEmptyText.IsVisible = rows.Count == 0;
+    }
+
+    private static bool IsSameAccount(AccountSettings a, AccountSettings b)
+    {
+        if (!string.IsNullOrEmpty(a.Id) && !string.IsNullOrEmpty(b.Id))
+            return string.Equals(a.Id, b.Id, StringComparison.OrdinalIgnoreCase);
+        if (!string.Equals(a.Type, b.Type, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!string.Equals(a.Name, b.Name, StringComparison.OrdinalIgnoreCase)) return false;
+        return string.Equals(a.Uuid ?? "", b.Uuid ?? "", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void SavedAccount_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        if (sender is not Button { DataContext: SavedAccountRow row }) return;
+        if (row.IsCurrent) return;
+
+        ClearMessages();
+        if (string.IsNullOrEmpty(row.Id))
+        {
+            SetError("切换失败：账号记录无效。");
+            return;
+        }
+
+        if (!LauncherApp.I.SwitchAccount(row.Id))
+        {
+            SetError("切换失败：账号不存在。");
+            return;
+        }
+
+        _changed = true;
+        RefreshCurrent();
+        SetStatus("已切换到 " + row.Name + "。");
     }
 
     // ================= 离线账号 =================
@@ -115,10 +214,10 @@ public partial class AccountDialog : Window
         if (!AccountService.IsValidOfflineName(name))
         {
             SetError(string.IsNullOrWhiteSpace(name)
-                ? "名字不能是空的，起一个吧。"
+                ? "昵称不能为空。"
                 : name.Length > 64
-                    ? "名字不能这么长，64 个字符封顶。"
-                    : "名字里夹了控制字符，换一个吧。");
+                    ? "昵称最多 64 个字符。"
+                    : "昵称含控制字符。");
             OfflineNameBox.Focus();
             return;
         }
@@ -127,7 +226,8 @@ public partial class AccountDialog : Window
         var mcVersion = LauncherApp.I.CurrentVersion?.MinecraftVersion ?? "";
         if (Version.TryParse(mcVersion, out var version) && version >= new Version(1, 20, 3) && name.Length > 16)
         {
-            SetError("1.20.3 以后最多 16 个字符，这名字塞不进去。");
+            SetError("1.20.3 及以上最多 16 个字符。");
+            OfflineNameBox.Focus();
             return;
         }
 
@@ -143,34 +243,132 @@ public partial class AccountDialog : Window
 
         _changed = true;
         RefreshCurrent();
-        SetStatus($"换好了，现在叫 {name}。");
+        SetStatus("已切换到 " + name + "。");
     }
 
-    // ================= 微软账号 =================
+    // ================= 微软账号（设备码，内联） =================
 
     private async void Microsoft_Click(object? sender, RoutedEventArgs e)
     {
+        if (_msRunning)
+        {
+            CancelMicrosoftLogin();
+            return;
+        }
         if (_busy) return;
+        await RunMicrosoftLoginAsync();
+    }
+
+    private void CancelMicrosoftLogin()
+    {
+        try { _msCts?.Cancel(); } catch { }
+    }
+
+    private async Task RunMicrosoftLoginAsync()
+    {
         ClearMessages();
-        SetBusy(true);
+        _msRunning = true;
+        _msHasCode = false;
+        _msVerificationUri = "https://www.microsoft.com/link";
+        MsCodeText.Text = "------";
+        _msCts = new CancellationTokenSource();
+        _busy = true;
+        UpdateControls();
+        SetStatus("正在获取设备码…");
+
+        var codeProgress = new Progress<DeviceCodeInfo>(code =>
+        {
+            if (_closed || !_msRunning) return;
+            _msHasCode = true;
+            if (!string.IsNullOrWhiteSpace(code.UserCode)) MsCodeText.Text = code.UserCode;
+            if (!string.IsNullOrWhiteSpace(code.VerificationUri)) _msVerificationUri = code.VerificationUri;
+            UpdateControls();
+            SetStatus("设备码已获取，等待浏览器确认。");
+        });
+        var statusProgress = new Progress<string>(_ =>
+        {
+            if (_closed || !_msRunning) return;
+            SetStatus("等待浏览器确认。");
+        });
+
         try
         {
-            // LoginDialog 自己会记住账号、保存并关窗，这边只负责刷新显示。
-            var ok = await LoginDialog.ShowAsync(this);
-            if (!ok) return; // 取消的话 LoginDialog 自己已经说过「取消了」，这边不啰嗦。
+            var profile = await LauncherApp.I.Auth.LoginMicrosoftAsync(codeProgress, statusProgress, _msCts.Token);
+            if (_closed) return;
+
+            var account = new AccountSettings();
+            AccountService.ApplyProfile(account, profile);
+            account.Type = "microsoft";
+            LauncherApp.I.RememberAccount(account);
+            LauncherApp.I.Save();
+            LauncherApp.I.RaiseSettingsChanged();
 
             _changed = true;
+            _msRunning = false;
+            _msHasCode = false;
+            MsCodeText.Text = "------";
             RefreshCurrent();
-            SetStatus("微软账号换好了，皮肤和披风会自己跟上。");
+            SetStatus("已登录：" + profile.Name);
+        }
+        catch (OperationCanceledException)
+        {
+            _msRunning = false;
+            _msHasCode = false;
+            MsCodeText.Text = "------";
+            if (!_closed)
+            {
+                RefreshCurrent();
+                SetStatus("已取消登录。");
+            }
         }
         catch (Exception ex)
         {
-            SetError("微软登录炸了：" + ex.Message);
+            _msRunning = false;
+            _msHasCode = false;
+            MsCodeText.Text = "------";
+            if (!_closed)
+            {
+                RefreshCurrent();
+                SetError("登录失败：" + ex.Message);
+            }
         }
         finally
         {
-            if (!_closed) SetBusy(false);
+            _busy = false;
+            _msRunning = false;
+            _msHasCode = false;
+            try { _msCts?.Dispose(); } catch { }
+            _msCts = null;
+            if (!_closed) UpdateControls();
         }
+    }
+
+    private async void MsCopy_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!_msHasCode) return;
+        try
+        {
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (clipboard is null)
+            {
+                SetError("复制失败：剪贴板不可用。");
+                return;
+            }
+            await clipboard.SetTextAsync(MsCodeText.Text ?? "");
+            SetStatus("已复制设备码。");
+        }
+        catch (Exception ex) { SetError("复制失败：" + ex.Message); }
+    }
+
+    private void MsOpen_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!_msHasCode) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = _msVerificationUri, UseShellExecute = true });
+            SetStatus("已打开登录页。");
+        }
+        catch (Exception ex) { SetError("无法打开登录页：" + ex.Message); }
     }
 
     // ================= 外置登录（Yggdrasil） =================
@@ -185,13 +383,13 @@ public partial class AccountDialog : Window
         var password = YggPasswordBox.Text ?? "";
         if (string.IsNullOrWhiteSpace(user))
         {
-            SetError("用户名得填，邮箱也行。");
+            SetError("请填写用户名或邮箱。");
             YggUserBox.Focus();
             return;
         }
         if (string.IsNullOrEmpty(password))
         {
-            SetError("密码呢？空着可进不去。");
+            SetError("请填写密码。");
             YggPasswordBox.Focus();
             return;
         }
@@ -208,8 +406,9 @@ public partial class AccountDialog : Window
             return;
         }
 
-        SetBusy(true);
-        YggLoginButton.Content = "正在登…";
+        _busy = true;
+        YggLoginButton.Content = "登录中…";
+        UpdateControls();
         try
         {
             var profile = await YggdrasilService.AuthenticateAsync(server, user, password);
@@ -225,23 +424,24 @@ public partial class AccountDialog : Window
             YggPasswordBox.Text = "";
             RefreshCurrent();
             SetStatus(profile.Characters.Count > 1
-                ? $"登进去了：{profile.Name}。皮肤站里有 {profile.Characters.Count} 个角色，多角色选择这套还没搬，先用排头那个。"
-                : $"登进去了：{profile.Name}。皮肤会自己去皮肤站拿。");
+                ? $"已登录 {profile.Name}。该账号有 {profile.Characters.Count} 个角色，暂用第一个。"
+                : $"已登录 {profile.Name}。");
         }
         catch (OperationCanceledException)
         {
-            SetError("等太久了，服务器没回话，再试一次。");
+            SetError("请求超时，请重试。");
         }
         catch (Exception ex)
         {
-            SetError("外置登录没成：" + ex.Message);
+            SetError("外置登录失败：" + ex.Message);
         }
         finally
         {
             if (!_closed)
             {
-                YggLoginButton.Content = "登进去";
-                SetBusy(false);
+                YggLoginButton.Content = "登录";
+                _busy = false;
+                UpdateControls();
             }
         }
     }
@@ -253,43 +453,35 @@ public partial class AccountDialog : Window
         if (_busy) return;
         ClearMessages();
 
-        var app = LauncherApp.I;
-        var current = app.Settings.Account;
-        if (!current.IsOnline)
+        if (!LauncherApp.I.LogoutCurrentAccount())
         {
-            SetError("现在就是离线号，没什么可退的。");
+            SetError("当前是离线账号。");
             return;
         }
 
-        // 当前账号连同令牌一起从已保存列表里摘掉，然后回到默认离线 Player。
-        app.Settings.Accounts ??= new List<AccountSettings>();
-        app.Settings.Accounts.RemoveAll(a =>
-            string.Equals(a.Id, current.Id, StringComparison.OrdinalIgnoreCase));
-        app.Settings.Account = new AccountSettings
-        {
-            Type = "offline",
-            Name = "Player",
-            Uuid = AccountService.OfflineUuid("Player")
-        };
-        app.Save();
-        app.RaiseSettingsChanged();
-
         _changed = true;
         RefreshCurrent();
-        SetStatus("退了，令牌清干净了，现在是默认离线 Player。");
+        var current = LauncherApp.I.Settings.Account;
+        var name = string.IsNullOrWhiteSpace(current.Name) ? "Player" : current.Name;
+        SetStatus("已退出登录，当前账号：" + name + "。");
     }
 
     // ================= 公共小工具 =================
 
-    private void SetBusy(bool busy)
+    private void UpdateControls()
     {
-        _busy = busy;
-        OfflineButton.IsEnabled = !busy;
-        MicrosoftButton.IsEnabled = !busy;
-        YggLoginButton.IsEnabled = !busy;
-        LogoutButton.IsEnabled = !busy && LauncherApp.I.Settings.Account.IsOnline;
-        CloseButton.IsEnabled = !busy;
-        FooterCloseButton.IsEnabled = !busy;
+        var account = LauncherApp.I.Settings.Account;
+        OfflineButton.IsEnabled = !_busy;
+        YggLoginButton.IsEnabled = !_busy;
+        LogoutButton.IsEnabled = !_busy && account.IsOnline;
+        CloseButton.IsEnabled = !_busy;
+        FooterCloseButton.IsEnabled = !_busy;
+        TabSaved.IsEnabled = TabOffline.IsEnabled = TabYgg.IsEnabled = !_busy;
+        TabMicrosoft.IsEnabled = _msRunning || !_busy;
+        MicrosoftButton.IsEnabled = _msRunning || !_busy;
+        MicrosoftButton.Content = _msRunning ? "取消登录" : "登录微软账号";
+        MsCopyButton.IsEnabled = _msHasCode && (_msRunning || !_busy);
+        MsOpenButton.IsEnabled = _msHasCode && (_msRunning || !_busy);
     }
 
     private void ClearMessages()
@@ -330,4 +522,20 @@ public partial class AccountDialog : Window
     }
 
     private void Close_Click(object? sender, RoutedEventArgs e) => Close(_changed);
+
+    // ================= 文案小工具 =================
+
+    private static string TypeLabel(AccountSettings account) =>
+        account.IsMicrosoft ? "微软" :
+        account.IsYggdrasil ? "外置" :
+        account.IsNide ? "通行证" : "离线";
+
+    private static string SkinModelLabel(AccountSettings account) =>
+        string.Equals(account.SkinModel, "slim", StringComparison.OrdinalIgnoreCase) ? "纤细模型" : "经典模型";
+
+    private static string ShortUuid(string uuid)
+    {
+        var compact = uuid.Replace("-", "");
+        return compact.Length <= 8 ? compact : compact[..8] + "…";
+    }
 }

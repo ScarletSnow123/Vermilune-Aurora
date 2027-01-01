@@ -61,11 +61,12 @@ public partial class InstanceSettingsDialog : Window
 
     private void Save_Click(object? sender, RoutedEventArgs e)
     {
+        ErrorText.IsVisible = false;
         var settings = InstanceStore.Load(_versionId);
 
         if (string.IsNullOrWhiteSpace(MemoryBox.Text)) settings.MemoryMb = null;
         else if (int.TryParse(MemoryBox.Text.Trim(), out var memory) && memory >= 512) settings.MemoryMb = memory;
-        else { ErrorText.Text = "内存填个数字，至少 512。"; ErrorText.IsVisible = true; return; }
+        else { ErrorText.Text = "内存需为不少于 512 的整数。"; ErrorText.IsVisible = true; MemoryBox.Focus(); return; }
 
         settings.Width = int.TryParse(WidthBox.Text?.Trim(), out var w) && w > 0 ? w : 0;
         settings.Height = int.TryParse(HeightBox.Text?.Trim(), out var h) && h > 0 ? h : 0;
@@ -85,9 +86,10 @@ public partial class InstanceSettingsDialog : Window
     {
         try
         {
+            ErrorText.IsVisible = false;
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "挑个 javaw.exe",
+                Title = "选择 javaw.exe",
                 AllowMultiple = false,
                 FileTypeFilter = new[] { new FilePickerFileType("Java") { Patterns = new[] { "javaw.exe", "java.exe" } } }
             });
@@ -99,7 +101,7 @@ public partial class InstanceSettingsDialog : Window
                 AutoJavaCheck.IsChecked = false;
             }
         }
-        catch (Exception ex) { ErrorText.Text = "没选上：" + ex.Message; ErrorText.IsVisible = true; }
+        catch (Exception ex) { ErrorText.Text = "选择失败：" + ex.Message; ErrorText.IsVisible = true; }
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(false);

@@ -31,7 +31,6 @@ public partial class MainWindow : Window
     private MorePage? _morePage;
 
     private static readonly string[] PageKeys = { "launch", "settings", "download", "versions", "multiplayer", "sync", "error", "more" };
-    private readonly List<Border> _ticks = new();
     private string _page = "launch";
     private string? _backdropPath;
     private double _backdropAlpha = 0.34;
@@ -41,18 +40,20 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Opened += OnOpened;
-        BuildTickRail();
         KeyDown += OnKeyDown;
         Opened += (_, _) =>
         {
             ApplyRailTheme();
             ApplyBackdrop();
+            ApplyHomeChrome();
         };
         Opened += (_, _) => CheckUpdatesAsync();
         TaskCenter.Changed += OnTasksChanged;
         Closed += (_, _) => TaskCenter.Changed -= OnTasksChanged;
+        LauncherApp.I.Toast += OnNotifyToast;
+        Closed += (_, _) => LauncherApp.I.Toast -= OnNotifyToast;
         Closed += (_, _) => StopWebWallpaper();
-        TitleVersionLabel.Text = UpdateService.CurrentVersion;
+        TitleVersionLabel.Text = "v" + UpdateService.CurrentVersion;
         RailVersionLabel.Text = "v" + UpdateService.CurrentVersion;
         PageHost.Content = _pageLayer;
         ShowPage("launch");
@@ -138,9 +139,9 @@ public partial class MainWindow : Window
 
         if (bedrock.Count > 0)
         {
-            await Dialogs.MessageDialog.InfoAsync(this, "这是基岩版的东西",
-                "拖进来的有：\n" + string.Join("\n", bedrock.Select(x => Path.GetFileName(x.Path))) +
-                "\n\n这些是基岩版（手机、主机上的那个版本）的资源包或存档，Java 版 Minecraft 装不了。");
+            await Dialogs.MessageDialog.InfoAsync(this, "无法安装基岩版内容",
+                "以下文件是基岩版（手机、主机）的资源包或存档，Java 版 Minecraft 无法安装：\n" +
+                string.Join("\n", bedrock.Select(x => Path.GetFileName(x.Path))));
         }
 
         if (recognized.Count == 0) return;
@@ -149,7 +150,7 @@ public partial class MainWindow : Window
         var needGameDir = recognized.Any(x => x.Kind.Kind is not ("modpack" or "bedrock"));
         if (needGameDir && target is null)
         {
-            await Dialogs.MessageDialog.InfoAsync(this, "先选个版本", "主页先挑一个版本，不然不知道装到哪儿。");
+            await Dialogs.MessageDialog.InfoAsync(this, "未选择实例", "请先在主页选择一个实例。");
             return;
         }
 
@@ -157,8 +158,8 @@ public partial class MainWindow : Window
             .GroupBy(x => x.Kind.Label)
             .Select(g => $"{g.Key} {g.Count()} 个"));
         var where = target is null ? "" : $"\n\n装到实例「{target.DisplayName}」里。";
-        if (!await Dialogs.MessageDialog.ShowAsync(this, "拖了点东西进来",
-                summary + where + "\n\n开装吗？", "装吧", "算了"))
+        if (!await Dialogs.MessageDialog.ShowAsync(this, "安装拖入的文件",
+                summary + where + "\n\n是否安装？", "安装", "取消"))
             return;
 
         _dropBusy = true;
@@ -184,12 +185,12 @@ public partial class MainWindow : Window
             }
 
             if (count > 0 && !recognized.Any(x => x.Kind.Kind == "modpack"))
-                ShowToast("装好了", $"{count} 个文件都丢进实例「{target!.DisplayName}」了。");
+                ShowToast("安装完成", $"{count} 个文件已复制到实例「{target!.DisplayName}」");
         }
         catch (Exception ex)
         {
             Log.Error(ex, "拖入文件安装失败");
-            await Dialogs.MessageDialog.ShowAsync(this, "装失败了", ex.Message, "知道了", "", danger: true);
+            await Dialogs.MessageDialog.ShowAsync(this, "安装失败", ex.Message, "确定", "", danger: true);
         }
         finally
         {
@@ -269,7 +270,7 @@ public partial class MainWindow : Window
             var result = await LocalModpackService.InstallAsync(zipPath, name, progress, CancellationToken.None);
             task.Done();
             LauncherApp.I.Versions.Refresh();
-            ShowToast("整合包弄好了", $"「{result.Name}」建好了，一共 {result.Files} 个文件。");
+            ShowToast("整合包已导入", $"「{result.Name}」已创建，共 {result.Files} 个文件");
             Log.Info($"拖入整合包安装完成：{result.Name}（{result.Files} 个文件）");
         }
         catch (Exception ex)
@@ -304,10 +305,52 @@ public partial class MainWindow : Window
     {
         try
         {
+            ApplyRailTheme();
+            ApplyHomeChrome();
             this.GetLogicalDescendants().OfType<Control>().ToList().ForEach(c => c.InvalidateVisual());
             InvalidateVisual();
         }
         catch { }
+    }
+
+    /// <summary>主页专用：背景图多露一点，文字区靠渐变纸面垫住；其他页用整页重蒙版。</summary>
+    private void ApplyHomeChrome()
+    {
+        var home = _page == "launch";
+        if (HomeScrim is not null) HomeScrim.IsVisible = home;
+        if (BackdropTint is not null) BackdropTint.Opacity = home ? 0.25 : 1.0;
+        if (!home || HomeScrim is null) return;
+
+        var bg = ThemeService.EffectivePalette.WindowBg;
+        if (!Color.TryParse(bg, out var c)) c = Color.FromRgb(17, 18, 19);
+        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
+        HomeScrim.Background = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.FromArgb(Alpha(0.99), c.R, c.G, c.B), 0.0),
+                new GradientStop(Color.FromArgb(Alpha(0.97), c.R, c.G, c.B), 0.24),
+                new GradientStop(Color.FromArgb(Alpha(0.90), c.R, c.G, c.B), 0.44),
+                new GradientStop(Color.FromArgb(Alpha(0.58), c.R, c.G, c.B), 0.66),
+                new GradientStop(Color.FromArgb(Alpha(0.12), c.R, c.G, c.B), 0.88),
+                new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1.0)
+            }
+        };
+    }
+
+    /// <summary>当前页高亮：整块信号黄，不再用左边一条指示条或右侧刻度轨。</summary>
+    private void UpdateNavState(string key)
+    {
+        var index = Math.Max(0, Array.IndexOf(PageKeys, key));
+        foreach (var child in NavItemsStack.Children)
+        {
+            if (child is not Button { Tag: string tag } button) continue;
+            if (tag == key) button.Classes.Add("active");
+            else button.Classes.Remove("active");
+        }
+        PageCounter.Text = $"{index + 1:00} / {PageKeys.Length:00}";
     }
 
     private async void CheckUpdatesAsync()
@@ -471,6 +514,11 @@ public partial class MainWindow : Window
     /// <summary>底部任务条：有下载任务时显示当前任务与进度。</summary>
     private DispatcherTimer? _taskCleanupTimer;
 
+    private void OnNotifyToast(string title, string message)
+    {
+        Dispatcher.UIThread.Post(() => ShowToast(title, message));
+    }
+
     private void OnTasksChanged()
     {
         Dispatcher.UIThread.Post(UpdateTaskBar);
@@ -499,9 +547,9 @@ public partial class MainWindow : Window
         {
             TaskBarProgress.IsVisible = false;
             TaskSummary.Text = TaskCenter.Tasks.Count > 0
-                ? $"没事干了，{TaskCenter.Tasks.Count} 个任务"
-                : "没事干";
-            TaskBarButton.Content = "看看任务";
+                ? $"{TaskCenter.Tasks.Count} 个任务已完成"
+                : "就绪";
+            TaskBarButton.Content = "任务";
             return;
         }
 
@@ -509,7 +557,7 @@ public partial class MainWindow : Window
         TaskBarProgress.Value = running.BarValue;
         TaskSummary.Text = (count > 1 ? $"{count} 个任务在跑，" : "") + running.Title +
                            (string.IsNullOrEmpty(running.PercentText) ? "" : "，" + running.PercentText);
-        TaskBarButton.Content = "看看任务";
+        TaskBarButton.Content = "任务";
     }
 
     private Dialogs.TaskListWindow? _taskWindow;
@@ -554,37 +602,25 @@ public partial class MainWindow : Window
         Backdrop.Opacity = _backdropAlpha;
     }
 
-    /// <summary>按设置给左侧导航栏上色：背景不透明度、文字色、图标色。</summary>
+    /// <summary>按设置给左侧导航栏上色：背景不透明度、文字色、图标色。导航高亮仍固定走信号黄。</summary>
     public void ApplyRailTheme()
     {
         var (railBg, railText, railIcon, railOpacity) = ThemeService.RailColors;
 
-        var bg = TryColor(railBg, "#0E1013");
+        var bg = TryColor(railBg, "#171819");
         var alpha = (byte)Math.Round(Math.Clamp(railOpacity, 0.2, 1.0) * 255);
         NavRail.Background = new SolidColorBrush(Color.FromArgb(alpha, bg.R, bg.G, bg.B));
 
-        var textBrush = new SolidColorBrush(TryColor(railText, "#9AA8B0"));
-        var iconBrush = new SolidColorBrush(TryColor(railIcon, "#9AA8B0"));
+        SetResourceColor("RailTextBrush", railText, "#F5F5F3");
+        SetResourceColor("RailIconBrush", railIcon, "#F5F5F3");
+        RailVersionLabel.Foreground = new SolidColorBrush(TryColor(railText, "#F5F5F3"));
+    }
 
-        foreach (var child in NavItemsStack.Children)
-        {
-            if (child is not Button { Content: StackPanel row }) continue;
-            foreach (var element in row.Children)
-            {
-                switch (element)
-                {
-                    case TextBlock label:
-                        label.Foreground = textBrush;
-                        break;
-                    case global::Avalonia.Controls.Shapes.Path path:
-                        if (path.Fill is not null) path.Fill = iconBrush;
-                        else path.Stroke = iconBrush;
-                        break;
-                }
-            }
-        }
-
-        RailVersionLabel.Foreground = textBrush;
+    private static void SetResourceColor(string key, string hex, string fallback)
+    {
+        if (Application.Current is null) return;
+        if (!Application.Current.Resources.TryGetResource(key, null, out var value) || value is not SolidColorBrush brush) return;
+        brush.Color = TryColor(hex, fallback);
     }
 
     private static Color TryColor(string? text, string fallback)
@@ -1001,11 +1037,11 @@ public partial class MainWindow : Window
     private async Task ShotDialogAsync()
     {
         var dialog = new Dialogs.MessageDialog();
-        dialog.TitleText.Text = "删实例";
-        dialog.BodyText.Text = "真要把「YSMMM」删了？\n实例目录会挪进回收站，存档和 Mod 就一起没了。";
-        dialog.OkButton.Content = "删吧";
+        dialog.TitleText.Text = "删除实例";
+        dialog.BodyText.Text = "确定删除「YSMMM」？\n实例目录会移入回收站，存档和 Mod 会一并移走。";
+        dialog.OkButton.Content = "删除";
         dialog.OkButton.Classes.Add("danger");
-        dialog.CancelButton.Content = "算了";
+        dialog.CancelButton.Content = "取消";
         _ = dialog.ShowDialog<bool?>(this);
         await Task.Delay(700);
         try
@@ -1023,45 +1059,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>切换页面。没移植完成的页面暂时落在主题预览页上。</summary>
-    private static readonly string[] NavOrder =
-    {
-        "launch", "settings", "download", "versions", "multiplayer", "sync", "error", "more"
-    };
-
-    private TranslateTransform? _navIndicatorTransform;
-
-    /// <summary>左边导航的高亮条在两项之间滑动，而不是直接跳过去。</summary>
-    private void MoveNavIndicator(string key)
-    {
-        var index = Array.IndexOf(NavOrder, key);
-        if (index < 0) return;
-
-        if (_navIndicatorTransform is null)
-        {
-            if (NavIndicator.RenderTransform is TranslateTransform existing)
-            {
-                _navIndicatorTransform = existing;
-            }
-            else
-            {
-                _navIndicatorTransform = new TranslateTransform();
-                NavIndicator.RenderTransform = _navIndicatorTransform;
-            }
-
-            _navIndicatorTransform.Transitions = new Transitions
-            {
-                new DoubleTransition
-                {
-                    Property = TranslateTransform.YProperty,
-                    Duration = TimeSpan.FromMilliseconds(260),
-                    Easing = new CubicEaseOut()
-                }
-            };
-        }
-
-        _navIndicatorTransform.Y = 23 + index * 46;
-    }
-
     /// <summary>打开版本页并选中某个实例，看它的 MODS/资源。</summary>
     public void ShowInstanceResources(string versionId)
     {
@@ -1080,8 +1077,8 @@ public partial class MainWindow : Window
 
         _currentPage = page;
         _page = key;
-        UpdateTickRail();
-        MoveNavIndicator(key);
+        UpdateNavState(key);
+        ApplyHomeChrome();
         if (page is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
             Dispatcher.UIThread.Post(sett.ShowAdvanced, DispatcherPriority.Loaded);
         if (page is DownloadPage di && Environment.GetCommandLineArgs().Contains("--installer-tab"))
@@ -1128,31 +1125,10 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>右侧刻度导轨：每页一根，当前页那根变长并染成强调色。</summary>
-    private void BuildTickRail()
-    {
-        TickRail.Children.Clear();
-        _ticks.Clear();
-        foreach (var _ in PageKeys)
-        {
-            var tick = new Border { Classes = { "tick" } };
-            _ticks.Add(tick);
-            TickRail.Children.Add(tick);
-        }
-    }
-
-    private void UpdateTickRail()
-    {
-        var index = Math.Max(0, Array.IndexOf(PageKeys, _page));
-        for (var i = 0; i < _ticks.Count; i++)
-        {
-            if (i == index) _ticks[i].Classes.Add("active");
-            else _ticks[i].Classes.Remove("active");
-        }
-    }
-
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        // 截图时锁定主页，避免鼠标/按键把页面切走
+        if (ShotLockHome) return;
         // 页面快捷键：用户正在输入时不能抢键（比如搜 jk 或输数字）。
         if (e.Handled) return;
         if (e.KeyModifiers != KeyModifiers.None) return;
@@ -1202,8 +1178,11 @@ public partial class MainWindow : Window
         catch { return false; }
     }
 
+    private static bool ShotLockHome => Environment.GetCommandLineArgs().Contains("--shot-lock-home");
+
     private void Nav_Click(object? sender, RoutedEventArgs e)
     {
+        if (ShotLockHome) return;
         if (sender is Button { Tag: string key }) ShowPage(key);
     }
 
@@ -1287,7 +1266,7 @@ public partial class MainWindow : Window
         if (!args.Any(a => a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase))) return;
         if (args.Contains("--task-test"))
         {
-            var fake = TaskCenter.Begin("测试一下");
+            var fake = TaskCenter.Begin("测试任务");
             var cancelTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             cancelTimer.Tick += (_, _) =>
             {
@@ -1299,7 +1278,7 @@ public partial class MainWindow : Window
 
         if (args.Contains("--toast-test"))
         {
-            for (var i = 1; i <= 6; i++) ShowToast($"排队的第 {i} 条", "连续来六条，看看会不会叠在一起。");
+            for (var i = 1; i <= 6; i++) ShowToast($"通知 {i}", "连续显示 6 条通知，检查堆叠。");
         }
 
         if (args.Contains("--bg-alpha-test"))

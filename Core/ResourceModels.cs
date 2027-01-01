@@ -206,7 +206,7 @@ public static class ModpackInstaller
         var done = 0;
         var failed = 0;
         var semaphore = new SemaphoreSlim(8);
-        progress?.Report(new DownloadProgress { Stage = "下整合包里的文件", Current = 0, Total = list.Count, Detail = $"总共 {list.Count} 个文件" });
+        progress?.Report(new DownloadProgress { Stage = "正在下载整合包文件", Current = 0, Total = list.Count, Detail = $"共 {list.Count} 个文件" });
         var tasks = list.Select(async f =>
         {
             await semaphore.WaitAsync(ct);
@@ -226,7 +226,7 @@ public static class ModpackInstaller
                 var d = Interlocked.Increment(ref done);
                 semaphore.Release();
                 if (d % 4 == 0 || d == list.Count)
-                    progress?.Report(new DownloadProgress { Stage = "下整合包里的文件", Current = d, Total = list.Count, Detail = $"下了 {d} 个，总共 {list.Count} 个" });
+                    progress?.Report(new DownloadProgress { Stage = "正在下载整合包文件", Current = d, Total = list.Count, Detail = $"已下载 {d} 个，共 {list.Count} 个" });
             }
         });
         await Task.WhenAll(tasks);
@@ -286,7 +286,7 @@ public static class ModpackInstaller
         await LauncherApp.I.EnsureJavaAsync();
         var major = VersionResolver.InferJavaMajor(mc, "");
         var java = LauncherApp.I.Java.Pick(major, LauncherApp.I.Settings.JavaPath)
-                   ?? throw new InvalidOperationException($"装 Forge 得先有 Java {major}。");
+                   ?? throw new InvalidOperationException($"Forge 需要 Java {major} 或更高版本。");
         return await LauncherApp.I.Forge.InstallAsync(mc, forgeVersion, LauncherApp.I.MinecraftDir, java.Path, progress, ct);
     }
 
@@ -302,7 +302,7 @@ public static class ModpackInstaller
         await LauncherApp.I.EnsureJavaAsync();
         var major = VersionResolver.InferJavaMajor(mc, "");
         var java = LauncherApp.I.Java.Pick(major, LauncherApp.I.Settings.JavaPath)
-                   ?? throw new InvalidOperationException($"装 NeoForge 得先有 Java {major}。");
+                   ?? throw new InvalidOperationException($"NeoForge 需要 Java {major} 或更高版本。");
         return await LauncherApp.I.Forge.InstallNeoForgeAsync(mc, neoVersion, LauncherApp.I.MinecraftDir, java.Path, progress, ct);
     }
 }

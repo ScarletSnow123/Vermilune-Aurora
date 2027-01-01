@@ -124,7 +124,7 @@ public sealed class ModrinthService
             var existing = Directory.EnumerateFiles(folder, "fabric-api*.jar").FirstOrDefault();
             if (existing is not null) return Path.GetFileName(existing);
 
-            progress?.Report(new DownloadProgress { Stage = "挑个 Fabric API", Detail = mcVersion });
+            progress?.Report(new DownloadProgress { Stage = "正在获取 Fabric API 版本", Detail = mcVersion });
             var project = new ResourceProject
             {
                 Source = ResourceSource.Modrinth,
@@ -142,7 +142,7 @@ public sealed class ModrinthService
                 return null;
             }
             var target = Path.Combine(folder, Path.GetFileName(file.FileName));
-            progress?.Report(new DownloadProgress { Stage = "把 Fabric API 下下来", Detail = file.FileName });
+            progress?.Report(new DownloadProgress { Stage = "正在下载 Fabric API", Detail = file.FileName });
             await HttpService.DownloadFileAsync(file.Url, target, file.Sha1, null, ct);
             return Path.GetFileName(target);
         }
@@ -204,7 +204,7 @@ public sealed class ModrinthService
         var installed = new List<string>();
         var warnings = new List<string>();
 
-        await DownloadModJarAsync(file, folder, progress, installed, ct, "把 Mod 下下来");
+        await DownloadModJarAsync(file, folder, progress, installed, ct, "正在下载 Mod");
 
         List<ResolvedDependency> deps;
         try { deps = await ResolveDependenciesAsync(project, file, target, ct, overrides); }
@@ -223,7 +223,7 @@ public sealed class ModrinthService
             }
             try
             {
-                await DownloadModJarAsync(dep.File, folder, progress, installed, ct, "把前置下下来");
+                await DownloadModJarAsync(dep.File, folder, progress, installed, ct, "正在下载前置");
                 Log.Info($"已装前置：{dep.Project.Title} {dep.File.FileName}");
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -233,7 +233,7 @@ public sealed class ModrinthService
             }
         }
 
-        progress?.Report(new DownloadProgress { Stage = "Mod 装好了", Current = 1, Total = 1, Detail = file.FileName });
+        progress?.Report(new DownloadProgress { Stage = "Mod 安装完成", Current = 1, Total = 1, Detail = file.FileName });
         return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = folder, Files = installed.Count, Warnings = warnings };
     }
 
@@ -241,7 +241,7 @@ public sealed class ModrinthService
         IProgress<DownloadProgress>? progress, List<string> installed, CancellationToken ct, string stage)
     {
         if (string.IsNullOrWhiteSpace(file.Url))
-            throw new InvalidOperationException("这个文件没给下载地址：" + file.FileName);
+            throw new InvalidOperationException("该文件未提供下载地址：" + file.FileName);
         var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
         var exists = File.Exists(targetPath) && (file.Size <= 0 || new FileInfo(targetPath).Length == file.Size);
         if (!exists)
@@ -487,11 +487,11 @@ public sealed class ModrinthService
         Directory.CreateDirectory(folder);
         var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
         var kindName = type == ResourceType.Shader ? "光影" : "资源包";
-        progress?.Report(new DownloadProgress { Stage = $"把{kindName}下下来", Detail = file.FileName });
+        progress?.Report(new DownloadProgress { Stage = $"正在下载{kindName}", Detail = file.FileName });
         await HttpService.DownloadFileAsync(file.Url, targetPath, file.Sha1,
             new Progress<(long Done, long Total)>(p => progress?.Report(new DownloadProgress
             {
-                Stage = $"把{kindName}下下来", Current = p.Done, Total = p.Total, Detail = file.FileName
+                Stage = $"正在下载{kindName}", Current = p.Done, Total = p.Total, Detail = file.FileName
             })), ct);
         return new ResourceInstallResult { Id = target.Id, Name = file.FileName, Path = targetPath, Files = 1 };
     }
@@ -503,7 +503,7 @@ public sealed class ModrinthService
         var targetPath = Path.Combine(folder, Path.GetFileName(file.FileName));
         if (!File.Exists(targetPath))
         {
-            progress?.Report(new DownloadProgress { Stage = "把 Mod 下下来", Detail = file.FileName });
+            progress?.Report(new DownloadProgress { Stage = "正在下载 Mod", Detail = file.FileName });
             await HttpService.DownloadFileAsync(file.Url, targetPath, file.Sha1, null, ct);
         }
         installed.Add(file.FileName);
@@ -534,27 +534,27 @@ public sealed class ModrinthService
         var archive = Path.Combine(dir, AppPaths.SafeKey(project.Slug + "-" + file.FileName));
         if (!File.Exists(archive) || new FileInfo(archive).Length < 1024)
         {
-            progress?.Report(new DownloadProgress { Stage = "把整合包下下来", Detail = file.FileName });
+            progress?.Report(new DownloadProgress { Stage = "正在下载整合包", Detail = file.FileName });
             await HttpService.DownloadFileAsync(file.Url, archive, file.Sha1, null, ct);
         }
 
         using var zip = ZipFile.OpenRead(archive);
         var indexEntry = zip.GetEntry("modrinth.index.json")
-                         ?? throw new InvalidOperationException("这不像个 Modrinth 整合包，里面没有 modrinth.index.json。");
+                         ?? throw new InvalidOperationException("该文件不是有效的 Modrinth 整合包：缺少 modrinth.index.json。");
         string indexText;
         using (var reader = new StreamReader(indexEntry.Open()))
             indexText = await reader.ReadToEndAsync(ct);
-        var index = JsonNode.Parse(indexText) as JsonObject ?? throw new InvalidOperationException("整合包索引没看懂，文件可能坏了。");
+        var index = JsonNode.Parse(indexText) as JsonObject ?? throw new InvalidOperationException("整合包索引解析失败，文件可能已损坏。");
         var name = index["name"]?.GetValue<string>() ?? project.Title;
         var mcVersion = index["dependencies"]?["minecraft"]?.GetValue<string>()
-                        ?? throw new InvalidOperationException("整合包没写自己要哪个 Minecraft 版本。");
+                        ?? throw new InvalidOperationException("整合包未指定 Minecraft 版本。");
         var deps = index["dependencies"] as JsonObject ?? new JsonObject();
         var fabric = deps["fabric-loader"]?.GetValue<string>();
         var forge = deps["forge"]?.GetValue<string>();
         var quilt = deps["quilt-loader"]?.GetValue<string>();
         var neo = deps["neoforge"]?.GetValue<string>();
 
-        progress?.Report(new DownloadProgress { Stage = "先把加载器备好", Detail = mcVersion });
+        progress?.Report(new DownloadProgress { Stage = "正在准备加载器", Detail = mcVersion });
         string loaderId;
         if (!string.IsNullOrEmpty(fabric))
             loaderId = await ModpackInstaller.EnsureFabricLoaderAsync(mcVersion, fabric, progress, ct);
@@ -563,14 +563,14 @@ public sealed class ModrinthService
         else if (!string.IsNullOrEmpty(neo))
             loaderId = await ModpackInstaller.EnsureNeoForgeAsync(mcVersion, neo, progress, ct);
         else if (!string.IsNullOrEmpty(quilt))
-            throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
+            throw new InvalidOperationException("暂不支持一键安装 Quilt 整合包，请先手动配置 Quilt 后再安装。");
         else
-            throw new InvalidOperationException("整合包没写用哪个加载器，没法往下装。");
+            throw new InvalidOperationException("整合包未指定加载器，无法继续安装。");
 
         var id = ModpackInstaller.UniqueInstanceId(name);
         var gameDir = ModpackInstaller.CreateVersion(LauncherApp.I.MinecraftDir, id, loaderId, mcVersion, name);
         await ModpackInstaller.SaveIconAsync(project.IconUrl, gameDir, ct);
-        progress?.Report(new DownloadProgress { Stage = "建个新实例", Detail = id });
+        progress?.Report(new DownloadProgress { Stage = "正在创建新实例", Detail = id });
 
         var packFiles = new List<PackFile>();
         if (index["files"] is JsonArray files)
@@ -594,7 +594,7 @@ public sealed class ModrinthService
         }
         var count = await ModpackInstaller.DownloadFilesAsync(packFiles, gameDir, progress, ct);
         var overrides = ModpackInstaller.ExtractOverrides(zip, gameDir, "overrides", "client-overrides");
-        progress?.Report(new DownloadProgress { Stage = "整合包装好了", Current = 1, Total = 1, Detail = name });
+        progress?.Report(new DownloadProgress { Stage = "整合包安装完成", Current = 1, Total = 1, Detail = name });
         Log.Info($"Modrinth 整合包安装完成：{name} → {id}，文件 {count}，覆盖 {overrides}");
         return new ResourceInstallResult { Id = id, Name = name, Path = gameDir, Files = count + overrides };
     }
@@ -605,21 +605,21 @@ public sealed class ModrinthService
         await using var stream = File.OpenRead(archive);
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
         var indexEntry = zip.GetEntry("modrinth.index.json")
-                         ?? throw new InvalidOperationException("这不像个 Modrinth 整合包，里面没有 modrinth.index.json。");
+                         ?? throw new InvalidOperationException("该文件不是有效的 Modrinth 整合包：缺少 modrinth.index.json。");
         string indexText;
         using (var reader = new StreamReader(indexEntry.Open()))
             indexText = await reader.ReadToEndAsync(ct);
-        var index = JsonNode.Parse(indexText) as JsonObject ?? throw new InvalidOperationException("整合包索引没看懂，文件可能坏了。");
+        var index = JsonNode.Parse(indexText) as JsonObject ?? throw new InvalidOperationException("整合包索引解析失败，文件可能已损坏。");
         var name = index["name"]?.GetValue<string>() ?? fallbackName ?? Path.GetFileNameWithoutExtension(archive);
         var mcVersion = index["dependencies"]?["minecraft"]?.GetValue<string>()
-                        ?? throw new InvalidOperationException("整合包没写自己要哪个 Minecraft 版本。");
+                        ?? throw new InvalidOperationException("整合包未指定 Minecraft 版本。");
         var deps = index["dependencies"] as JsonObject ?? new JsonObject();
         var fabric = deps["fabric-loader"]?.GetValue<string>();
         var forge = deps["forge"]?.GetValue<string>();
         var neo = deps["neoforge"]?.GetValue<string>();
         var quilt = deps["quilt-loader"]?.GetValue<string>();
 
-        progress?.Report(new DownloadProgress { Stage = "先把加载器备好", Detail = mcVersion });
+        progress?.Report(new DownloadProgress { Stage = "正在准备加载器", Detail = mcVersion });
         string loaderId;
         if (!string.IsNullOrEmpty(fabric))
             loaderId = await ModpackInstaller.EnsureFabricLoaderAsync(mcVersion, fabric, progress, ct);
@@ -628,13 +628,13 @@ public sealed class ModrinthService
         else if (!string.IsNullOrEmpty(neo))
             loaderId = await ModpackInstaller.EnsureNeoForgeAsync(mcVersion, neo, progress, ct);
         else if (!string.IsNullOrEmpty(quilt))
-            throw new InvalidOperationException("Quilt 整合包还没法一键装，先自己配好 Quilt 再装吧。");
+            throw new InvalidOperationException("暂不支持一键安装 Quilt 整合包，请先手动配置 Quilt 后再安装。");
         else
-            throw new InvalidOperationException("整合包没写用哪个加载器，没法往下装。");
+            throw new InvalidOperationException("整合包未指定加载器，无法继续安装。");
 
         var id = ModpackInstaller.UniqueInstanceId(name);
         var gameDir = ModpackInstaller.CreateVersion(LauncherApp.I.MinecraftDir, id, loaderId, mcVersion, name);
-        progress?.Report(new DownloadProgress { Stage = "建个新实例", Detail = id });
+        progress?.Report(new DownloadProgress { Stage = "正在创建新实例", Detail = id });
 
         var packFiles = new List<PackFile>();
         if (index["files"] is JsonArray files)
@@ -658,7 +658,7 @@ public sealed class ModrinthService
         }
         var count = await ModpackInstaller.DownloadFilesAsync(packFiles, gameDir, progress, ct);
         var overrides = ModpackInstaller.ExtractOverrides(zip, gameDir, "overrides", "client-overrides");
-        progress?.Report(new DownloadProgress { Stage = "整合包装好了", Current = 1, Total = 1, Detail = name });
+        progress?.Report(new DownloadProgress { Stage = "整合包安装完成", Current = 1, Total = 1, Detail = name });
         Log.Info($"本地 Modrinth 整合包安装完成：{name} → {id}，文件 {count}，覆盖 {overrides}");
         return new ResourceInstallResult { Id = id, Name = name, Path = gameDir, Files = count + overrides };
     }

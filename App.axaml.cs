@@ -58,7 +58,7 @@ public partial class App : Application
 
         try
         {
-            splash.SetStatus("正在读设置和实例…");
+            splash.SetStatus("正在读取实例");
             AppPaths.EnsureInitialized();
             await LauncherApp.I.InitializeAsync();
             ThemeService.RestoreCustomBackupIfNeeded();
@@ -68,7 +68,7 @@ public partial class App : Application
             FontService.Apply(LauncherApp.I.Settings.UiFont);
 
             // Java 扫描和版本清单都不再挡着开窗；后台先跑着，页面真正用到时会等结果
-            splash.SetStatus("正在准备界面…");
+            splash.SetStatus("正在准备界面");
             if (!quickStart)
             {
                 _ = Task.Run(async () =>
@@ -90,7 +90,7 @@ public partial class App : Application
 
         try
         {
-            splash.SetStatus("就快好了…");
+            splash.SetStatus("正在就绪");
             await Task.Delay(1);
 
             // 首屏动画先压住，等主窗口渲染出第一帧、关掉启动画面后再播
@@ -115,7 +115,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log.Error(ex, "打开主窗口失败");
-            splash.SetStatus("初始化出问题了：" + ex.Message);
+            splash.SetStatus("初始化失败：" + ex.Message);
         }
     }
 }

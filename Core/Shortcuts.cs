@@ -76,13 +76,13 @@ public static class Shortcuts
         error = "";
         if ((modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0)
         {
-            error = "不支持 Ctrl、Alt 这类组合键，单个键就行。";
+            error = "不支持 Ctrl、Alt 等组合键，请设置单个按键。";
             return null;
         }
         var token = Token(key);
         if (token is null)
         {
-            error = "这个键不行，换个字母、数字、方向键或者 F1 到 F12。";
+            error = "该按键不可用，请使用字母、数字、方向键或 F1 至 F12。";
             return null;
         }
         return token;

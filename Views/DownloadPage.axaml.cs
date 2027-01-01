@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
@@ -22,6 +23,8 @@ public partial class DownloadPage : UserControl
     private CancellationTokenSource? _cts;
     private bool _busy;
     private bool _loadedManifest;
+    private bool _manifestLoading;
+    private int _manifestGen;
     private bool _ready;
     private readonly System.Collections.ObjectModel.ObservableCollection<CommunityEntry> _community = new();
     private int _mrOffset;
@@ -59,11 +62,14 @@ public partial class DownloadPage : UserControl
         CommunityList.AddHandler(ScrollViewer.ScrollChangedEvent, Community_ScrollChanged, RoutingStrategies.Bubble, handledEventsToo: true);
         TaskList.ItemsSource = TaskCenter.Tasks;
         TaskCenter.Changed += OnChanged;
+        SizeChanged += (_, _) => ApplyNarrowLayout();
         Loaded += (_, _) =>
         {
             ApplyInstallerTabVisibility();
             try { LauncherApp.I.SettingsChanged += () => Dispatcher.UIThread.Post(ApplyInstallerTabVisibility); } catch { }
+            ApplyNarrowLayout();
             FillTargets();
+            Refresh();
             _ = EnsureManifestAsync();
         };
         Unloaded += (_, _) => TaskCenter.Changed -= OnChanged;
@@ -92,7 +98,7 @@ public partial class DownloadPage : UserControl
     {
         // 隐藏调试参数：`--community-test --community-mcmod-test` 跑「模组 + 中文词」，
         // 用来截图/回归 MC 百科建议区（现有 --community-test 最后切到资源包，按约定百科返回空）。
-        // 再加 `--community-mcmod-reuse` 会等建议区出来后点一次第一条的「就搜这个」，验证换词重搜。
+        // 再加 `--community-mcmod-reuse` 会等建议区出来后点一次第一条的「搜这个词」，验证换词重搜。
         var args = Environment.GetCommandLineArgs();
         if (args.Contains("--community-mcmod-test"))
         {
@@ -133,7 +139,7 @@ public partial class DownloadPage : UserControl
         });
     }
 
-    /// <summary>隐藏调试参数用：等百科建议区冒出来，再点一次第一条的「就搜这个」。</summary>
+    /// <summary>隐藏调试参数用：等百科建议区冒出来，再点一次第一条的「搜这个词」。</summary>
     private async Task ClickFirstMcmodReuseAsync()
     {
         for (var i = 0; i < 400; i++)
@@ -147,7 +153,7 @@ public partial class DownloadPage : UserControl
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             var button = McmodList.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(b => (b.Content as string) == "就搜这个");
+                .FirstOrDefault(b => (b.Content as string) == "搜这个词");
             if (button is not null) McmodUse_Click(button, new RoutedEventArgs());
         });
     }
@@ -157,8 +163,27 @@ public partial class DownloadPage : UserControl
         var tasks = TaskCenter.Tasks;
         var running = tasks.Count(t => t.IsRunning);
         var done = tasks.Count(t => t.State == DownloadTaskState.Done);
-        SummaryText.Text = $"{tasks.Count} 个任务，{running} 个在跑，{done} 个完事" +
-                           (DownloadGate.IsPaused ? "，现在全暂停了" : "");
+        SummaryText.Text = $"任务 {tasks.Count}，进行中 {running}，完成 {done}" +
+                           (DownloadGate.IsPaused ? "，已暂停" : "");
+        if (GateButton is not null) GateButton.Content = DownloadGate.IsPaused ? "继续全部" : "暂停全部";
+    }
+
+    /// <summary>窄窗下收窄右侧栏和详情列，保证列表区不被压扁；所有控件仍在原位可用。</summary>
+    private void ApplyNarrowLayout()
+    {
+        var narrow = Bounds.Width > 0 && Bounds.Width < 960;
+        if (McSidePanel is not null)
+        {
+            var side = narrow ? 260 : 320;
+            if (double.IsNaN(McSidePanel.Width) || Math.Abs(McSidePanel.Width - side) > 0.5)
+                McSidePanel.Width = side;
+        }
+        if (DetailCard is not null)
+        {
+            var detail = narrow ? 260 : 310;
+            if (double.IsNaN(DetailCard.Width) || Math.Abs(DetailCard.Width - detail) > 0.5)
+                DetailCard.Width = detail;
+        }
     }
 
     private async Task EnsureManifestAsync()
@@ -170,19 +195,47 @@ public partial class DownloadPage : UserControl
 
     private async Task LoadManifestAsync()
     {
-        ManifestText.Text = "正在加载版本清单…";
+        // 版本清单加载：骨架、空态、失败态都在这里收口；并发刷新时只认最后一次。
+        var gen = ++_manifestGen;
+        _manifestLoading = true;
+        ManifestText.Text = "版本清单加载中";
+        CountText.Text = "—";
+        VersionSkeleton.IsVisible = true;
+        VersionList.IsVisible = false;
+        VersionEmpty.IsVisible = false;
         try
         {
-            _manifest = await LauncherApp.I.Downloads.GetVersionManifestAsync(false, CancellationToken.None);
+            var manifest = await LauncherApp.I.Downloads.GetVersionManifestAsync(false, CancellationToken.None);
+            if (gen != _manifestGen) return;
+            _manifest = manifest;
             var installed = LauncherApp.I.Versions.Versions
                 .Select(v => v.MinecraftVersion)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var remote in _manifest) remote.Installed = installed.Contains(remote.Id);
+            _manifestLoading = false;
+            VersionSkeleton.IsVisible = false;
+            VersionList.IsVisible = true;
             ApplyFilter();
         }
         catch (Exception ex)
         {
-            ManifestText.Text = "版本清单没拉到：" + ex.Message;
+            if (gen != _manifestGen) return;
+            ManifestText.Text = "版本清单加载失败：" + ex.Message;
+            CountText.Text = "—";
+            if (_manifest.Count == 0 && VersionEmptyText is not null)
+            {
+                VersionEmptyText.Text = "版本清单加载失败";
+                VersionEmpty.IsVisible = true;
+            }
+        }
+        finally
+        {
+            if (gen == _manifestGen)
+            {
+                _manifestLoading = false;
+                VersionSkeleton.IsVisible = false;
+                VersionList.IsVisible = true;
+            }
         }
     }
 
@@ -198,7 +251,7 @@ public partial class DownloadPage : UserControl
 
     private void ApplyFilter()
     {
-        if (SearchBox is null || VersionList is null) return;
+        if (SearchBox is null || VersionList is null || _manifestLoading) return;
         var keyword = SearchBox.Text?.Trim() ?? "";
         var type = (TypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "all";
         var items = _manifest
@@ -209,9 +262,26 @@ public partial class DownloadPage : UserControl
 
         VersionList.ItemsSource = items;
         CountText.Text = $"{items.Count} 个";
-        ManifestText.Text = $"共 {_manifest.Count} 个版本，已装 {_manifest.Count(v => v.Installed)} 个。";
+        ManifestText.Text = $"共 {_manifest.Count} 个，已安装 {_manifest.Count(v => v.Installed)} 个";
+        UpdateVersionEmptyState(items.Count);
         if (items.Count > 0 && (_selected is null || !items.Contains(_selected)))
             VersionList.SelectedIndex = 0;
+    }
+
+    private void UpdateVersionEmptyState(int count)
+    {
+        if (VersionEmpty is null || VersionEmptyText is null) return;
+        if (count > 0 || _manifestLoading)
+        {
+            VersionEmpty.IsVisible = false;
+            return;
+        }
+        var keyword = SearchBox?.Text?.Trim() ?? "";
+        var type = (TypeBox?.SelectedItem as ComboBoxItem)?.Tag as string ?? "all";
+        VersionEmptyText.Text = _manifest.Count == 0
+            ? "版本清单为空"
+            : (keyword.Length > 0 || type != "all" ? "没有匹配的版本" : "版本清单为空");
+        VersionEmpty.IsVisible = true;
     }
 
     private void Version_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -220,7 +290,7 @@ public partial class DownloadPage : UserControl
         if (_selected is null)
         {
             SelectedTitle.Text = "未选择版本";
-            SelectedSub.Text = "从左侧选择。";
+            SelectedSub.Text = "—";
             InstallButton.IsEnabled = false;
             return;
         }
@@ -242,14 +312,14 @@ public partial class DownloadPage : UserControl
         InstallBar.IsVisible = true;
         InstallBar.Value = 0;
         _cts = new CancellationTokenSource();
-        var task = TaskCenter.Begin($"装 Minecraft {remote.Id}");
+        var task = TaskCenter.Begin($"安装 Minecraft {remote.Id}");
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
             Dispatcher.UIThread.Post(() =>
             {
                 InstallBar.Value = p.Fraction * 100;
-                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail);
+                StatusText.Text = p.Stage + (string.IsNullOrEmpty(p.Detail) ? "" : "：" + p.Detail);
             });
         });
 
@@ -260,75 +330,75 @@ public partial class DownloadPage : UserControl
             {
                 var names = new[] { "", "OptiFine", "", "", "Cleanroom", "", "", "", "LabyMod", "LiteLoader" };
                 RefreshLoaderAvailability();
-                throw new InvalidOperationException($"{names[loader]} 还没做自动安装，自己去官网下安装器吧；装好了版本列表里就能看到。");
+                throw new InvalidOperationException($"{names[loader]} 暂不支持自动安装。请手动安装，装好后会出现在版本列表。");
             }
 
             if (loader > 0)
             {
-                StatusText.Text = "先把原版装上…";
+                StatusText.Text = "安装原版…";
                 await app.Downloads.EnsureVanillaAsync(remote.Id, app.MinecraftDir, progress, _cts.Token);
 
                 string installed;
                 switch (loader)
                 {
                     case 5:
-                        StatusText.Text = "装 Fabric Loader…";
+                        StatusText.Text = "安装 Fabric…";
                         installed = await app.Downloads.InstallFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
                         break;
                     case 6:
-                        StatusText.Text = "装 Legacy Fabric Loader…";
+                        StatusText.Text = "安装 Legacy Fabric…";
                         installed = await app.Downloads.InstallLegacyFabricAsync(remote.Id, null, app.MinecraftDir, progress, _cts.Token);
                         break;
                     case 2:
                     {
-                        StatusText.Text = "找 Forge 版本…";
+                        StatusText.Text = "获取 Forge 版本…";
                         var forge = await app.Forge.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = forge.FirstOrDefault(v => v.Recommended) ?? forge.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 Forge");
+                        if (pick is null) throw new InvalidOperationException("该版本没有可用的 Forge");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("没有能用的 Java，先装一个吧");
+                        if (java is null) throw new InvalidOperationException("未找到可用的 Java，请先安装");
                         installed = await app.Forge.InstallAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     case 3:
                     {
-                        StatusText.Text = "找 NeoForge 版本…";
+                        StatusText.Text = "获取 NeoForge 版本…";
                         var neo = await app.Forge.GetNeoForgeVersionsAsync(remote.Id, _cts.Token);
                         var pick = neo.FirstOrDefault(v => v.Latest) ?? neo.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 NeoForge");
+                        if (pick is null) throw new InvalidOperationException("该版本没有可用的 NeoForge");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("没有能用的 Java，先装一个吧");
+                        if (java is null) throw new InvalidOperationException("未找到可用的 Java，请先安装");
                         installed = await app.Forge.InstallNeoForgeAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     case 7:
                     {
-                        StatusText.Text = "找 Quilt 版本…";
+                        StatusText.Text = "获取 Quilt 版本…";
                         var quilt = await app.Quilt.GetVersionsAsync(remote.Id, _cts.Token);
                         var pick = quilt.FirstOrDefault(v => v.Latest) ?? quilt.FirstOrDefault();
-                        if (pick is null) throw new InvalidOperationException("这个版本没有能用的 Quilt");
+                        if (pick is null) throw new InvalidOperationException("该版本没有可用的 Quilt");
                         await app.EnsureJavaAsync();
                         var java = app.Java.All.OrderByDescending(j => j.Major).FirstOrDefault();
-                        if (java is null) throw new InvalidOperationException("没有能用的 Java，先装一个吧");
+                        if (java is null) throw new InvalidOperationException("未找到可用的 Java，请先安装");
                         installed = await app.Quilt.InstallAsync(remote.Id, pick.ForgeVersion, app.MinecraftDir, java.Path, progress, _cts.Token);
                         break;
                     }
                     default:
-                        throw new InvalidOperationException("这加载器我不认识");
+                        throw new InvalidOperationException("不支持的加载器");
                 }
 
                 task.Done();
                 app.Versions.Refresh();
-                StatusText.Text = $"装好了，{installed} 能玩了";
+                StatusText.Text = $"已安装：{installed}";
             }
             else
             {
                 await app.Downloads.InstallVanillaAsync(remote, app.MinecraftDir, progress, _cts.Token);
                 task.Done();
                 app.Versions.Refresh();
-                StatusText.Text = $"装好了，Minecraft {remote.Id} 能玩了";
+                StatusText.Text = $"已安装：Minecraft {remote.Id}";
             }
 
             remote.Installed = true;
@@ -337,12 +407,12 @@ public partial class DownloadPage : UserControl
         catch (OperationCanceledException)
         {
             task.Cancelled();
-            StatusText.Text = "取消了，没装成。";
+            StatusText.Text = "已取消";
         }
         catch (Exception ex)
         {
             task.Cancel();
-            StatusText.Text = "没装成：" + ex.Message;
+            StatusText.Text = "安装失败：" + ex.Message;
             Log.Error(ex, "下载页安装失败");
         }
         finally
@@ -393,6 +463,12 @@ public partial class DownloadPage : UserControl
         catch (Exception ex)
         {
             Log.Warn("拉取可选版本失败：" + ex.Message);
+            if (CommunityList.SelectedItem is CommunityEntry still && still.Project.Id == project.Id)
+            {
+                FileVersionSkeleton.IsVisible = false;
+                CommunityVersionBox.IsVisible = false;
+                CommunityStatus.Text = "文件加载失败：" + ex.Message;
+            }
         }
     }
 
@@ -489,27 +565,31 @@ public partial class DownloadPage : UserControl
         _communityFiles = files;
         CommunityVersionBox.ItemsSource = files.Select(f => f.DisplayFor(target?.MinecraftVersion)).ToList();
         CommunityVersionBox.SelectedIndex = files.Count > 0 ? 0 : -1;
+        CommunityVersionBox.IsVisible = files.Count > 0;
+        FileVersionSkeleton.IsVisible = false;
         _ = LoadDependenciesAsync(project, files.Count > 0 ? files[0] : null);
 
-        if (files.Count == 0) CommunityStatus.Text = "未找到可下载文件。";
+        var status = "";
+        if (files.Count == 0) status = "没有可下载的文件";
         else if (project.Type == ResourceType.Mod && target is null)
-            CommunityStatus.Text = "需要带加载器的实例，请先在版本页安装。";
+            status = "需要带加载器的实例，请先在版本页创建。";
         else if (target is null && project.Type != ResourceType.Modpack)
-            CommunityStatus.Text = "暂无可用实例，请先在版本页创建。";
+            status = "暂无可用实例，请先在版本页创建。";
         else if (relaxed && loaderMissing && target is not null && target.Loader == LoaderKind.Vanilla)
-            CommunityStatus.Text = "原版实例无法安装 Mod，需要加载器实例；以下列出全部版本。";
+            status = "原版实例不能装 Mod。以下列出全部版本。";
         else if (relaxed && loaderMissing && target is not null)
-            CommunityStatus.Text = $"无 {target.LoaderName} 版本，以下列出全部版本，请自行确认适配。";
+            status = $"没有 {target.LoaderName} 版本。以下列出全部版本，请自行确认适配。";
         else if (relaxed)
-            CommunityStatus.Text = project.Type == ResourceType.Mod
-                ? $"未适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本，以下列出全部版本，请自行确认适配。"
-                : $"未标注适配 MC {target?.MinecraftVersion}，以下列出全部版本，请自行确认适配。";
+            status = project.Type == ResourceType.Mod
+                ? $"未适配 MC {target?.MinecraftVersion} 的 {target?.LoaderName} 版本。以下列出全部版本，请自行确认适配。"
+                : $"未标注适配 MC {target?.MinecraftVersion}。以下列出全部版本，请自行确认适配。";
         else if (target is not null && project.Type == ResourceType.Mod)
-            CommunityStatus.Text = "将自动适配 Mod 加载器版本。";
+            status = "自动匹配 Mod 加载器版本。";
         else if (project.Type == ResourceType.Modpack)
-            CommunityStatus.Text = "整合包将新建实例，选择版本后安装。";
+            status = "整合包会新建实例。";
         else if (target is not null)
-            CommunityStatus.Text = "选择版本后点击「装进去」。";
+            status = "选择版本后安装。";
+        CommunityStatus.Text = status;
 
         CommunityInstallButton.IsEnabled = !_busy && files.Count > 0 &&
             (project.Type == ResourceType.Modpack || target is not null);
@@ -632,7 +712,7 @@ public partial class DownloadPage : UserControl
                 : !dep.FitsTarget ? "未找到适配版本"
                 : dep.File is null ? "未找到"
                 : IsDependencyInstalled(target, dep.File) ? "已安装"
-                : "将一并安装"
+                : "随主文件安装"
         };
         return new DependencyEntry(dep, detail, state, target, _depExpanded.Contains(dep.ProjectId));
     }
@@ -705,7 +785,7 @@ public partial class DownloadPage : UserControl
         if (CommunityList.SelectedItem is not CommunityEntry entry) return;
         if (string.IsNullOrWhiteSpace(entry.Project.WebsiteUrl))
         {
-            CommunityStatus.Text = "这个项目没留主页地址。";
+            CommunityStatus.Text = "此项目没有主页地址";
             return;
         }
         Shell.OpenUrl(entry.Project.WebsiteUrl);
@@ -717,16 +797,16 @@ public partial class DownloadPage : UserControl
         var title = string.IsNullOrWhiteSpace(entry.Project.ChineseTitle)
             ? entry.Project.Title
             : entry.Project.ChineseTitle;
-        CommunityStatus.Text = "去 MC 百科翻翻…";
+        CommunityStatus.Text = "正在打开 MC 百科…";
         try
         {
             var url = await McmodService.GetDetailOrSearchAsync(title);
             Shell.OpenUrl(url);
-            CommunityStatus.Text = "已经在浏览器里打开了。";
+            CommunityStatus.Text = "已在浏览器打开";
         }
         catch (Exception ex)
         {
-            CommunityStatus.Text = "MC 百科那边没找到：" + ex.Message;
+            CommunityStatus.Text = "MC 百科未找到：" + ex.Message;
         }
     }
     private void LoaderList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -798,6 +878,8 @@ public partial class DownloadPage : UserControl
         TargetBox.ItemsSource = options;
         TargetBox.SelectedItem = options.FirstOrDefault(o => string.Equals(o.Version.Id, previous, StringComparison.OrdinalIgnoreCase))
                                  ?? options.FirstOrDefault();
+        TargetBox.IsVisible = options.Count > 0;
+        TargetEmpty.IsVisible = options.Count == 0;
         _suppressTargetReload = false;
     }
 
@@ -1016,7 +1098,6 @@ public partial class DownloadPage : UserControl
         try
         {
             var rawQuery = CommunitySearchBox.Text?.Trim() ?? "";
-            if (!append) _detailProjectId = null;
             var type = (CommunityTypeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "modpack";
             var resourceType = type switch
             {
@@ -1030,6 +1111,21 @@ public partial class DownloadPage : UserControl
             string? mcVersion = null;
             string? loaderTag = null;
 
+            // 新搜索：保留旧结果与旧详情直到新结果落地，列表区先显示骨架，避免清空后长时间空白。
+            if (!append)
+            {
+                _detailProjectId = null;
+                _communityExhausted = false;
+                _communityQuery = "";
+                ResetMcmod(); // 新搜索先把上一轮的百科建议藏掉，并作废还在路上的旧请求
+                CommunitySkeleton.IsVisible = true;
+                CommunityList.IsVisible = false;
+                CommunityEmpty.IsVisible = false;
+                CommunityCountText.Text = "";
+                CommunityHint.Text = "";
+                CommunityStatus.Text = "正在搜索…";
+            }
+
             List<ResourceProject> results;
             if (append)
             {
@@ -1037,11 +1133,6 @@ public partial class DownloadPage : UserControl
             }
             else
             {
-                _community.Clear();
-                _communityExhausted = false;
-                _communityQuery = "";
-                ResetMcmod(); // 新搜索先把上一轮的百科建议藏掉，并作废还在路上的旧请求
-
                 // 中文候选词：每个候选都同时搜两个源，谁先出结果用谁
                 var candidates = await ChineseSearch.ResolveCandidatesAsync(rawQuery);
                 if (candidates.Count == 0) candidates.Add(rawQuery);
@@ -1055,7 +1146,7 @@ public partial class DownloadPage : UserControl
                 foreach (var candidate in candidates.Take(5))
                 {
                     tried++;
-                    CommunityStatus.Text = tried == 1 ? "两边一起找着呢…" : $"没找着，换「{candidate}」再试试…";
+                    CommunityStatus.Text = tried == 1 ? "正在搜索…" : $"没有结果，尝试「{candidate}」…";
                     results = await SearchMergedPageAsync(candidate, resourceType, mcVersion, loaderTag, reset: true);
                     if (results.Count > 0)
                     {
@@ -1069,31 +1160,42 @@ public partial class DownloadPage : UserControl
 
             var entries = results.Select(r => new CommunityEntry(r)).ToList();
             _communityExhausted = _mrExhausted && (!CanUseCurseForge || _cfExhausted);
+            if (!append) _community.Clear();
             foreach (var entry in entries) _community.Add(entry);
 
             var sources = new List<string>();
             if (_sawModrinth) sources.Add("Modrinth");
             if (_sawCurseForge) sources.Add("CurseForge");
-            var sourceText = sources.Count == 0 ? "" : "，来自 " + string.Join(" 与 ", sources);
+            var sourceText = sources.Count == 0 ? "" : "来自 " + string.Join("、", sources);
 
             CommunityCountText.Text = $"{_community.Count} 个";
-            CommunityHint.Text = _community.Count == 0 ? "" : $"共 {_community.Count} 个{sourceText}";
+            CommunityHint.Text = _community.Count == 0 ? "" : sourceText;
+            CommunitySkeleton.IsVisible = false;
+            CommunityList.IsVisible = true;
+            CommunityEmpty.IsVisible = _community.Count == 0;
+            if (_community.Count == 0) CommunityEmptyText.Text = "未找到结果，可试试英文名";
             LoadMoreButton.IsVisible = false;
-            if (_community.Count == 0)
-                CommunityStatus.Text = "未找到结果，中文名可能未收录，请尝试英文名。";
-            if (!append && _community.Count > 0)
+
+            if (!append)
             {
-                CommunityList.SelectedIndex = 0;
-                ResetCommunityScroll();
-                // 新结果里第一条可能仍是“下标 0”，SelectionChanged 不一定再触发；这里显式刷一次详情。
-                if (CommunityList.SelectedItem is CommunityEntry first)
+                if (_community.Count == 0)
                 {
-                    if (!string.Equals(_detailProjectId, first.Project.Id, StringComparison.Ordinal))
-                        ShowCommunityDetail(first);
-                    else if (_communityAllFiles.Count > 0)
-                        ApplyTargetFilter(first.Project);
-                    else
-                        CommunityStatus.Text = "翻翻有哪些文件…";
+                    CommunityStatus.Text = "";
+                }
+                else
+                {
+                    CommunityList.SelectedIndex = 0;
+                    ResetCommunityScroll();
+                    // 新结果里第一条可能仍是“下标 0”，SelectionChanged 不一定再触发；这里显式刷一次详情。
+                    if (CommunityList.SelectedItem is CommunityEntry first)
+                    {
+                        if (!string.Equals(_detailProjectId, first.Project.Id, StringComparison.Ordinal))
+                            ShowCommunityDetail(first);
+                        else if (_communityAllFiles.Count > 0)
+                            ApplyTargetFilter(first.Project);
+                        else
+                            CommunityStatus.Text = "正在加载文件…";
+                    }
                 }
             }
 
@@ -1102,13 +1204,20 @@ public partial class DownloadPage : UserControl
         }
         catch (Exception ex)
         {
-            CommunityStatus.Text = "搜索翻车了：" + ex.Message;
+            CommunitySkeleton.IsVisible = false;
+            CommunityList.IsVisible = true;
+            if (_community.Count == 0)
+            {
+                CommunityEmpty.IsVisible = true;
+                CommunityEmptyText.Text = "搜索失败，可重试";
+            }
+            CommunityStatus.Text = "搜索失败：" + ex.Message;
             Log.Error(ex, "社区资源搜索失败");
         }
         finally
         {
             _communityLoading = false;
-            // 「就搜这个」是在主搜索还没收尾时点的：等这边一结束就补搜，别被上面的防重入挡掉
+            // 「搜这个词」是在主搜索还没收尾时点的：等这边一结束就补搜，别被上面的防重入挡掉
             if (_pendingCommunityQuery is not null)
             {
                 _pendingCommunityQuery = null;
@@ -1135,7 +1244,8 @@ public partial class DownloadPage : UserControl
         McmodList.ItemsSource = null;
         McmodList.IsVisible = true;
         McmodToggleButton.Content = "收起";
-        McmodHintText.Text = "";
+        McmodToggleButton.IsVisible = false;
+        McmodHintText.Text = "—";
     }
 
     /// <summary>
@@ -1169,7 +1279,11 @@ public partial class DownloadPage : UserControl
                     if (cts.IsCancellationRequested || version != _mcmodVersion) return;
                     _mcmodResults = top.Select(r => new McmodEntry(r)).ToList();
                     McmodList.ItemsSource = _mcmodResults;
-                    McmodHintText.Text = $"找到 {top.Count} 条";
+                    McmodList.IsVisible = true;
+                    McmodHintText.Text = $"{top.Count} 条";
+                    McmodToggleButton.Content = "收起";
+                    McmodToggleButton.IsVisible = true;
+                    McmodToggleButton.SetValue(ToolTip.TipProperty, "收起结果");
                     McmodPanel.IsVisible = true;
                 });
             }
@@ -1190,10 +1304,11 @@ public partial class DownloadPage : UserControl
 
     private void McmodToggle_Click(object? sender, RoutedEventArgs e)
     {
-        var collapse = McmodList.IsVisible;
-        McmodList.IsVisible = !collapse;
-        McmodToggleButton.Content = collapse ? "展开" : "收起";
-        McmodToggleButton.SetValue(ToolTip.TipProperty, collapse ? "展开结果" : "收起结果");
+        // 建议区做成覆盖层，展开/收起不改变结果列表高度；条上的按钮始终可再打开。
+        var expanded = McmodPanel.IsVisible;
+        McmodPanel.IsVisible = !expanded;
+        McmodToggleButton.Content = expanded ? "展开" : "收起";
+        McmodToggleButton.SetValue(ToolTip.TipProperty, expanded ? "展开结果" : "收起结果");
     }
     private void McmodOpen_Click(object? sender, RoutedEventArgs e)
     {
@@ -1354,17 +1469,20 @@ public partial class DownloadPage : UserControl
             _detailProjectId = null;
             CommunityInstallButton.IsEnabled = false;
             DetailTitle.Text = "未选择项目";
-            DetailMeta.Text = "从左侧选择。";
+            DetailMeta.Text = "—";
             DetailSummary.Text = "";
             DetailIcon.Source = null;
             DetailBranches.Text = "";
             DetailBranches.IsVisible = false;
             CommunityVersionBox.ItemsSource = null;
+            CommunityVersionBox.IsVisible = false;
+            FileVersionSkeleton.IsVisible = false;
             _communityFiles = new();
             _communityAllFiles = new();
             ResetDependencies();
-            TargetPanel.IsVisible = true;
+            TargetPanel.IsVisible = false;
             ApplyTargetOptions(null);
+            CommunityStatus.Text = "";
             return;
         }
 
@@ -1389,8 +1507,10 @@ public partial class DownloadPage : UserControl
         _communityFiles = new();
         _communityAllFiles = new();
         CommunityVersionBox.ItemsSource = null;
+        CommunityVersionBox.IsVisible = false;
+        FileVersionSkeleton.IsVisible = true;
         CommunityInstallButton.IsEnabled = false;
-        CommunityStatus.Text = "翻翻有哪些文件…";
+        CommunityStatus.Text = "正在加载文件…";
         _ = LoadCommunityFilesAsync(project);
     }
 
@@ -1427,22 +1547,21 @@ public partial class DownloadPage : UserControl
         });
     }
 
-    /// <summary>详情里的作者/来源/下载量，统一成一句顺口的中文。</summary>
+    /// <summary>详情元信息：英文名（有中文名时）、作者、来源与下载量，一行一项。</summary>
     private static string BuildDetailMeta(CommunityEntry entry)
     {
         var project = entry.Project;
         var source = project.Source == ResourceSource.CurseForge ? "CurseForge" : "Modrinth";
-        var author = string.IsNullOrWhiteSpace(project.Author) ? "作者未注明" : project.Author.Trim();
-        var subject = string.IsNullOrWhiteSpace(project.Author) ? author : author + " 制作";
-        var title = entry.HasChinese ? project.Title + "，" : "";
-        return $"{title}{subject}\n{source} 累计下载 {FormatDownloads(project.Downloads)} 次";
+        var author = string.IsNullOrWhiteSpace(project.Author) ? "未注明作者" : "作者 " + project.Author.Trim();
+        var title = entry.HasChinese ? project.Title + "\n" : "";
+        return $"{title}{author}\n{source}，下载 {FormatDownloads(project.Downloads)} 次";
     }
 
     private void SetBranches(List<string> loaders)
     {
         if (loaders.Count > 1)
         {
-            DetailBranches.Text = "支持：" + string.Join("、",
+            DetailBranches.Text = "支持 " + string.Join("、",
                 loaders.Select(ResourceText.LoaderName).Distinct(StringComparer.OrdinalIgnoreCase));
             DetailBranches.IsVisible = true;
         }
@@ -1517,7 +1636,7 @@ public partial class DownloadPage : UserControl
 
         if (type != ResourceType.Modpack && target is null)
         {
-            CommunityStatus.Text = "先选个实例再装。";
+            CommunityStatus.Text = "请先选择实例";
             return;
         }
 
@@ -1528,32 +1647,32 @@ public partial class DownloadPage : UserControl
                    ?? displayedFiles.FirstOrDefault();
         if (file is null)
         {
-            CommunityStatus.Text = "该项目暂无可安装文件。";
+            CommunityStatus.Text = "没有可安装的文件";
             return;
         }
 
         if (type == ResourceType.Mod && target is not null && !FileMatchesTarget(file, target))
         {
             var owner = TopLevel.GetTopLevel(this) as Window;
-            var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "版本对不上",
-                $"此文件面向其他加载器或 MC 版本，当前实例为「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）。是否仍要安装？",
-                "硬装", "算了");
+            var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "版本不匹配",
+                $"该文件不适用于当前实例「{target.DisplayName}」（{target.MinecraftVersion}，{target.LoaderName}）。仍要安装？",
+                "仍然安装", "取消");
             if (!confirmed) return;
         }
 
         _busy = true;
         CommunityInstallButton.IsEnabled = false;
-        var task = TaskCenter.Begin($"把 {project.DisplayTitle} 装进去");
+        var task = TaskCenter.Begin($"安装 {project.DisplayTitle}");
         var progress = new Progress<DownloadProgress>(p =>
         {
             task.Report(p);
             Dispatcher.UIThread.Post(() => CommunityStatus.Text = p.Stage +
-                (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail));
+                (string.IsNullOrEmpty(p.Detail) ? "" : "：" + p.Detail));
         });
 
         try
         {
-            CommunityStatus.Text = "翻翻有哪些文件…";
+            CommunityStatus.Text = "正在安装…";
             var isCurseForge = project.Source == ResourceSource.CurseForge;
 
             var result = type switch
@@ -1571,9 +1690,9 @@ public partial class DownloadPage : UserControl
 
             task.Done();
             var warning = result.Warnings.Count > 0
-                ? "；有 " + result.Warnings.Count + " 个前置没装上：" + string.Join("、", result.Warnings.Take(2)) + (result.Warnings.Count > 2 ? " 等" : "")
+                ? $"；{result.Warnings.Count} 个前置未安装：" + string.Join("、", result.Warnings.Take(2)) + (result.Warnings.Count > 2 ? " 等" : "")
                 : "";
-            CommunityStatus.Text = $"装好了，{result.Name}" + (result.Files > 0 ? $"，一共 {result.Files} 个文件" : "") + warning;
+            CommunityStatus.Text = $"已安装：{result.Name}" + (result.Files > 0 ? $"（{result.Files} 个文件）" : "") + warning;
             if (type == ResourceType.Modpack)
             {
                 app.Versions.Refresh();
@@ -1594,7 +1713,7 @@ public partial class DownloadPage : UserControl
         catch (Exception ex)
         {
             task.Cancel();
-            CommunityStatus.Text = "没装成：" + ex.Message;
+            CommunityStatus.Text = "安装失败：" + ex.Message;
             Log.Error(ex, "社区资源安装失败");
         }
         finally
@@ -1624,12 +1743,12 @@ public partial class DownloadPage : UserControl
             var path = file?.TryGetLocalPath();
             if (string.IsNullOrEmpty(path)) return;
 
-            var task = TaskCenter.Begin("把整合包 " + Path.GetFileName(path) + " 搬进来");
+            var task = TaskCenter.Begin("导入整合包 " + Path.GetFileName(path));
             var progress = new Progress<DownloadProgress>(p =>
             {
                 task.Report(p);
                 Dispatcher.UIThread.Post(() => StatusText.Text = p.Stage +
-                    (string.IsNullOrEmpty(p.Detail) ? "" : "，" + p.Detail));
+                    (string.IsNullOrEmpty(p.Detail) ? "" : "：" + p.Detail));
             });
 
             var result = await LocalModpackService.InstallAsync(path, Path.GetFileNameWithoutExtension(path),
@@ -1637,13 +1756,13 @@ public partial class DownloadPage : UserControl
             task.Done();
             LauncherApp.I.Versions.Refresh();
             FillTargets();
-            StatusText.Text = $"整合包装好了，{result.Name}" + (result.Files > 0 ? $"，一共 {result.Files} 个文件" : "");
+            StatusText.Text = $"已导入整合包：{result.Name}" + (result.Files > 0 ? $"（{result.Files} 个文件）" : "");
             _loadedManifest = false;
             await LoadManifestAsync();
         }
         catch (Exception ex)
         {
-            StatusText.Text = "整合包没搬进来：" + ex.Message;
+            StatusText.Text = "整合包导入失败：" + ex.Message;
             Log.Error(ex, "导入整合包失败");
         }
     }
@@ -1657,7 +1776,7 @@ public partial class DownloadPage : UserControl
         public string EnglishTitle => HasChinese ? Project.Title : "";
         public bool HasChinese => !string.IsNullOrWhiteSpace(Project.ChineseTitle);
         public string Summary => Project.Summary;
-        public string SourceLabel => Project.Source == ResourceSource.CurseForge ? "来自 CurseForge" : "来自 Modrinth";
+        public string SourceLabel => Project.Source == ResourceSource.CurseForge ? "CurseForge" : "Modrinth";
         private Bitmap? _icon;
         public Bitmap? Icon
         {
@@ -1678,14 +1797,14 @@ public partial class DownloadPage : UserControl
         if (sender is Button { DataContext: DownloadTaskItem item })
         {
             item.Cancel();
-            StatusText.Text = "停了：" + item.Title;
+            StatusText.Text = "已取消：" + item.Title;
         }
     }
 
     private void ToggleGate_Click(object? sender, RoutedEventArgs e)
     {
         DownloadGate.Toggle();
-        StatusText.Text = DownloadGate.IsPaused ? "全暂停了" : "继续跑了";
+        StatusText.Text = DownloadGate.IsPaused ? "已暂停全部任务" : "已恢复任务";
         Refresh();
     }
 
@@ -1697,14 +1816,14 @@ public partial class DownloadPage : UserControl
             task.Cancel();
             count++;
         }
-        StatusText.Text = $"停了 {count} 个任务";
+        StatusText.Text = $"已取消 {count} 个任务";
     }
 
     private void Clear_Click(object? sender, RoutedEventArgs e)
     {
         var finished = TaskCenter.Tasks.Where(t => !t.IsRunning).ToList();
         foreach (var task in finished) TaskCenter.Tasks.Remove(task);
-        StatusText.Text = $"清掉了 {finished.Count} 个已经完事的";
+        StatusText.Text = $"已清除 {finished.Count} 个已完成任务";
         Refresh();
     }
 }

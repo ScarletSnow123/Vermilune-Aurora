@@ -29,6 +29,7 @@ public partial class CropAvatarDialog : Window
     {
         InitializeComponent();
         UiMotion.AttachDialog(this);
+        WindowDragHelper.Enable(this);
         // 用隧道事件在 Window 上抓指针，避免拖动被图片/滑条截走
         AddHandler(PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -95,6 +96,8 @@ public partial class CropAvatarDialog : Window
         var point = e.GetPosition(Stage);
         // 只认落在裁剪框里的按下，别和下面的缩放缓条抢
         if (point.X < 0 || point.Y < 0 || point.X > StageSize || point.Y > StageSize) return;
+        // 拦住冒泡，避免 WindowDragHelper 把框内拖动当成拖窗口。
+        e.Handled = true;
         _dragging = true;
         _dragStart = point;
         _dragOriginX = _offsetX;
@@ -120,6 +123,7 @@ public partial class CropAvatarDialog : Window
 
     private void Save_Click(object? sender, RoutedEventArgs e)
     {
+        ErrorText.IsVisible = false;
         try
         {
             // 没放大到填满方框的话，保存时自动按“填满”来裁，避免出现空边
@@ -146,7 +150,12 @@ public partial class CropAvatarDialog : Window
             ms.Position = 0;
 
             using var source = SKBitmap.Decode(ms.ToArray());
-            if (source is null) { Close(null); return; }
+            if (source is null)
+            {
+                ErrorText.Text = "保存失败：无法读取截图。";
+                ErrorText.IsVisible = true;
+                return;
+            }
 
             const int target = 256;
             using var square = new SKBitmap(target, target, SKColorType.Rgba8888, SKAlphaType.Premul);
@@ -159,11 +168,19 @@ public partial class CropAvatarDialog : Window
             }
 
             using var encoded = SKImage.FromBitmap(square).Encode(SKEncodedImageFormat.Png, 100);
-            Close(encoded.ToArray());
+            var bytes = encoded?.ToArray();
+            if (bytes is null || bytes.Length == 0)
+            {
+                ErrorText.Text = "保存失败：图片编码失败。";
+                ErrorText.IsVisible = true;
+                return;
+            }
+            Close(bytes);
         }
-        catch
+        catch (Exception ex)
         {
-            Close(null);
+            ErrorText.Text = "保存失败：" + ex.Message;
+            ErrorText.IsVisible = true;
         }
     }
 

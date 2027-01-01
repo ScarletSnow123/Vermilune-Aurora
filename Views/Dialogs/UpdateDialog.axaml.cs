@@ -25,9 +25,8 @@ public partial class UpdateDialog : Window
     public static UpdateDialog Create(UpdateInfo info)
     {
         var dialog = new UpdateDialog { _info = info };
-        // 文案短一点，像随口提醒
-        dialog.TitleText.Text = $"有新版本 {info.Version} 了";
-        dialog.BodyText.Text = "前往「更多」页面下载。";
+        dialog.TitleText.Text = $"新版本 {info.Version}";
+        dialog.BodyText.Text = "打开发布页下载。";
         return dialog;
     }
 

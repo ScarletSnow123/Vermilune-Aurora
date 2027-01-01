@@ -1,59 +1,37 @@
 <Window xmlns="https://github.com/avaloniaui"
+        FontFamily="{DynamicResource UiFont}"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.GameFolderDialog"
         x:CompileBindings="False"
         Width="860" Height="600" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
-        Background="Transparent">
+        Background="Transparent" Title="选择实例">
 
-  <Window.Styles>
-    <!-- 行高统一到 48 起，紧凑但不挤 -->
-    <Style Selector="ListBox.v2List ListBoxItem">
-      <Setter Property="MinHeight" Value="48" />
-    </Style>
-    <!-- 选中的行除了底色，左边再亮一条，别只靠颜色区分 -->
-    <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-      <Setter Property="BorderThickness" Value="2,0,0,0" />
-    </Style>
-    <!-- 列表项用键盘走到时也要看得见焦点 -->
-    <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-    </Style>
-  </Window.Styles>
-
-  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-          BoxShadow="0 10 30 0 #55000000" BorderThickness="1" CornerRadius="10" Padding="0" Margin="8">
+  <Border Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+          BorderThickness="1" CornerRadius="0" BoxShadow="6 6 0 0 #E6171819" Margin="10">
     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-      <!-- 页头：标题、说明、关闭；按住标题空白处还能拖窗口 -->
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,18,14,0">
-        <Grid PointerPressed="Header_Pressed" Background="Transparent" VerticalAlignment="Center">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="v2CardTitle" FontSize="16" Text="挑个实例" />
-            <TextBlock Classes="v2Caption" Text="选择实例目录与实例。" />
+      <!-- 页头 -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,16,14,12">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="fieldKicker" Text="INSTANCE" VerticalAlignment="Center" />
           </StackPanel>
-        </Grid>
-        <Button Grid.Column="1" Classes="v2Icon" Click="Cancel_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
-          <Path Data="M5 5 L15 15 M15 5 L5 15" Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.6"
-                StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform" />
-        </Button>
+          <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="选择实例" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="v2Icon" Content="×" FontSize="18" Click="Cancel_Click"
+                ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
+      <Border Grid.Row="1" Height="1" Background="{DynamicResource StrokeBrush}" />
 
-      <TextBlock Grid.Row="1" Classes="v2Caption" Margin="22,8,22,12" TextWrapping="Wrap"
-                 Text="双击实例可切换。" />
-
-      <Grid Grid.Row="2" ColumnDefinitions="280,14,*" Margin="22,0,22,0">
+      <Grid Grid.Row="2" ColumnDefinitions="280,14,*" Margin="22,14,22,0">
 
         <!-- 左：文件夹来源 -->
         <Border Grid.Column="0" Classes="v2Card" Padding="10">
           <Grid RowDefinitions="Auto,*,Auto">
-            <StackPanel Spacing="3" Margin="4,2,4,8">
-              <TextBlock Classes="v2CardTitle" Text="从哪儿找" />
-              <TextBlock Classes="v2Caption" Text="选择一个 .minecraft 文件夹。" />
-            </StackPanel>
+            <TextBlock Classes="fieldKicker" Text="DIRECTORIES" Margin="4,2,4,8" />
 
             <ListBox Grid.Row="1" x:Name="FolderList" Classes="v2List" Padding="0"
                      SelectionChanged="FolderList_SelectionChanged"
@@ -61,22 +39,16 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                    <Border Width="30" Height="30" CornerRadius="7" Background="{DynamicResource Surface2Brush}"
-                            VerticalAlignment="Center">
-                      <Path Data="M3 6 H9 L11 8 H20 V19 H4 Z" Stroke="{DynamicResource TextSubBrush}"
-                            StrokeThickness="1.5" StrokeJoin="Round" Width="15" Height="15" Stretch="Uniform"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" MinHeight="48">
+                    <TextBlock Text="{Binding Index}" Classes="fieldMeta" VerticalAlignment="Center" Width="18" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5"
-                                 TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Path}" Classes="v2Mono" FontSize="10.5"
-                                 TextTrimming="CharacterEllipsis" />
+                                 Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Path}" Classes="fieldMeta" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <Border Grid.Column="2" Classes="v2BadgeAccent" Padding="5,1" VerticalAlignment="Center"
+                    <Border Grid.Column="2" Classes="v2BadgeAccent" Padding="5,2" VerticalAlignment="Center"
                             IsVisible="{Binding IsCurrent}">
-                      <TextBlock Text="正在用" FontSize="9.5" Foreground="{DynamicResource AccentBrush}" />
+                      <TextBlock Text="当前" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnSignalBrush}" />
                     </Border>
                   </Grid>
                 </DataTemplate>
@@ -85,105 +57,129 @@
 
             <StackPanel Grid.Row="2" Spacing="6" Margin="0,8,0,0">
               <Border Classes="v2Divider" Margin="4,0" />
-              <TextBlock Classes="v2Label" Text="再加一个" Margin="2,0,0,0" />
-              <Button Classes="v2Soft" Content="＋ 新建一个 .minecraft" HorizontalAlignment="Stretch"
+              <Button Classes="v2Soft" Content="+ 新建 .minecraft" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left" Click="NewFolder_Click" />
-              <Button Classes="v2Soft" Content="＋ 用已有的文件夹" HorizontalAlignment="Stretch"
+              <Button Classes="v2Soft" Content="+ 添加已有文件夹" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left" Click="AddFolder_Click" />
-              <Button Classes="v2Soft" Content="⬆ 把整合包丢进来" HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
+              <Button x:Name="ImportModpackButton" Classes="v2Soft" Content="+ 导入整合包"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="ImportModpack_Click" />
             </StackPanel>
           </Grid>
         </Border>
 
         <!-- 右：实例列表 -->
         <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto">
-          <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="搜索实例…" TextChanged="Search_Changed" />
+          <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="搜索实例" TextChanged="Search_Changed" />
 
-          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,12,2,8">
-            <StackPanel Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Classes="v2CardTitle" Text="挑哪个" />
-                <Border Classes="v2Badge" VerticalAlignment="Center">
-                  <TextBlock x:Name="InstanceCount" Text="0 个" FontSize="10.5"
-                             Foreground="{DynamicResource TextSubBrush}" />
-                </Border>
-              </StackPanel>
-              <TextBlock x:Name="SelectedFolderText" Classes="v2Mono" Text="未选择文件夹"
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,10,2,8">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="fieldKicker" Text="INSTANCES" />
+              <TextBlock x:Name="SelectedFolderText" Classes="fieldMeta" Text="未选择文件夹"
                          TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="fieldMeta" Text="双击实例直接切换" />
             </StackPanel>
+            <TextBlock Grid.Column="1" x:Name="InstanceCount" Classes="fieldMeta" Text="0 个"
+                       VerticalAlignment="Bottom" HorizontalAlignment="Right" />
           </Grid>
 
           <Border Grid.Row="2" Classes="v2CardFlush">
             <Grid>
-              <ListBox x:Name="InstanceList" Classes="v2List" Padding="8"
+              <ListBox x:Name="InstanceList" Classes="v2List" Padding="6"
                        SelectionChanged="InstanceList_SelectionChanged"
                        DoubleTapped="InstanceList_DoubleTapped"
                        ScrollViewer.VerticalScrollBarVisibility="Auto"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                   <DataTemplate>
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                      <Border Width="34" Height="34" CornerRadius="7"
-                              Background="{DynamicResource Surface2Brush}" VerticalAlignment="Center">
-                        <Path Data="M12,3 L21,7.5 L21,16.5 L12,21 L3,16.5 L3,7.5 Z M12,3 L12,12 M3,7.5 L12,12 L21,7.5"
-                              Stroke="{DynamicResource TextSubBrush}" StrokeThickness="1.5"
-                              StrokeLineCap="Round" StrokeJoin="Round" Width="17" Height="17" Stretch="Uniform"
-                              HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      </Border>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinHeight="48">
+                      <TextBlock Text="{Binding Index}" Classes="fieldMeta" VerticalAlignment="Center" Width="18" />
                       <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
+                                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding SubLine}" Classes="v2Caption" TextWrapping="NoWrap"
                                    TextTrimming="CharacterEllipsis" />
                       </StackPanel>
-                      <Border Grid.Column="2" Classes="v2BadgeAccent" VerticalAlignment="Center"
+                      <Border Grid.Column="2" Classes="v2BadgeAccent" Padding="5,2" VerticalAlignment="Center"
                               IsVisible="{Binding IsCurrent}">
-                        <TextBlock Text="现在玩这个" FontSize="10" Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="当前" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnSignalBrush}" />
                       </Border>
                     </Grid>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
 
+              <!-- 骨架：与真实实例行同结构同高 -->
+              <Border x:Name="InstanceSkeleton" Background="{DynamicResource SurfaceBrush}" IsVisible="False">
+                <StackPanel Margin="18,10" Spacing="10">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Height="48">
+                    <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                      <Border Classes="skeleton" Width="150" Height="12" HorizontalAlignment="Left" />
+                      <Border Classes="skeleton" Width="220" Height="9" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Height="48">
+                    <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                      <Border Classes="skeleton" Width="120" Height="12" HorizontalAlignment="Left" />
+                      <Border Classes="skeleton" Width="190" Height="9" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Height="48">
+                    <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                      <Border Classes="skeleton" Width="170" Height="12" HorizontalAlignment="Left" />
+                      <Border Classes="skeleton" Width="240" Height="9" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Height="48">
+                    <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                      <Border Classes="skeleton" Width="130" Height="12" HorizontalAlignment="Left" />
+                      <Border Classes="skeleton" Width="200" Height="9" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Height="48">
+                    <Border Classes="skeleton" Width="18" Height="10" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                      <Border Classes="skeleton" Width="160" Height="12" HorizontalAlignment="Left" />
+                      <Border Classes="skeleton" Width="210" Height="9" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
               <Border x:Name="InstanceEmpty" Classes="v2Empty" IsVisible="False"
                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="330" Margin="20">
-                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                  <TextBlock Classes="v2CardTitle" Text="暂无实例" HorizontalAlignment="Center" />
-                  <TextBlock Classes="v2Caption" TextAlignment="Center"
-                             Text="可通过左下角新建或导入整合包。" />
-                </StackPanel>
+                <TextBlock Classes="v2Label" Text="还没有实例。" HorizontalAlignment="Center" />
               </Border>
             </Grid>
           </Border>
 
-          <TextBlock x:Name="InstanceHint" Grid.Row="3" Classes="v2Caption" Margin="2,8,2,0"
+          <TextBlock x:Name="InstanceHint" Grid.Row="3" Classes="v2Caption" MinHeight="18" Margin="2,8,2,0"
                      TextWrapping="Wrap" />
         </Grid>
       </Grid>
 
       <!-- 底部操作 -->
-      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="22,14,22,18">
-        <TextBlock x:Name="StatusText" Classes="v2Caption" VerticalAlignment="Center"
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="22,12,22,16">
+        <TextBlock x:Name="StatusText" Classes="v2Caption" MinHeight="18" VerticalAlignment="Center"
                    TextWrapping="Wrap" Margin="0,0,12,0" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Classes="v2Ghost" Content="算了" Click="Cancel_Click" />
-          <Button x:Name="ApplyButton" Classes="v2Primary" Content="就用这个文件夹"
+          <Button Classes="v2Ghost" Content="取消" Click="Cancel_Click" />
+          <Button x:Name="ApplyButton" Classes="v2Primary" Content="使用此目录"
                   IsEnabled="False" Click="Apply_Click" />
         </StackPanel>
       </Grid>
 
-      <!-- 导整合包时的遮罩 -->
-      <Border x:Name="BusyOverlay" Grid.RowSpan="4" Background="#66000000" IsVisible="False"
-              CornerRadius="10">
-        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}"
-                BorderThickness="1" CornerRadius="8" Padding="20,16"
-                HorizontalAlignment="Center" VerticalAlignment="Center"
-                BoxShadow="0 8 24 0 #55000000">
-          <StackPanel Spacing="12">
-            <ProgressBar IsIndeterminate="True" Width="240" Height="4" />
-            <TextBlock x:Name="BusyText" Text="等会儿，在导整合包…" HorizontalAlignment="Center"
-                       FontSize="12.5" Foreground="{DynamicResource TextBrush}" />
+      <!-- 导入整合包时的窗内遮罩（不弹第二层窗） -->
+      <Border x:Name="BusyOverlay" Grid.RowSpan="4" Background="{DynamicResource OverlayBrush}" IsVisible="False">
+        <Border Background="{DynamicResource InkBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+                BorderThickness="1" Padding="20,16" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="12" Width="260">
+            <ProgressBar IsIndeterminate="True" Height="4" />
+            <TextBlock x:Name="BusyText" Text="正在导入整合包…" HorizontalAlignment="Center"
+                       FontSize="12.5" Foreground="{DynamicResource PaperBrush}" />
           </StackPanel>
         </Border>
       </Border>

@@ -4,12 +4,7 @@
              x:CompileBindings="False">
 
   <UserControl.Styles>
-    <!-- 页面内的小排版与选中/焦点提示，不改共享样式。 -->
-    <Style Selector="TextBlock.body">
-      <Setter Property="FontSize" Value="12.5" />
-      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
+    <!-- 状态/进度文字：统一小字，状态槽固定留高，不推动卡片 -->
     <Style Selector="TextBlock.status">
       <Setter Property="FontSize" Value="11.5" />
       <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
@@ -21,41 +16,32 @@
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="ListBox.v2List ListBoxItem">
-      <Setter Property="MinHeight" Value="48" />
-    </Style>
-    <!-- 选中行左侧留一条强调色，不单靠底色；平时也占好这 2px，切选中时不抖。 -->
-    <Style Selector="ListBox.v2List ListBoxItem /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="2,0,0,0" />
-    </Style>
-    <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <!-- 图标一律方角细线框，不要圆角底 -->
+    <Style Selector="Border.iconFrame">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-      <Setter Property="BorderThickness" Value="2,0,0,0" />
+      <Setter Property="ClipToBounds" Value="True" />
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="34,22,34,18">
+  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="34,22,34,18" ClipToBounds="True">
 
-    <!-- 页头：标题和现状统计在左，页面级操作在右 -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="18" Margin="0,0,0,14">
-      <StackPanel Spacing="4" VerticalAlignment="Center">
+    <!-- 页头：标题 + 一条事实状态；页面级操作在右 -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+      <StackPanel Spacing="2" VerticalAlignment="Bottom">
         <TextBlock Classes="v2PageTitle" Text="下载" />
-        <TextBlock x:Name="ManifestText" Classes="v2PageSub" Text="正在加载版本清单…" />
+        <TextBlock x:Name="ManifestText" Classes="v2PageSub" Text="版本清单加载中" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button Classes="v2Ghost" Content="去版本页" Click="GoVersions_Click" />
-        <Button Classes="v2Soft" Content="重新拉" Click="Refresh_Click" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom" Margin="0,0,0,3">
+        <Button Classes="v2Soft" Content="版本页" Click="GoVersions_Click" />
+        <Button Classes="v2Dark" Content="刷新" Click="Refresh_Click" />
       </StackPanel>
     </Grid>
 
     <!-- 页签 -->
-    <Border Grid.Row="1" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,12">
-      <StackPanel Orientation="Horizontal" Spacing="20">
+    <Border Grid.Row="1" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,10" Padding="0,0,0,8">
+      <StackPanel Orientation="Horizontal" Spacing="6">
         <RadioButton Classes="v2Tab" GroupName="DlTab" Tag="mc" Content="MC 本体"
                      IsChecked="True" Checked="Tab_Checked" />
         <RadioButton x:Name="CommunityTab" Classes="v2Tab" GroupName="DlTab" Tag="community"
@@ -65,209 +51,342 @@
       </StackPanel>
     </Border>
 
-    <!-- MC 本体搜索：和社区页一样占满整行，窄窗口下也不会被挤扁 -->
+    <!-- MC 本体搜索：整行占满，窄窗不挤 -->
     <Border Grid.Row="2" Classes="v2Toolbar" Margin="0,0,0,10" IsVisible="{Binding #VersionPanel.IsVisible}">
-      <Grid ColumnDefinitions="*,108,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="*,104,Auto" ColumnSpacing="8">
         <TextBox x:Name="SearchBox" Classes="v2Input" Watermark="版本号，如 1.21.4"
                  TextChanged="Search_Changed" />
         <ComboBox Grid.Column="1" x:Name="TypeBox" Classes="v2Combo" SelectedIndex="0"
                   SelectionChanged="Type_Changed">
-          <ComboBoxItem Content="全都看" Tag="all" />
+          <ComboBoxItem Content="全部" Tag="all" />
           <ComboBoxItem Content="正式版" Tag="release" />
           <ComboBoxItem Content="快照" Tag="snapshot" />
         </ComboBox>
-        <TextBlock Grid.Column="2" x:Name="CountText" Classes="v2Caption" VerticalAlignment="Center"
-                   MinWidth="36" TextAlignment="Right" />
+        <TextBlock Grid.Column="2" x:Name="CountText" Classes="v2Mono" VerticalAlignment="Center"
+                   MinWidth="36" TextAlignment="Right" Text="—" />
       </Grid>
     </Border>
 
     <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
-      <Grid Grid.Column="0" RowDefinitions="*,Auto">
 
-        <Grid Grid.Row="0">
+      <Grid Grid.Column="0">
 
-          <!-- ===================== MC 本体 ===================== -->
-          <Grid x:Name="VersionPanel">
-            <Grid RowDefinitions="*">
+        <!-- ===================== MC 本体 ===================== -->
+        <Grid x:Name="VersionPanel">
+          <Border Classes="v2CardFlush">
+            <Grid>
+              <ListBox x:Name="VersionList" Classes="v2List" IsVisible="False"
+                       SelectionChanged="Version_SelectionChanged"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,42,Auto,Auto" ColumnSpacing="10" MinHeight="32">
+                      <TextBlock Text="{Binding Id}" FontSize="12.5" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                      <!-- 已安装只做 mono 状态文字，不用底块 badge；固定列宽让类型/日期在所有行对齐 -->
+                      <TextBlock Grid.Column="1" Text="已安装" IsVisible="{Binding Installed}"
+                                 Classes="fieldMeta" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource TextBrush}"
+                                 HorizontalAlignment="Right" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding DisplayType}" Classes="v2Mono" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding ReleaseDateText}" Classes="v2Mono" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
 
-              <!-- 版本列表 -->
-              <Border Grid.Row="0" Classes="v2CardFlush">
-                <ListBox x:Name="VersionList" Classes="v2List" Margin="6,6,6,4"
-                         SelectionChanged="Version_SelectionChanged"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate>
-                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" MinHeight="32">
-                        <TextBlock Text="{Binding Id}" FontSize="12.5" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                          <Border Classes="v2BadgeAccent" IsVisible="{Binding Installed}" VerticalAlignment="Center">
-                            <TextBlock Text="已安装" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" />
-                          </Border>
-                          <Border Classes="v2Badge" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding DisplayType}" FontSize="10.5"
-                                       Foreground="{DynamicResource TextSubBrush}" />
-                          </Border>
-                          <TextBlock Text="{Binding ReleaseDateText}" Classes="v2Mono" VerticalAlignment="Center" />
-                        </StackPanel>
-                      </Grid>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-              </Border>
+              <!-- 版本行骨架：行高 52，和真实行同结构 -->
+              <StackPanel x:Name="VersionSkeleton" IsVisible="True">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="92" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="76" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="104" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="84" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="98" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="72" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="90" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="52" Margin="12,0">
+                  <Border Classes="skeleton" Width="80" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Classes="skeleton" Width="38" Height="10" />
+                    <Border Classes="skeleton" Width="58" Height="10" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+
+              <StackPanel x:Name="VersionEmpty" IsVisible="False" VerticalAlignment="Center"
+                          HorizontalAlignment="Center" Spacing="4">
+                <TextBlock x:Name="VersionEmptyText" Classes="v2Mono" Text="没有匹配的版本"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
             </Grid>
-          </Grid>
+          </Border>
+        </Grid>
 
-          <!-- ===================== 社区资源 ===================== -->
-          <Grid x:Name="CommunityPanel" IsVisible="False">
-            <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <!-- ===================== 社区资源 ===================== -->
+        <Grid x:Name="CommunityPanel" IsVisible="False">
+          <Grid RowDefinitions="Auto,*" RowSpacing="12">
 
-              <!-- 搜索行 -->
-              <Border Classes="v2Toolbar">
-                <Grid ColumnDefinitions="132,*,Auto,Auto" ColumnSpacing="8">
-                  <ComboBox x:Name="CommunityTypeBox" Classes="v2Combo" SelectedIndex="0"
-                            SelectionChanged="CommunityType_Changed">
-                    <ComboBoxItem Content="模组" Tag="mod" />
-                    <ComboBoxItem Content="整合包" Tag="modpack" />
-                    <ComboBoxItem Content="资源包" Tag="resourcepack" />
-                    <ComboBoxItem Content="光影" Tag="shader" />
-                  </ComboBox>
-                  <TextBox Grid.Column="1" x:Name="CommunitySearchBox" Classes="v2Input"
-                           Watermark="搜索名称或关键词" KeyDown="CommunitySearch_KeyDown" />
-                  <Button Grid.Column="2" Classes="v2Soft" Content="搜一下" Click="CommunitySearch_Click" />
-                  <TextBlock Grid.Column="3" x:Name="CommunityCountText" Classes="v2Caption"
-                             VerticalAlignment="Center" MinWidth="36" TextAlignment="Right" />
-                </Grid>
-              </Border>
+            <!-- 搜索行 -->
+            <Border Classes="v2Toolbar">
+              <Grid ColumnDefinitions="112,*,Auto,Auto" ColumnSpacing="8">
+                <ComboBox x:Name="CommunityTypeBox" Classes="v2Combo" SelectedIndex="0"
+                          SelectionChanged="CommunityType_Changed">
+                  <ComboBoxItem Content="模组" Tag="mod" />
+                  <ComboBoxItem Content="整合包" Tag="modpack" />
+                  <ComboBoxItem Content="资源包" Tag="resourcepack" />
+                  <ComboBoxItem Content="光影" Tag="shader" />
+                </ComboBox>
+                <TextBox Grid.Column="1" x:Name="CommunitySearchBox" Classes="v2Input"
+                         Watermark="搜索名称或关键词" KeyDown="CommunitySearch_KeyDown" />
+                <Button Grid.Column="2" Classes="v2Soft" Content="搜索" Click="CommunitySearch_Click" />
+                <TextBlock Grid.Column="3" x:Name="CommunityCountText" Classes="v2Mono"
+                           VerticalAlignment="Center" MinWidth="36" TextAlignment="Right" />
+              </Grid>
+            </Border>
 
-              <!-- 左边结果，右边详情 -->
-              <Grid Grid.Row="1" ColumnDefinitions="*,310" ColumnSpacing="14">
-                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
+            <!-- 左边结果，右边详情 -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
 
-                  <!-- MC 百科那边也有：社区搜索的补充建议；有结果才出现，新搜索先藏起来 -->
-                  <Border x:Name="McmodPanel" Classes="v2Inset" Padding="0" Margin="0,0,0,10"
-                          IsVisible="False">
-                    <StackPanel>
-                      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="12,8,10,8">
-                        <TextBlock Classes="v2CardTitle" Text="MC 百科结果" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" x:Name="McmodHintText" Classes="v2Caption" Text=""
-                                   VerticalAlignment="Center" />
-                        <Button Grid.Column="2" x:Name="McmodToggleButton" Classes="v2Ghost" Content="收起"
-                                FontSize="11" Height="26" Padding="8,0" Click="McmodToggle_Click"
-                                ToolTip.Tip="收起结果" />
-                      </Grid>
-                      <ItemsControl x:Name="McmodList">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="12,8">
-                              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
-                                  <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
-                                             Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasDetail}">
-                                    <TextBlock Text="{Binding Meta}" Classes="v2Caption" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
-                                               TextTrimming="CharacterEllipsis" MaxWidth="280"
-                                               IsVisible="{Binding HasMeta}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Summary}" Classes="v2Caption"
-                                               VerticalAlignment="Center" TextWrapping="NoWrap"
-                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSummary}" />
-                                  </Grid>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                  <Button Classes="v2Link" Content="去百科看看" Click="McmodOpen_Click"
-                                          ToolTip.Tip="在浏览器中打开" />
-                                  <Button Classes="v2Link" Content="就搜这个" Click="McmodUse_Click"
-                                          ToolTip.Tip="用此标题重新搜索" />
-                                </StackPanel>
-                              </Grid>
-                            </Border>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </StackPanel>
-                  </Border>
-
-                  <!-- 结果列表 -->
-                  <Border Grid.Row="1" Classes="v2CardFlush">
-                    <ListBox x:Name="CommunityList" Classes="v2List" Margin="6,6,6,4"
-                             SelectionChanged="Community_SelectionChanged"
-                             AutoScrollToSelectedItem="False"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                      <ListBox.ItemTemplate>
-                        <DataTemplate>
-                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinHeight="40">
-                            <Border Width="38" Height="38" CornerRadius="8" ClipToBounds="True"
-                                    Background="{DynamicResource Surface2Brush}" VerticalAlignment="Center">
-                              <Panel>
-                                <TextBlock Classes="iconFallback" FontSize="14" Text="{Binding Project.Initial}" />
-                                <Image Source="{Binding Icon}" Stretch="UniformToFill" />
-                              </Panel>
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
-                                         Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Text="{Binding EnglishTitle}" Classes="v2Caption"
-                                         IsVisible="{Binding HasChinese}" TextWrapping="NoWrap"
-                                         TextTrimming="CharacterEllipsis" />
-                              <TextBlock Text="{Binding Summary}" Classes="v2Caption" TextWrapping="NoWrap"
-                                         TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                            <Border Grid.Column="2" Classes="v2Badge" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding SourceLabel}" FontSize="10.5"
-                                         Foreground="{DynamicResource TextSubBrush}" />
-                            </Border>
-                          </Grid>
-                        </DataTemplate>
-                      </ListBox.ItemTemplate>
-                    </ListBox>
-                  </Border>
-
-                  <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,8,0,0">
-                    <TextBlock x:Name="CommunityHint" Classes="v2Caption" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" x:Name="LoadMoreButton" Classes="v2Soft" Content="再多拉点"
-                            IsVisible="False" Click="LoadMore_Click" />
+                <!-- MC 百科：固定 36 高的条，结果区不随异步结果上下跳 -->
+                <Border x:Name="McmodStrip" Height="36" BorderBrush="{DynamicResource StrokeBrush}"
+                        BorderThickness="0,1" Margin="0,0,0,8" Padding="2,0">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <TextBlock Classes="fieldKicker" Text="MC 百科" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" x:Name="McmodHintText" Classes="v2Mono" Text="—"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2" x:Name="McmodToggleButton" Classes="v2Link" Content="收起"
+                            IsVisible="False" Click="McmodToggle_Click" ToolTip.Tip="收起结果"
+                            VerticalAlignment="Center" Padding="6,2" />
                   </Grid>
-                </Grid>
+                </Border>
 
-                <!-- 右侧详情：头部固定，操作和状态固定在底部，只有中间内容滚动 -->
-                <Border Grid.Column="1" Classes="v2Card" Padding="0">
-                  <Grid RowDefinitions="Auto,*,Auto">
+                <!-- 结果列表 + 骨架 + 空态 + MC 百科浮层 -->
+                <Grid Grid.Row="1">
+                  <Border Classes="v2CardFlush">
+                    <Grid>
+                      <ListBox x:Name="CommunityList" Classes="v2List" IsVisible="False"
+                               SelectionChanged="Community_SelectionChanged"
+                               AutoScrollToSelectedItem="False"
+                               ScrollViewer.VerticalScrollBarVisibility="Auto"
+                               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate>
+                            <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10">
+                              <Border Classes="iconFrame" Width="38" Height="38" VerticalAlignment="Center">
+                                <Panel>
+                                  <TextBlock Classes="iconFallback" FontSize="14" Text="{Binding Project.Initial}" />
+                                  <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                </Panel>
+                              </Border>
+                              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding EnglishTitle}" Classes="v2Caption"
+                                           IsVisible="{Binding HasChinese}" TextWrapping="NoWrap"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Summary}" Classes="v2Caption" TextWrapping="NoWrap"
+                                           TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding SourceLabel}" Classes="v2Mono"
+                                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
 
-                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="16,14,16,10">
-                      <Border Width="52" Height="52" CornerRadius="8" ClipToBounds="True"
-                              Background="{DynamicResource Surface2Brush}" VerticalAlignment="Top">
-                        <Panel>
-                          <TextBlock Classes="iconFallback" FontSize="20" Text="?" />
-                          <Image x:Name="DetailIcon" Stretch="UniformToFill" />
-                        </Panel>
-                      </Border>
-                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock x:Name="DetailTitle" Classes="v2CardTitle" FontSize="14" Text="未选择项目"
-                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="DetailMeta" Classes="v2Caption" Text="从左侧选择。"
-                                   Foreground="{DynamicResource TextSubBrush}"
-                                   TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="DetailBranches" Classes="v2Caption" Text=""
-                                   Foreground="{DynamicResource TextSubBrush}"
-                                   TextWrapping="Wrap" IsVisible="False" />
+                      <!-- 社区行骨架：行高 72，和真实行同结构 -->
+                      <StackPanel x:Name="CommunitySkeleton" IsVisible="False">
+                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10" Height="72" Margin="12,0">
+                          <Border Classes="skeleton" Width="38" Height="38" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <Border Classes="skeleton" Width="150" Height="14" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="110" Height="10" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="170" Height="10" HorizontalAlignment="Left" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="skeleton" Width="60" Height="10" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10" Height="72" Margin="12,0">
+                          <Border Classes="skeleton" Width="38" Height="38" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <Border Classes="skeleton" Width="126" Height="14" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="96" Height="10" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="164" Height="10" HorizontalAlignment="Left" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="skeleton" Width="60" Height="10" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10" Height="72" Margin="12,0">
+                          <Border Classes="skeleton" Width="38" Height="38" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <Border Classes="skeleton" Width="168" Height="14" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="118" Height="10" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="176" Height="10" HorizontalAlignment="Left" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="skeleton" Width="60" Height="10" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10" Height="72" Margin="12,0">
+                          <Border Classes="skeleton" Width="38" Height="38" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <Border Classes="skeleton" Width="140" Height="14" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="104" Height="10" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="168" Height="10" HorizontalAlignment="Left" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="skeleton" Width="60" Height="10" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10" Height="72" Margin="12,0">
+                          <Border Classes="skeleton" Width="38" Height="38" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <Border Classes="skeleton" Width="160" Height="14" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="112" Height="10" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="172" Height="10" HorizontalAlignment="Left" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="skeleton" Width="60" Height="10" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="38,*,Auto" ColumnSpacing="10" Height="72" Margin="12,0">
+                          <Border Classes="skeleton" Width="38" Height="38" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <Border Classes="skeleton" Width="132" Height="14" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="98" Height="10" HorizontalAlignment="Left" />
+                            <Border Classes="skeleton" Width="166" Height="10" HorizontalAlignment="Left" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="skeleton" Width="60" Height="10" VerticalAlignment="Center" />
+                        </Grid>
+                      </StackPanel>
+
+                      <StackPanel x:Name="CommunityEmpty" IsVisible="False" VerticalAlignment="Center"
+                                  HorizontalAlignment="Center">
+                        <TextBlock x:Name="CommunityEmptyText" Classes="v2Mono"
+                                   Text="未找到结果，可试试英文名" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Grid>
+                  </Border>
 
-                    <ScrollViewer Grid.Row="1" x:Name="DetailScroll"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto">
-                      <StackPanel Margin="16,0,16,8" Spacing="12">
-                        <TextBlock x:Name="DetailSummary" Classes="body" TextWrapping="Wrap"
-                                   MaxLines="4" TextTrimming="CharacterEllipsis" />
+                  <!-- MC 百科结果：覆盖在列表顶部，出现时不推动列表 -->
+                  <Border x:Name="McmodPanel" IsVisible="False" VerticalAlignment="Top"
+                          Background="{DynamicResource SurfaceBrush}"
+                          BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1"
+                          BoxShadow="0 4 0 0 #40000000">
+                    <ItemsControl x:Name="McmodList">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="12,8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                              <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasDetail}">
+                                  <TextBlock Text="{Binding Meta}" Classes="v2Mono" VerticalAlignment="Center"
+                                             Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
+                                             TextTrimming="CharacterEllipsis" MaxWidth="150"
+                                             IsVisible="{Binding HasMeta}" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Summary}" Classes="v2Caption"
+                                             VerticalAlignment="Center" TextWrapping="NoWrap"
+                                             TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSummary}" />
+                                </Grid>
+                              </StackPanel>
+                              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="v2Link" Content="MC 百科" Click="McmodOpen_Click"
+                                        ToolTip.Tip="在浏览器中打开" />
+                                <Button Classes="v2Link" Content="搜这个词" Click="McmodUse_Click"
+                                        ToolTip.Tip="用此标题重新搜索" />
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Border>
+                </Grid>
 
-                        <StackPanel Spacing="5">
-                          <TextBlock Classes="v2Label" Text="文件版本" />
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,8,0,0">
+                  <TextBlock x:Name="CommunityHint" Classes="v2Mono" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="1" x:Name="LoadMoreButton" Classes="v2Soft" Content="加载更多"
+                          IsVisible="False" Click="LoadMore_Click" />
+                </Grid>
+              </Grid>
+
+              <!-- 右侧详情：头部固定，底部操作固定，中间滚动 -->
+              <Border Grid.Column="1" x:Name="DetailCard" Width="310" Classes="v2Card" Padding="0">
+                <Grid RowDefinitions="Auto,*,Auto">
+
+                  <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="16,14,16,10">
+                    <Border Classes="iconFrame" Width="52" Height="52" VerticalAlignment="Top">
+                      <Panel>
+                        <TextBlock Classes="iconFallback" FontSize="20" Text="?" />
+                        <Image x:Name="DetailIcon" Stretch="UniformToFill" />
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock x:Name="DetailTitle" Classes="v2CardTitle" FontSize="15" Text="未选择项目"
+                                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                      <TextBlock x:Name="DetailMeta" Classes="v2Mono" Text="—"
+                                 Foreground="{DynamicResource TextSubBrush}"
+                                 TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                      <TextBlock x:Name="DetailBranches" Classes="v2Caption" Text=""
+                                 Foreground="{DynamicResource TextSubBrush}"
+                                 TextWrapping="Wrap" IsVisible="False" />
+                    </StackPanel>
+                  </Grid>
+
+                  <ScrollViewer Grid.Row="1" x:Name="DetailScroll"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="16,0,16,10" Spacing="12">
+                      <TextBlock x:Name="DetailSummary" Classes="v2Label" TextWrapping="Wrap"
+                                 MaxLines="4" TextTrimming="CharacterEllipsis" />
+
+                      <StackPanel Spacing="5">
+                        <TextBlock Classes="v2Label" Text="文件版本" />
+                        <Grid>
+                          <Border x:Name="FileVersionSkeleton" Classes="skeleton" Height="36" IsVisible="False" />
                           <ComboBox x:Name="CommunityVersionBox" Classes="v2Combo"
-                                    HorizontalAlignment="Stretch" SelectionChanged="CommunityVersion_Changed">
+                                    HorizontalAlignment="Stretch" IsVisible="False"
+                                    SelectionChanged="CommunityVersion_Changed">
                             <ComboBox.ItemTemplate>
                               <DataTemplate>
                                 <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
@@ -275,10 +394,12 @@
                               </DataTemplate>
                             </ComboBox.ItemTemplate>
                           </ComboBox>
-                        </StackPanel>
+                        </Grid>
+                      </StackPanel>
 
-                        <StackPanel x:Name="TargetPanel" Spacing="5">
-                          <TextBlock Classes="v2Label" Text="目标实例" />
+                      <StackPanel x:Name="TargetPanel" Spacing="5" IsVisible="False">
+                        <TextBlock Classes="v2Label" Text="目标实例" />
+                        <Grid>
                           <ComboBox x:Name="TargetBox" Classes="v2Combo" HorizontalAlignment="Stretch"
                                     SelectionChanged="Target_SelectionChanged">
                             <ComboBox.ItemTemplate>
@@ -287,452 +408,458 @@
                               </DataTemplate>
                             </ComboBox.ItemTemplate>
                           </ComboBox>
-                        </StackPanel>
+                          <TextBlock x:Name="TargetEmpty" Classes="v2Mono" Text="没有可用实例"
+                                     IsVisible="False" VerticalAlignment="Center" Margin="2,0" />
+                        </Grid>
+                      </StackPanel>
 
-                        <!-- 前置：按当前选中的文件和目标实例自动解析，必要前置递归展开 -->
-                        <Border x:Name="DependencyPanel" IsVisible="False"
-                                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
-                                Padding="0,10,0,0">
-                          <StackPanel Spacing="10">
+                      <!-- 前置：按当前选中的文件和目标实例自动解析，必要前置递归展开 -->
+                      <Border x:Name="DependencyPanel" IsVisible="False"
+                              BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
+                              Padding="0,10,0,0">
+                        <StackPanel Spacing="10">
 
-                            <StackPanel x:Name="RequiredDepBlock" Spacing="6" IsVisible="False">
-                              <TextBlock Classes="v2Label" Text="必要前置" />
-                              <ItemsControl x:Name="RequiredDepList">
-                                <ItemsControl.ItemTemplate>
-                                  <DataTemplate>
-                                    <Border Classes="v2Inset" Padding="9,8" Margin="0,0,0,6">
-                                      <StackPanel Spacing="6">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                          <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True"
-                                                  Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top">
-                                            <Image Source="{Binding Icon}" Stretch="UniformToFill" />
-                                          </Border>
-                                          <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource TextBrush}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Detail}" Classes="v2Caption"
-                                                       Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
-                                                       TextTrimming="CharacterEllipsis" />
-                                          </StackPanel>
-                                          <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Top">
-                                            <TextBlock Text="{Binding State}" Classes="v2Caption"
-                                                       HorizontalAlignment="Right" Foreground="{DynamicResource AccentBrush}" />
-                                            <Button Classes="v2Ghost" Content="{Binding ToggleText}"
-                                                    IsVisible="{Binding CanChoose}" Click="DependencyToggle_Click"
-                                                    FontSize="10.5" Height="26" Padding="6,0"
-                                                    HorizontalAlignment="Right" />
-                                          </StackPanel>
-                                        </Grid>
-                                        <StackPanel IsVisible="{Binding IsExpanded}" Spacing="2">
-                                          <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto"
-                                                        HorizontalScrollBarVisibility="Disabled">
-                                            <ItemsControl ItemsSource="{Binding Candidates}">
-                                              <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                  <Button Classes="v2Ghost" Height="28" Padding="8,0"
-                                                          HorizontalAlignment="Stretch"
-                                                          HorizontalContentAlignment="Stretch"
-                                                          Click="DependencyVersion_Click">
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                      <TextBlock Text="{Binding Display}" FontSize="11.5"
-                                                                 Foreground="{DynamicResource TextBrush}"
-                                                                 TextTrimming="CharacterEllipsis"
-                                                                 VerticalAlignment="Center" />
-                                                      <TextBlock Grid.Column="1" Text="{Binding Mark}" FontSize="10.5"
-                                                                 Foreground="{DynamicResource AccentBrush}"
-                                                                 VerticalAlignment="Center" />
-                                                    </Grid>
-                                                  </Button>
-                                                </DataTemplate>
-                                              </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                          </ScrollViewer>
+                          <StackPanel x:Name="RequiredDepBlock" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="v2Label" Text="必要前置" />
+                            <ItemsControl x:Name="RequiredDepList">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
+                                          Padding="0,8">
+                                    <StackPanel Spacing="6">
+                                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Border Classes="iconFrame" Width="26" Height="26" VerticalAlignment="Top">
+                                          <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                     Foreground="{DynamicResource TextBrush}"
+                                                     TextTrimming="CharacterEllipsis" />
+                                          <TextBlock Text="{Binding Detail}" Classes="v2Caption"
+                                                     Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
+                                                     TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Top">
+                                          <TextBlock Text="{Binding State}" Classes="v2Mono"
+                                                     HorizontalAlignment="Right" Foreground="{DynamicResource TextBrush}" />
+                                          <Button Classes="v2Ghost" Content="{Binding ToggleText}"
+                                                  IsVisible="{Binding CanChoose}" Click="DependencyToggle_Click"
+                                                  FontSize="11" Height="28" Padding="6,0"
+                                                  HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                      </Grid>
+                                      <StackPanel IsVisible="{Binding IsExpanded}" Spacing="2">
+                                        <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled">
+                                          <ItemsControl ItemsSource="{Binding Candidates}">
+                                            <ItemsControl.ItemTemplate>
+                                              <DataTemplate>
+                                                <Button Classes="v2Ghost" Height="30" Padding="8,0"
+                                                        HorizontalAlignment="Stretch"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Margin="0,0,0,2"
+                                                        Click="DependencyVersion_Click">
+                                                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                    <TextBlock Text="{Binding Display}" FontSize="11.5"
+                                                               Foreground="{DynamicResource TextBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Mark}" Classes="v2Mono"
+                                                               Foreground="{DynamicResource TextBrush}"
+                                                               VerticalAlignment="Center" />
+                                                  </Grid>
+                                                </Button>
+                                              </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                          </ItemsControl>
+                                        </ScrollViewer>
                                       </StackPanel>
-                                    </Border>
-                                  </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                              </ItemsControl>
-                              <TextBlock Classes="v2Caption" Text="安装时将一并安装。" />
-                            </StackPanel>
-
-                            <StackPanel x:Name="OptionalDepBlock" Spacing="6" IsVisible="False">
-                              <TextBlock Classes="v2Label" Text="可选前置" />
-                              <ItemsControl x:Name="OptionalDepList">
-                                <ItemsControl.ItemTemplate>
-                                  <DataTemplate>
-                                    <Border Classes="v2Inset" Padding="9,8" Margin="0,0,0,6">
-                                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                        <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True"
-                                                Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Center">
-                                          <Image Source="{Binding Icon}" Stretch="UniformToFill" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
-                                                     Foreground="{DynamicResource TextBrush}"
-                                                     TextTrimming="CharacterEllipsis" />
-                                          <TextBlock Text="{Binding Detail}" Classes="v2Caption"
-                                                     Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
-                                                     TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding State}" Classes="v2Caption"
-                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextSubBrush}" />
-                                      </Grid>
-                                    </Border>
-                                  </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                              </ItemsControl>
-                            </StackPanel>
-
-                            <StackPanel x:Name="IncompatibleDepBlock" Spacing="6" IsVisible="False">
-                              <TextBlock Classes="v2Label" Text="不兼容项" Foreground="{DynamicResource DangerBrush}" />
-                              <ItemsControl x:Name="IncompatibleDepList">
-                                <ItemsControl.ItemTemplate>
-                                  <DataTemplate>
-                                    <Border Classes="v2Inset" Padding="9,8" Margin="0,0,0,6">
-                                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                        <Border Width="26" Height="26" CornerRadius="5" ClipToBounds="True"
-                                                Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Center">
-                                          <Image Source="{Binding Icon}" Stretch="UniformToFill" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
-                                                     Foreground="{DynamicResource TextBrush}"
-                                                     TextTrimming="CharacterEllipsis" />
-                                          <TextBlock Text="{Binding Detail}" Classes="v2Caption"
-                                                     Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
-                                                     TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding State}" Classes="v2Caption"
-                                                   VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
-                                      </Grid>
-                                    </Border>
-                                  </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                              </ItemsControl>
-                            </StackPanel>
+                                    </StackPanel>
+                                  </Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                           </StackPanel>
-                        </Border>
 
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                          <Button Classes="v2Link" Content="去项目主页" Click="CommunityOpenWebsite_Click" />
-                          <Button Classes="v2Link" Content="去 MC 百科" Click="CommunityOpenMcmod_Click" />
+                          <StackPanel x:Name="OptionalDepBlock" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="v2Label" Text="可选前置" />
+                            <ItemsControl x:Name="OptionalDepList">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
+                                          Padding="0,8">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                      <Border Classes="iconFrame" Width="26" Height="26" VerticalAlignment="Center">
+                                        <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                      </Border>
+                                      <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Classes="v2Caption"
+                                                   Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" />
+                                      </StackPanel>
+                                      <TextBlock Grid.Column="2" Text="{Binding State}" Classes="v2Mono"
+                                                 VerticalAlignment="Center" Foreground="{DynamicResource TextSubBrush}" />
+                                    </Grid>
+                                  </Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+
+                          <StackPanel x:Name="IncompatibleDepBlock" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="v2Label" Text="不兼容项" Foreground="{DynamicResource DangerBrush}" />
+                            <ItemsControl x:Name="IncompatibleDepList">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
+                                          Padding="0,8">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                      <Border Classes="iconFrame" Width="26" Height="26" VerticalAlignment="Center">
+                                        <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                      </Border>
+                                      <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Classes="v2Caption"
+                                                   Foreground="{DynamicResource TextSubBrush}" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" />
+                                      </StackPanel>
+                                      <TextBlock Grid.Column="2" Text="{Binding State}" Classes="v2Mono"
+                                                 VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
+                                    </Grid>
+                                  </Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
                         </StackPanel>
-                      </StackPanel>
-                    </ScrollViewer>
+                      </Border>
 
-                    <Border Grid.Row="2" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
-                            Padding="16,12,16,14">
-                      <StackPanel Spacing="8">
-                        <Button x:Name="CommunityInstallButton" Classes="v2Primary" Content="装进去"
-                                IsEnabled="False" HorizontalAlignment="Stretch"
-                                Click="CommunityInstall_Click" />
-                        <TextBlock x:Name="CommunityStatus" Classes="status" Text="" />
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Classes="v2Link" Content="项目主页" Click="CommunityOpenWebsite_Click" />
+                        <Button Classes="v2Link" Content="MC 百科" Click="CommunityOpenMcmod_Click" />
                       </StackPanel>
-                    </Border>
-                  </Grid>
-                </Border>
-              </Grid>
+                    </StackPanel>
+                  </ScrollViewer>
+
+                  <Border Grid.Row="2" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0"
+                          Padding="16,12,16,12">
+                    <StackPanel Spacing="6">
+                      <Button x:Name="CommunityInstallButton" Classes="v2Primary" Content="安装"
+                              IsEnabled="False" HorizontalAlignment="Stretch"
+                              Click="CommunityInstall_Click" />
+                      <TextBlock x:Name="CommunityStatus" Classes="status" Text="" MinHeight="32" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Border>
             </Grid>
           </Grid>
-
-          <!-- ===================== 安装器（废弃） ===================== -->
-          <Grid x:Name="InstallerPanel" IsVisible="False">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
-              <Border Classes="v2Inset">
-                <TextBlock Classes="body" Foreground="{DynamicResource WarnBrush}"
-                           Text="此功能已废弃。" />
-              </Border>
-
-              <Border Grid.Row="1" Classes="v2CardFlush">
-                <ListBox x:Name="LoaderList" Classes="v2List" Margin="6,6,6,4"
-                         SelectionChanged="LoaderList_SelectionChanged"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                  <ListBoxItem Tag="0">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconMinecraft}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="Minecraft" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="1">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconOptiFine}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="OptiFine" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="2">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconForge}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="Forge" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="3">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconNeoForge}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="NeoForge" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="4">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconCleanroom}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="Cleanroom" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="5">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconFabric}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="Fabric" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="6">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconLegacyFabric}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="Legacy Fabric" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="7">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconQuilt}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="Quilt" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="8">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconLabyMod}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="LabyMod" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                  <ListBoxItem Tag="9">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Viewbox Width="22" Height="22">
-                        <Canvas Width="24" Height="24">
-                          <Path Data="{StaticResource LoaderIconLiteLoader}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
-                        </Canvas>
-                      </Viewbox>
-                      <TextBlock Text="LiteLoader" FontSize="13" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </ListBoxItem>
-                </ListBox>
-              </Border>
-
-              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-                <Button x:Name="InstallLoaderButton" Classes="v2Primary" Content="下一步吧"
-                        IsEnabled="False" Click="InstallLoader_Click" />
-                <Button Classes="v2Soft" Content="把整合包丢进来" Click="ImportPack_Click" />
-              </StackPanel>
-            </Grid>
-          </Grid>
-
         </Grid>
 
-        <TextBlock Grid.Row="1" Classes="v2Caption" Text="古明地觉世界最可爱！" Margin="0,10,0,0" />
-      </Grid>
+        <!-- ===================== 安装器（已停用） ===================== -->
+        <Grid x:Name="InstallerPanel" IsVisible="False">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+            <Border Classes="v2Note">
+              <TextBlock Classes="v2Label" Text="加载器安装已停用，请到「版本」页操作。" />
+            </Border>
 
-      <!-- 右侧：安装详情 + 任务（只在“MC 本体”页显示） -->
-      <ScrollViewer x:Name="McSidePanel" Grid.Column="1" Width="320" Margin="16,0,0,0"
-                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
-
-        <Border Classes="v2Card">
-          <StackPanel Spacing="12">
-            <StackPanel Spacing="3">
-              <TextBlock x:Name="SelectedTitle" Classes="v2CardTitle" FontSize="15" Text="未选择版本"
-                         Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
-              <TextBlock x:Name="SelectedSub" Classes="v2Caption" Text="从左侧选择。"
-                         Foreground="{DynamicResource TextSubBrush}" />
-            </StackPanel>
-
-            <StackPanel Spacing="6">
-              <TextBlock Classes="v2Label" Text="加载器" />
-              <ComboBox x:Name="LoaderBox" Classes="v2Combo" HorizontalAlignment="Stretch"
-                        SelectedIndex="0" SelectionChanged="LoaderBox_SelectionChanged">
-                <ComboBoxItem Tag="vanilla">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+            <Border Grid.Row="1" Classes="v2CardFlush">
+              <ListBox x:Name="LoaderList" Classes="v2List"
+                       SelectionChanged="LoaderList_SelectionChanged"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBoxItem Tag="0">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconMinecraft}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="原版（只装本体）" VerticalAlignment="Center" />
+                    <TextBlock Text="Minecraft" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="optifine">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="1">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconOptiFine}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="OptiFine" VerticalAlignment="Center" />
+                    <TextBlock Text="OptiFine" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="forge">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="2">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconForge}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="Forge" VerticalAlignment="Center" />
+                    <TextBlock Text="Forge" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="neoforge">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="3">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconNeoForge}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="NeoForge" VerticalAlignment="Center" />
+                    <TextBlock Text="NeoForge" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="cleanroom">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="4">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconCleanroom}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="Cleanroom" VerticalAlignment="Center" />
+                    <TextBlock Text="Cleanroom" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="fabric">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="5">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconFabric}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="Fabric" VerticalAlignment="Center" />
+                    <TextBlock Text="Fabric" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="legacyfabric">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="6">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconLegacyFabric}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="Legacy Fabric" VerticalAlignment="Center" />
+                    <TextBlock Text="Legacy Fabric" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="quilt">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="7">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconQuilt}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="Quilt" VerticalAlignment="Center" />
+                    <TextBlock Text="Quilt" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="labymod">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="8">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconLabyMod}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="LabyMod" VerticalAlignment="Center" />
+                    <TextBlock Text="LabyMod" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-                <ComboBoxItem Tag="liteloader">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Viewbox Width="18" Height="18">
+                </ListBoxItem>
+                <ListBoxItem Tag="9">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Viewbox Width="22" Height="22">
                       <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource LoaderIconLiteLoader}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
                       </Canvas>
                     </Viewbox>
-                    <TextBlock Text="LiteLoader" VerticalAlignment="Center" />
+                    <TextBlock Text="LiteLoader" FontSize="13" VerticalAlignment="Center" />
                   </StackPanel>
-                </ComboBoxItem>
-              </ComboBox>
+                </ListBoxItem>
+              </ListBox>
+            </Border>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="InstallLoaderButton" Classes="v2Primary" Content="下一步"
+                      IsEnabled="False" Click="InstallLoader_Click" />
+              <Button Classes="v2Soft" Content="导入整合包" Click="ImportPack_Click" />
             </StackPanel>
-
-            <Button x:Name="InstallButton" Classes="v2Primary" Content="就装这个" IsEnabled="False"
-                    HorizontalAlignment="Stretch" Click="Install_Click" />
-            <ProgressBar x:Name="InstallBar" IsVisible="False" Height="3" />
-            <TextBlock x:Name="StatusText" Classes="status" Text="" />
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Row="1" Classes="v2Card" Padding="0" MaxHeight="300" VerticalAlignment="Top">
-          <Grid RowDefinitions="Auto,Auto,Auto">
-            <StackPanel Margin="14,12,14,10" Spacing="8">
-              <TextBlock x:Name="SummaryText" Classes="v2CardTitle" Text="0 个任务" TextWrapping="Wrap" />
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button Classes="v2Soft" Content="全部暂停或继续" Click="ToggleGate_Click" />
-                <Button Classes="v2Soft" Content="全都取消" Click="CancelAll_Click" />
-                <Button Classes="v2Ghost" Content="清掉完事的" Click="Clear_Click" />
-              </StackPanel>
-            </StackPanel>
-
-            <Border Grid.Row="1" Classes="v2Divider" />
-
-            <ScrollViewer Grid.Row="2" MaxHeight="180" HorizontalScrollBarVisibility="Disabled"
-                          VerticalScrollBarVisibility="Auto">
-              <ItemsControl x:Name="TaskList" Margin="12,10,12,12">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Classes="v2Inset" Margin="0,0,0,6" Padding="10,8">
-                      <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                          <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
-                                     Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1" Text="{Binding PercentText}" Classes="v2Mono" />
-                        </Grid>
-                        <ProgressBar Value="{Binding BarValue, Mode=OneWay}" Height="3" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                          <TextBlock Text="{Binding Stage}" Classes="v2Caption" TextWrapping="NoWrap"
-                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          <Button Grid.Column="1" Classes="v2Link" Content="取消" Click="CancelTask_Click" />
-                        </Grid>
-                      </StackPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
           </Grid>
-        </Border>
+        </Grid>
+
+      </Grid>
+
+      <!-- 右侧：安装详情 + 任务（只在 MC 本体页显示） -->
+      <ScrollViewer x:Name="McSidePanel" Grid.Column="1" Width="320" Margin="16,0,0,0"
+                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
+
+          <Border Classes="v2Card">
+            <StackPanel Spacing="12">
+              <StackPanel Spacing="2">
+                <TextBlock x:Name="SelectedTitle" Classes="v2CardTitle" FontSize="16" Text="未选择版本"
+                           Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SelectedSub" Classes="v2Mono" Text="—"
+                           Foreground="{DynamicResource TextSubBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <StackPanel Spacing="6">
+                <TextBlock Classes="v2Label" Text="加载器" />
+                <ComboBox x:Name="LoaderBox" Classes="v2Combo" HorizontalAlignment="Stretch"
+                          SelectedIndex="0" SelectionChanged="LoaderBox_SelectionChanged">
+                  <ComboBoxItem Tag="vanilla">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconMinecraft}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="原版（仅本体）" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="optifine">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconOptiFine}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="OptiFine" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="forge">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconForge}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Forge" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="neoforge">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconNeoForge}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="NeoForge" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="cleanroom">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconCleanroom}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Cleanroom" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="fabric">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconFabric}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Fabric" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="legacyfabric">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconLegacyFabric}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Legacy Fabric" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="quilt">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconQuilt}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Quilt" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="labymod">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconLabyMod}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="LabyMod" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                  <ComboBoxItem Tag="liteloader">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Viewbox Width="18" Height="18">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource LoaderIconLiteLoader}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" StrokeJoin="Round" />
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="LiteLoader" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ComboBoxItem>
+                </ComboBox>
+              </StackPanel>
+
+              <Button x:Name="InstallButton" Classes="v2Primary" Content="安装" IsEnabled="False"
+                      HorizontalAlignment="Stretch" Click="Install_Click" />
+              <Panel Height="4">
+                <ProgressBar x:Name="InstallBar" IsVisible="False" Height="4" />
+              </Panel>
+              <TextBlock x:Name="StatusText" Classes="status" Text="" MinHeight="32" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="1" Classes="v2Card" Padding="0" MaxHeight="300" VerticalAlignment="Top">
+            <Grid RowDefinitions="Auto,*">
+              <StackPanel Margin="16,14,16,10" Spacing="8">
+                <TextBlock x:Name="SummaryText" Classes="v2CardTitle" Text="任务 0，进行中 0，完成 0"
+                           TextWrapping="Wrap" />
+                <WrapPanel>
+                  <Button x:Name="GateButton" Classes="v2Soft" Content="暂停全部" Click="ToggleGate_Click"
+                          Margin="0,0,6,6" />
+                  <Button Classes="v2Soft" Content="取消全部" Click="CancelAll_Click"
+                          Margin="0,0,6,6" />
+                  <Button Classes="v2Ghost" Content="清除已完成" Click="Clear_Click"
+                          Margin="0,0,0,6" />
+                </WrapPanel>
+              </StackPanel>
+
+              <Border Grid.Row="1" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0">
+                <ScrollViewer MaxHeight="180" HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                  <ItemsControl x:Name="TaskList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1"
+                                Padding="16,10">
+                          <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                              <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                         Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding PercentText}" Classes="v2Mono" />
+                            </Grid>
+                            <ProgressBar Value="{Binding BarValue, Mode=OneWay}" Height="4" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                              <TextBlock Text="{Binding Stage}" Classes="v2Caption" TextWrapping="NoWrap"
+                                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <Button Grid.Column="1" Classes="v2Link" Content="取消" Click="CancelTask_Click" />
+                            </Grid>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Border>
+            </Grid>
+          </Border>
         </Grid>
       </ScrollViewer>
     </Grid>
