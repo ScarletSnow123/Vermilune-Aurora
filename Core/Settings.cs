@@ -135,8 +135,10 @@ public sealed class AppSettings
     /// <summary>界面动画帧率：30 / 60 / 120，重启后生效（WPF 动画时钟上限，高于屏幕刷新率没有意义）。</summary>
     public int UiFrameRate { get; set; } = 60;
 
-    /// <summary>动态壁纸帧率：15（省电）/ 30 / 60。</summary>
+    /// <summary>动态壁纸帧率：15（省电）/ 30 / 60；原生档不受这三个值限制。</summary>
     public int WallpaperFrameRate { get; set; } = 30;
+    /// <summary>动态壁纸帧率选择“原生”：视频/网页壁纸按抓帧上限运行，默认开启。</summary>
+    public bool WallpaperFrameRateNative { get; set; } = true;
 
     /// <summary>性能模式：关闭窗口透明/圆角，让 WPF 走硬件合成，动画更顺；重启后生效。</summary>
     public bool PerformanceMode { get; set; }

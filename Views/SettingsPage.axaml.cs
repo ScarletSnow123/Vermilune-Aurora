@@ -54,8 +54,10 @@ public partial class SettingsPage : UserControl
             foreach (var mode in radios.Where(r => r.Tag is "off" or "smooth" or "fancy"))
                 mode.IsChecked = string.Equals((string)mode.Tag!, Settings.AnimationMode, StringComparison.OrdinalIgnoreCase);
 
-            foreach (var wall in radios.Where(r => r.Tag is "15" or "30" or "60"))
-                wall.IsChecked = (string)wall.Tag! == Settings.WallpaperFrameRate.ToString();
+            foreach (var wall in radios.Where(r => r.Tag is "native" or "15" or "30" or "60"))
+                wall.IsChecked = Settings.WallpaperFrameRateNative
+                    ? (string)wall.Tag! == "native"
+                    : (string)wall.Tag! == Settings.WallpaperFrameRate.ToString();
 
             foreach (var source in radios.Where(r => r.Tag is "auto" or "official" or "bmclapi"))
                 source.IsChecked = string.Equals((string)source.Tag!, Settings.DownloadSource, StringComparison.OrdinalIgnoreCase);
@@ -925,7 +927,16 @@ public partial class SettingsPage : UserControl
     private void WallFps_Checked(object? sender, RoutedEventArgs e)
     {
         if (_loading || sender is not RadioButton { Tag: string tag }) return;
-        Settings.WallpaperFrameRate = int.Parse(tag);
+        if (tag == "native")
+        {
+            Settings.WallpaperFrameRateNative = true;
+        }
+        else if (int.TryParse(tag, out var fps))
+        {
+            Settings.WallpaperFrameRateNative = false;
+            Settings.WallpaperFrameRate = fps;
+        }
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyWallpaperFrameRate();
         Save();
     }
 

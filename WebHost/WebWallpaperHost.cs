@@ -13,7 +13,7 @@ namespace Vermilune.WebHost;
 /// </summary>
 public sealed class WebWallpaperHost : IDisposable
 {
-    private readonly int _fps;
+    private volatile int _fps;
     private readonly int _width;
     private readonly int _height;
     private Thread? _thread;
@@ -27,6 +27,9 @@ public sealed class WebWallpaperHost : IDisposable
         _width = Math.Max(320, width);
         _height = Math.Max(180, height);
     }
+
+    /// <summary>运行中调整抓帧帧率（设置里的“动态壁纸帧率”）。</summary>
+    public void SetFps(int fps) => _fps = Math.Clamp(fps, 5, 60);
 
     public void Start(string htmlPath)
     {
@@ -65,13 +68,12 @@ public sealed class WebWallpaperHost : IDisposable
                 view.Source = new Uri(htmlPath);
                 await Task.Delay(1200);
 
-                var interval = 1000.0 / _fps;
                 while (!_stopping)
                 {
                     using var stream = new MemoryStream();
                     await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, stream);
                     if (stream.Length > 0) FrameReady?.Invoke(stream.ToArray());
-                    await Task.Delay(TimeSpan.FromMilliseconds(interval));
+                    await Task.Delay(TimeSpan.FromMilliseconds(1000.0 / Math.Clamp(_fps, 5, 60)));
                 }
             }
             catch (Exception ex) { Console.WriteLine("web wallpaper: " + ex.Message); }

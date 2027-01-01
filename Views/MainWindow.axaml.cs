@@ -878,10 +878,20 @@ public partial class MainWindow : Window
 
     private Vermilune.WebHost.WebWallpaperHost? _webWallpaper;
 
+    private static int WallpaperFps()
+    {
+        var s = LauncherApp.I.Settings;
+        // 原生档：不按 15/30/60 限制；视频/网页按 60 帧抓帧，尽量保留源帧率
+        return s.WallpaperFrameRateNative ? 60 : Math.Clamp(s.WallpaperFrameRate, 5, 60);
+    }
+
+    /// <summary>设置里切换动态壁纸帧率时立即应用到正在播放的视频/网页壁纸。</summary>
+    public void ApplyWallpaperFrameRate() => _webWallpaper?.SetFps(WallpaperFps());
+
     private void StartWebWallpaper(string htmlPath, double opacity, int generation)
     {
         StopWebWallpaper();
-        var host = new Vermilune.WebHost.WebWallpaperHost(30,
+        var host = new Vermilune.WebHost.WebWallpaperHost(WallpaperFps(),
             (int)Math.Max(640, ClientSize.Width), (int)Math.Max(360, ClientSize.Height));
         var alpha = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
         host.FrameReady += bytes => _ = Task.Run(() =>

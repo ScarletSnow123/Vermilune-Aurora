@@ -454,10 +454,11 @@
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="动态壁纸帧率" />
-                      <TextBlock Classes="v2Caption" Text="当前版本未生效" />
+                      <TextBlock Classes="v2Caption" Text="原生不限制，最高 60 帧；也可限制为 15 / 30 / 60" />
                     </StackPanel>
                     <Border Grid.Column="1" Classes="v2SegGroup" VerticalAlignment="Center">
                       <StackPanel Orientation="Horizontal">
+                        <RadioButton Classes="v2Seg" GroupName="WallFps" Tag="native" Content="原生" Checked="WallFps_Checked" />
                         <RadioButton Classes="v2Seg" GroupName="WallFps" Tag="15" Content="15" Checked="WallFps_Checked" />
                         <RadioButton Classes="v2Seg" GroupName="WallFps" Tag="30" Content="30" Checked="WallFps_Checked" />
                         <RadioButton Classes="v2Seg" GroupName="WallFps" Tag="60" Content="60" Checked="WallFps_Checked" />
