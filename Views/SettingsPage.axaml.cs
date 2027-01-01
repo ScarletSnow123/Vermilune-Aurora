@@ -85,6 +85,8 @@ public partial class SettingsPage : UserControl
             BgOpacityText.Text = ((int)Math.Round(Settings.BackgroundImageOpacity * 100)) + "%";
             BgFilterSlider.Value = Math.Clamp(Settings.BackgroundFilterOpacity, 0, 100);
             BgFilterText.Text = ((int)Math.Round(Settings.BackgroundFilterOpacity)) + "%";
+            BgRightFilterSlider.Value = Math.Clamp(Settings.BackgroundFilterRightOpacity, 0, 100);
+            BgRightFilterText.Text = ((int)Math.Round(Settings.BackgroundFilterRightOpacity)) + "%";
             RandomBgCheck.IsChecked = Settings.RandomCustomBackground;
             SceneAnimatedCheck.IsChecked = Settings.WallpaperSceneAnimated;
             BgPathText.Text = string.IsNullOrWhiteSpace(Settings.BackgroundImage) || Settings.BackgroundImage == "none"
@@ -857,6 +859,16 @@ public partial class SettingsPage : UserControl
         Settings.BackgroundFilterOpacity = value;
         BgFilterText.Text = ((int)Math.Round(value)) + "%";
         (TopLevel.GetTopLevel(this) as MainWindow)?.SetBackdropFilter(value);
+        Save();
+    }
+
+    private void BgRightFilter_Changed(object? sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (!_ready || BgRightFilterSlider is null) return;
+        var value = Math.Clamp(BgRightFilterSlider.Value, 0, 100);
+        Settings.BackgroundFilterRightOpacity = value;
+        BgRightFilterText.Text = ((int)Math.Round(value)) + "%";
+        (TopLevel.GetTopLevel(this) as MainWindow)?.SetBackdropRightFilter(value);
         Save();
     }
 

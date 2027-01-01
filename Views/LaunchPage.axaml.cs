@@ -67,7 +67,6 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     public void SetAccountScrim(double filter)
     {
         _accountScrimFilter = Math.Clamp(filter, 0, 1);
-        UpdateAccountScrim();
     }
 
     private void UpdateAccountScrim()
@@ -96,13 +95,11 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         var legacy = false;
         try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
         if (AccountBlock is not null) AccountBlock.IsVisible = !legacy;
-        if (AccountScrim is not null) AccountScrim.IsVisible = !legacy;
         if (LegacyAccountCard is not null) LegacyAccountCard.IsVisible = legacy;
     }
 
     private void ApplyCompactLayout()
     {
-        UpdateAccountScrim();
         var narrow = Bounds.Width > 0 && Bounds.Width < 840;
         if (HomeBody is not null)
         {

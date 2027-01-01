@@ -128,6 +128,7 @@
 
       <!-- 主页渐变纸面：只在主页显示；页面容器在它上面 -->
       <Border x:Name="HomeScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
+      <Border x:Name="RightScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
 
       <!-- 开发者旧版模式：蓝图网格与角标；默认隐藏 -->
       <controls:BlueprintLayer x:Name="BlueprintLayer" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />

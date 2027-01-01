@@ -69,7 +69,7 @@
 
     <!-- 账号区背后的一层渐隐纸墨，跟着背景遮罩走；整页高，没有上下边线 -->
     <Border x:Name="AccountScrim" Grid.RowSpan="3" HorizontalAlignment="Right" Width="460"
-            IsHitTestVisible="False" />
+            IsHitTestVisible="False" IsVisible="False" />
 
     <!-- 顶部：终端标签 + 日期，都压在左侧纸面上 -->
     <StackPanel x:Name="TopBar" Grid.Row="0" Orientation="Horizontal" Spacing="12"

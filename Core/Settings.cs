@@ -106,8 +106,10 @@ public sealed class AppSettings
     public string BackgroundMode { get; set; } = "default"; // default | custom | wallpaper
     public string BackgroundImage { get; set; } = "";
     public double BackgroundImageOpacity { get; set; } = 0.34;
-    /// <summary>主页从左到右黑色渐变的过渡位置（0-100），0 靠左、100 靠右。</summary>
+    /// <summary>左侧黑色渐变的过渡位置（0-100），0 靠左、100 靠右。</summary>
     public double BackgroundFilterOpacity { get; set; } = 70;
+    /// <summary>右侧黑色渐变的过渡位置（0-100），0 靠右、100 靠左。</summary>
+    public double BackgroundFilterRightOpacity { get; set; } = 40;
     public bool RandomCustomBackground { get; set; } = true;
     /// <summary>场景类壁纸是否播放自带的低清 preview.gif；关闭时使用拆包高清静帧。</summary>
     public bool WallpaperSceneAnimated { get; set; }
@@ -290,6 +292,7 @@ public sealed class AppSettings
         FrpRemotePort = Math.Clamp(FrpRemotePort, 1, 65535);
         BackgroundImageOpacity = Math.Clamp(BackgroundImageOpacity, 0.0, 1.0);
         BackgroundFilterOpacity = Math.Clamp(BackgroundFilterOpacity, 0.0, 100.0);
+        BackgroundFilterRightOpacity = Math.Clamp(BackgroundFilterRightOpacity, 0.0, 100.0);
         CurseForgeApiKey = (CurseForgeApiKey ?? "").Trim();
         // 公开构建不再使用内部中转；清掉旧配置，避免残留地址返回 502。
         CurseForgeProxyUrl = "";
