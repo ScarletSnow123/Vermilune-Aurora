@@ -1071,6 +1071,9 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(dlt.ShowCommunityTab, DispatcherPriority.Loaded);
             dlt.RunCommunityTest();
         }
+        // 报错页再次切回来时重新扫一遍，已经修掉的 Mod 问题不该继续挂着
+        if (page is ErrorPage errorPage && errorPage.IsLoaded)
+            Dispatcher.UIThread.Post(errorPage.RefreshOnShow, DispatcherPriority.Background);
 
         // 切页后整页内容逐块淡入，见 PageReveal；启动首屏等主窗口显示后再播
         PageHost.Opacity = 1;

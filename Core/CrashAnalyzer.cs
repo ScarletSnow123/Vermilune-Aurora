@@ -103,7 +103,9 @@ public static class CrashAnalyzer
             "请先移除最近安装的 Mod，核对它与 Minecraft 及加载器版本是否匹配；不要混装 OptiFine 与 Sodium。",
             @"Mixin apply failed|Critical injection failure|MixinApplyError");
 
-        AddPattern(findings, all, "LINKAGE", ModIssueSeverity.Critical,
+        // Mixin 的 "Error loading class: xxx (ClassNotFoundException)" 是可选兼容类的正常探测，游戏照常启动，不能算调用了坏类
+        var linkageText = Regex.Replace(all, @"(?m)^.*Error loading class:.*$", "");
+        AddPattern(findings, linkageText, "LINKAGE", ModIssueSeverity.Critical,
             @"NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|IncompatibleClassChangeError|AbstractMethodError|NoSuchFieldError",
             "调用了不存在的类或方法",
             "某 Mod 调用了不存在的类或方法，通常因 Mod 与游戏、加载器或前置版本不匹配。",
@@ -175,7 +177,7 @@ public static class CrashAnalyzer
         }
 
         AddPattern(findings, all, "GRAPHICS", ModIssueSeverity.Warning,
-            @"GLFW error|Failed to create window|Pixel format not accelerated|The driver does not appear to support OpenGL|EXCEPTION_ACCESS_VIOLATION|nvoglv|atio6axx|ig\d+icd|OpenGL (?:error|failed|context)",
+            @"GLFW error|Failed to create window|Pixel format not accelerated|The driver does not appear to support OpenGL|EXCEPTION_ACCESS_VIOLATION|OpenGL (?:error|failed)|Failed to (?:initialize|create|start).*OpenGL|Could not initialize OpenGL",
             "显卡或 OpenGL 初始化失败",
             "无法创建窗口或图形上下文，可能因显卡驱动、远程桌面、双显卡或渲染 Mod。",
             "请更新显卡驱动，笔记本切换独显，避免使用远程桌面；暂时禁用 OptiFine、Sodium 等渲染 Mod。",
@@ -273,6 +275,9 @@ public static class CrashAnalyzer
             }
         }
 
+        // 记一下日志本身有没有扫出东西：没有崩溃、也没有日志报错时，就不必把“日志里出现过名字的 Mod”当成提示挂上去
+        var logFindingCount = findings.Count;
+
         // Mod 目录扫描
         ModScanReport? mods = null;
         if (includeMods)
@@ -282,7 +287,7 @@ public static class CrashAnalyzer
                 mods = ModScanner.Scan(Path.Combine(gameDir, "mods"), loader, mcVersion);
                 foreach (var issue in mods.Issues.Where(i => i.Severity == ModIssueSeverity.Critical).Take(20))
                 {
-                    if (findings.Any(f => f.Code == issue.Code && f.Title == issue.Title)) continue;
+                    if (findings.Any(f => f.Title == issue.Title && f.Detail == issue.Detail)) continue;
                     findings.Add(new CrashFinding
                     {
                         Severity = issue.Severity,
@@ -309,7 +314,7 @@ public static class CrashAnalyzer
             }
         }
         suspected = suspected.Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
-        if (suspected.Count > 0)
+        if (suspected.Count > 0 && (hasCrash || logFindingCount > 0))
         {
             findings.Insert(0, new CrashFinding
             {
@@ -353,9 +358,14 @@ public static class CrashAnalyzer
             });
         }
 
+        // 同一问题可能从日志和 Mod 扫描各来一遍，按内容再兜底去重一次
+        findings = findings.GroupBy(f => (f.Code, f.Title, f.Detail)).Select(g => g.First()).ToList();
+
         var summary = hasCrash
             ? (findings.FirstOrDefault(f => f.Severity == ModIssueSeverity.Critical)?.Title ?? "已确认崩溃，原因未识别")
-            : (findings.Count > 0 ? findings[0].Title : "未找到崩溃记录");
+            : (findings.FirstOrDefault(f => f.Severity == ModIssueSeverity.Critical)?.Title
+               ?? findings.FirstOrDefault(f => f.Severity == ModIssueSeverity.Warning)?.Title
+               ?? "未找到崩溃记录");
         if (hasCrash && !string.IsNullOrEmpty(description)) summary = description;
 
         return new CrashAnalysis

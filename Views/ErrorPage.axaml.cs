@@ -31,13 +31,21 @@ public partial class ErrorPage : UserControl
     private string _filter = "all";
     private string _search = "";
     private bool _expandAll;
+    private bool _shown;
 
     public ErrorPage()
     {
         InitializeComponent();
-        Loaded += (_, _) => Reload();
+        Loaded += (_, _) => { _shown = true; Reload(); };
         Unloaded += (_, _) => _cts?.Cancel();
         SizeChanged += (_, _) => ResetScrolls();
+    }
+
+    /// <summary>报错页每次重新显示都重新扫一遍，别把用户已经修掉的问题继续挂在那儿。</summary>
+    public void RefreshOnShow()
+    {
+        if (!_shown || _version is null) return;
+        _ = AnalyzeAsync();
     }
 
     private void Reload()

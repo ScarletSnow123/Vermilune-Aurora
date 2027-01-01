@@ -37,6 +37,7 @@ public sealed class ModInfo
     public bool Bundled { get; set; }
     public List<ModDependency> Depends { get; init; } = new();
     public List<string> Breaks { get; init; } = new();
+    public Dictionary<string, string> BreakRanges { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> Provides { get; init; } = new();
     public string MinecraftRange { get; init; } = "";
     public string Display => string.IsNullOrEmpty(Name) ? FileName : Name;
@@ -209,21 +210,41 @@ public static class ModScanner
             }
         }
 
-        // Mod 自己声明会与之冲突的 ID
+        // Mod 自己声明会与之冲突的 ID；两边互相声明时只算一条，文件合并进去
+        var activeById = active.Where(m => !string.IsNullOrEmpty(m.Id))
+            .GroupBy(m => m.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var seenBreaks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var mod in active)
         {
             foreach (var other in mod.Breaks.Where(x => !string.IsNullOrEmpty(x) && !builtIn.Contains(x)))
             {
                 if (!enabledIds.Contains(other)) continue;
+                var first = string.Compare(mod.Id, other, StringComparison.OrdinalIgnoreCase) <= 0 ? mod.Id : other;
+                var second = string.Equals(first, mod.Id, StringComparison.OrdinalIgnoreCase) ? other : mod.Id;
+                if (!seenBreaks.Add(first + "|" + second)) continue;
+                activeById.TryGetValue(other, out var otherMod);
+                var range = mod.BreakRanges.TryGetValue(other, out var declaredRange) ? declaredRange : "";
+                if (!BreakRangeMatches(otherMod, range)) continue;
+                var reverseRange = "";
+                if (otherMod is not null && otherMod.BreakRanges.TryGetValue(mod.Id, out var rr)) reverseRange = rr;
+                var mutual = otherMod is not null &&
+                             otherMod.Breaks.Any(x => string.Equals(x, mod.Id, StringComparison.OrdinalIgnoreCase)) &&
+                             BreakRangeMatches(mod, reverseRange);
+                var files = new List<string> { mod.FilePath };
+                if (otherMod is not null && !string.Equals(otherMod.FilePath, mod.FilePath, StringComparison.OrdinalIgnoreCase))
+                    files.Add(otherMod.FilePath);
                 report.Issues.Add(new ModIssue
                 {
                     Severity = ModIssueSeverity.Critical,
                     Code = "MOD_BREAKS",
-                    Title = $"Mod 声明不兼容：{mod.Id} 与 {other}",
-                    Detail = $"检测到 {mod.Display} 声明与 {other} 不兼容。",
+                    Title = $"Mod 声明不兼容：{first} 与 {second}",
+                    Detail = mutual
+                        ? $"检测到 {first} 与 {second} 互相声明不兼容。"
+                        : $"检测到 {mod.Display} 声明与 {second} 不兼容。",
                     Suggestion = "移除其中一个，或寻找兼容版本。",
-                    Files = new List<string> { mod.FilePath },
-                    ModIds = new List<string> { mod.Id, other }
+                    Files = files,
+                    ModIds = new List<string> { first, second }
                 });
             }
         }
@@ -278,6 +299,14 @@ public static class ModScanner
         {
             using var zip = ZipFile.OpenRead(path);
             var mod = ParseZip(zip, path, enabled, null, preferred);
+            var hasRootMeta = zip.GetEntry("fabric.mod.json") is not null ||
+                              zip.GetEntry("quilt.mod.json") is not null ||
+                              zip.GetEntry("META-INF/mods.toml") is not null ||
+                              zip.GetEntry("META-INF/neoforge.mods.toml") is not null ||
+                              zip.GetEntry("mcmod.info") is not null ||
+                              zip.GetEntry("META-INF/mcmod.info") is not null;
+            // 根目录明明有元数据却读不出来时，不要拿内嵌 jar 的 ID 顶替（会把 Sodium 认成 fabric-api-base）
+            if (mod is null && hasRootMeta) return null;
             var provided = new List<string>();
             foreach (var entry in zip.Entries.Where(e =>
                          (e.FullName.StartsWith("META-INF/jars/", StringComparison.OrdinalIgnoreCase) ||
@@ -365,9 +394,9 @@ public static class ModScanner
     {
         try
         {
-            var root = JsonNode.Parse(json) as JsonObject;
+            var root = JsonNode.Parse(SanitizeJson(json)) as JsonObject;
             if (root is null) return null;
-            var id = root["id"]?.GetValue<string>() ?? "";
+            var id = JStr(root["id"]);
             if (string.IsNullOrEmpty(id)) return null;
             var deps = new List<ModDependency>();
             if (root["depends"] is JsonObject d)
@@ -383,18 +412,25 @@ public static class ModScanner
                 }
             }
             var breaks = new List<string>();
+            var breakRanges = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (root["breaks"] is JsonObject b)
-                foreach (var kv in b) breaks.Add(kv.Key);
+            {
+                foreach (var kv in b)
+                {
+                    breaks.Add(kv.Key);
+                    breakRanges[kv.Key] = JRange(kv.Value);
+                }
+            }
             return new ModInfo
             {
                 FilePath = path,
                 FileName = Path.GetFileName(path),
                 Id = id,
-                Name = root["name"]?.GetValue<string>() ?? id,
-                Version = root["version"]?.GetValue<string>() ?? "",
-                Description = root["description"]?.GetValue<string>() ?? "",
+                Name = JStr(root["name"], id),
+                Version = JStr(root["version"]),
+                Description = JStr(root["description"]),
                 Authors = JoinAuthors(root["authors"]),
-                Environment = root["environment"]?.GetValue<string>() ?? "",
+                Environment = JStr(root["environment"]),
                 Loader = "Fabric",
                 Enabled = enabled,
                 Size = TrySize(path),
@@ -402,6 +438,7 @@ public static class ModScanner
                 Bundled = parent is not null,
                 Depends = deps,
                 Breaks = breaks,
+                BreakRanges = breakRanges,
                 MinecraftRange = deps.FirstOrDefault(x => x.ModId == "minecraft")?.Range ?? ""
             };
         }
@@ -412,9 +449,9 @@ public static class ModScanner
     {
         try
         {
-            var root = JsonNode.Parse(json) as JsonObject;
+            var root = JsonNode.Parse(SanitizeJson(json)) as JsonObject;
             var loader = root?["quilt_loader"] as JsonObject;
-            var id = loader?["id"]?.GetValue<string>() ?? "";
+            var id = JStr(loader?["id"]);
             if (string.IsNullOrEmpty(id)) return null;
             var deps = new List<ModDependency>();
             if (loader?["depends"] is JsonArray arr)
@@ -434,9 +471,9 @@ public static class ModScanner
                 FilePath = path,
                 FileName = Path.GetFileName(path),
                 Id = id,
-                Name = meta?["name"]?.GetValue<string>() ?? id,
-                Version = loader?["version"]?.GetValue<string>() ?? "",
-                Description = meta?["description"]?.GetValue<string>() ?? "",
+                Name = JStr(meta?["name"], id),
+                Version = JStr(loader?["version"]),
+                Description = JStr(meta?["description"]),
                 Authors = "",
                 Environment = "",
                 Loader = "Quilt",
@@ -485,6 +522,7 @@ public static class ModScanner
             var main = result.Mods[0];
             var depends = new List<ModDependency>();
             var breaks = new List<string>();
+            var breakRanges = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in result.Dependencies)
             {
                 var depId = d.GetValueOrDefault("modId", "");
@@ -502,6 +540,7 @@ public static class ModScanner
                     type.Equals("discouraged", StringComparison.OrdinalIgnoreCase))
                 {
                     breaks.Add(depId);
+                    breakRanges[depId] = range;
                     continue;
                 }
 
@@ -530,6 +569,7 @@ public static class ModScanner
                 Bundled = parent is not null,
                 Depends = depends,
                 Breaks = breaks,
+                BreakRanges = breakRanges,
                 MinecraftRange = result.Dependencies.FirstOrDefault(d => d.GetValueOrDefault("modId") == "minecraft")?.GetValueOrDefault("versionRange", "") ?? ""
             };
         }
@@ -570,10 +610,68 @@ public static class ModScanner
         catch { return null; }
     }
 
+    private static string JStr(JsonNode? node, string fallback = "")
+        => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : fallback;
+
+    private static string JRange(JsonNode? node)
+    {
+        if (node is JsonValue v && v.TryGetValue<string>(out var s)) return s ?? "";
+        if (node is JsonArray arr)
+            return string.Join("|", arr.Select(x => x is JsonValue av && av.TryGetValue<string>(out var sx) ? sx : "")
+                .Where(x => !string.IsNullOrWhiteSpace(x)));
+        return "";
+    }
+
+    /// <summary>声明不兼容通常带版本范围（例如 sodium 只排斥 iris &lt;1.8.7）。已装版本不在范围里就不算冲突。</summary>
+    private static bool BreakRangeMatches(ModInfo? other, string range)
+    {
+        var parts = (range ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0) return true;
+        if (parts.Any(p => p == "*")) return true;
+        if (other is null || string.IsNullOrWhiteSpace(other.Version)) return false;
+        return parts.Any(p => VersionRange.Matches(other.Version, p));
+    }
+
+    /// <summary>有些 Mod 的 fabric.mod.json 在 description 里塞了裸换行；先转义再解析，免得整包被当成读不出来。</summary>
+    private static string SanitizeJson(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return json;
+        var sb = new StringBuilder(json.Length + 16);
+        var inString = false;
+        var escaped = false;
+        foreach (var c in json)
+        {
+            if (inString)
+            {
+                if (escaped) { escaped = false; sb.Append(c); continue; }
+                if (c == '\\') { escaped = true; sb.Append(c); continue; }
+                if (c == '"') { inString = false; sb.Append(c); continue; }
+                if (c == '\n') { sb.Append("\\n"); continue; }
+                if (c == '\r') { sb.Append("\\r"); continue; }
+                if (c == '\t') { sb.Append("\\t"); continue; }
+                if (c < 0x20) { sb.Append("\\u").Append(((int)c).ToString("x4")); continue; }
+                sb.Append(c);
+                continue;
+            }
+            if (c == '"') inString = true;
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
     private static string JoinAuthors(JsonNode? node)
     {
-        if (node is JsonArray arr) return string.Join(", ", arr.Select(x => x?.GetValue<string>() ?? "").Where(x => x.Length > 0));
-        return node?.ToString() ?? "";
+        if (node is JsonArray arr)
+        {
+            return string.Join(", ", arr.Select(x => x switch
+            {
+                JsonValue v when v.TryGetValue<string>(out var s) => s,
+                JsonObject o => JStr(o["name"]),
+                _ => ""
+            }).Where(x => !string.IsNullOrEmpty(x)));
+        }
+        if (node is JsonObject obj) return JStr(obj["name"]);
+        return JStr(node);
     }
 
     private static long TrySize(string path)
