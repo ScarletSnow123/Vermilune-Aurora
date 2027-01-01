@@ -206,6 +206,7 @@ public sealed class AppSettings
     public string CustomStroke { get; set; } = "#22000000";
     public string CustomStrokeStrong { get; set; } = "#3D000000";
     public string CustomBarBg { get; set; } = "#FFFFFF";
+    public string CustomTopBarBg { get; set; } = "#ECEBE5";
     public string CustomBackdropTint { get; set; } = "#B3FFFFFF";
     public string CustomTitleText { get; set; } = "#1B2126";
     public string CustomSubText { get; set; } = "#566269";
@@ -253,6 +254,7 @@ public sealed class AppSettings
         CustomStroke = ColorOr(CustomStroke, "#22000000");
         CustomStrokeStrong = ColorOr(CustomStrokeStrong, "#3D000000");
         CustomBarBg = ColorOr(CustomBarBg, "#FFFFFF");
+        CustomTopBarBg = ColorOr(CustomTopBarBg, "#ECEBE5");
         CustomBackdropTint = ColorOr(CustomBackdropTint, "#B3FFFFFF");
         CustomTitleText = ColorOr(CustomTitleText, "#1B2126");
         CustomSubText = ColorOr(CustomSubText, "#566269");

@@ -350,23 +350,11 @@ public partial class MainWindow : Window
         // 渐变层负责遮罩；不再用固定深色蒙版把非主页的背景盖住
         if (BackdropTint is not null) BackdropTint.Opacity = 0.0;
 
-        var black = Color.FromRgb(7, 8, 9);
         var legacy = false;
         try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
-        Color c;
-        if (legacy)
-        {
-            c = black;
-        }
-        else if (ThemeService.Mode == "custom")
-        {
-            // 自定义模式：用“自定义配色 → 背景遮罩”的颜色，跟随取色器实时生效
-            c = TryColor(LauncherApp.I.Settings.CustomBackdropTint, "#D9F5F5F3");
-        }
-        else
-        {
-            c = ThemeService.IsLightVariant ? TryColor(ThemeService.EffectivePalette.WindowBg, "#F5F5F3") : black;
-        }
+        // 遮罩自动跟随边栏颜色：深色=墨黑、浅色=浅灰、自定义=自定义边栏背景色
+        var maskHex = legacy ? "#0C0D0E" : ThemeService.RailColors.Background;
+        var c = TryColor(maskHex, "#0C0D0E");
         byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
 
         // 导轨最宽 200px；左遮罩在导轨下方保持实底，避免边栏/遮罩接缝和展开时内容忽然变亮
@@ -693,6 +681,7 @@ public partial class MainWindow : Window
         // 当前项用侧栏同色系的轻微抬升块 + 底部强调色细线，不再反白或整块铺色
         var railColor = TryColor(railBg, "#171819");
         var railDark = (0.2126 * railColor.R + 0.7152 * railColor.G + 0.0722 * railColor.B) / 255.0 < 0.55;
+        SetResourceColor("RailBorderBrush", railDark ? "#26FFFFFF" : "#26000000", "#26FFFFFF");
         if (legacy)
         {
             // 旧版终末地风格：当前项恢复信号黄整块
@@ -706,6 +695,8 @@ public partial class MainWindow : Window
         }
         if (BlueprintLayer is not null) BlueprintLayer.IsVisible = legacy;
         RailVersionLabel.Foreground = new SolidColorBrush(TryColor(railText, "#F5F5F3"));
+        // 遮罩颜色跟随边栏；边栏取色后同步刷新遮罩
+        ApplyHomeChrome();
     }
 
     private static void SetResourceColor(string key, string hex, string fallback)

@@ -121,10 +121,11 @@ public static class ThemeService
         if (s.UiThemeMode != "custom" || s.ThemeCustomSeeded) return false;
 
         s.ThemeCustomSeeded = true;
-        s.RailBackground = "#171819";
-        s.RailTextColor = "#F5F5F3";
-        s.RailIconColor = "#F5F5F3";
+        s.RailBackground = "#ECEBE5";
+        s.RailTextColor = "#171819";
+        s.RailIconColor = "#171819";
         s.RailOpacity = 1.0;
+        s.CustomTopBarBg = "#ECEBE5";
         LauncherApp.I.Save();
         return true;
     }
@@ -150,9 +151,10 @@ public static class ThemeService
         s.CustomSplashBg = d.SplashBg;
         s.CustomSplashTitle = d.SplashTitle;
         s.CustomSplashText = d.SplashText;
-        s.RailBackground = "#171819";
-        s.RailTextColor = "#F5F5F3";
-        s.RailIconColor = "#F5F5F3";
+        s.CustomTopBarBg = "#ECEBE5";
+        s.RailBackground = "#ECEBE5";
+        s.RailTextColor = "#171819";
+        s.RailIconColor = "#171819";
         s.RailOpacity = 1.0;
         s.ThemeCustomSeeded = true;
         LauncherApp.I.Save();
@@ -170,14 +172,42 @@ public static class ThemeService
         // 选中态跟主题走：用 Surface3 抬升块 + 正文色；开发者旧版模式恢复信号黄选中块
         var legacy = false;
         try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
-        // 顶栏/边栏/底栏：浅色模式用浅底深字；旧版终末地模式保持黑底黄块
-        var chromeLight = IsLightVariant && !legacy;
-        SetBrush("ChromeBgBrush", chromeLight ? "#ECEBE5" : "#171819");
-        SetBrush("ChromeFgBrush", chromeLight ? "#171819" : "#F5F5F3");
-        SetBrush("ChromeSubBrush", chromeLight ? "#4E5254" : "#B8BAB8");
-        SetBrush("ChromeMutedBrush", chromeLight ? "#7B7E7E" : "#8B8E8E");
-        SetBrush("ChromeBorderBrush", chromeLight ? "#26000000" : "#3DFFFFFF");
-        SetBrush("ChromeHoverBrush", chromeLight ? "#DCDBD4" : "#2A2B2D");
+        // 顶栏 / 底栏：深色用墨黑，浅色用浅底；自定义模式各用取色器里的颜色，文字自动取对比色
+        string topBg;
+        string bottomBg;
+        if (legacy) { topBg = "#171819"; bottomBg = "#171819"; }
+        else if (Mode == "custom")
+        {
+            topBg = string.IsNullOrWhiteSpace(Current.CustomTopBarBg) ? "#ECEBE5" : Current.CustomTopBarBg;
+            bottomBg = string.IsNullOrWhiteSpace(Current.CustomBarBg) ? "#ECEBE5" : Current.CustomBarBg;
+        }
+        else { topBg = IsLightVariant ? "#ECEBE5" : "#171819"; bottomBg = topBg; }
+
+        var topLight = Luminance(topBg) > 0.55;
+        var topFg = topLight ? "#171819" : "#F5F5F3";
+        var topSub = topLight ? "#4E5254" : "#B8BAB8";
+        var topMuted = topLight ? "#7B7E7E" : "#8B8E8E";
+        var topBorder = topLight ? "#26000000" : "#3DFFFFFF";
+        var topHover = topLight ? "#DCDBD4" : "#2A2B2D";
+        SetBrush("TopBarBgBrush", topBg);
+        SetBrush("TopBarFgBrush", topFg);
+        SetBrush("TopBarSubBrush", topSub);
+        SetBrush("TopBarMutedBrush", topMuted);
+        SetBrush("TopBarBorderBrush", topBorder);
+        SetBrush("TopBarHoverBrush", topHover);
+        // Chrome* 仍作为通用顶栏别名
+        SetBrush("ChromeBgBrush", topBg);
+        SetBrush("ChromeFgBrush", topFg);
+        SetBrush("ChromeSubBrush", topSub);
+        SetBrush("ChromeMutedBrush", topMuted);
+        SetBrush("ChromeBorderBrush", topBorder);
+        SetBrush("ChromeHoverBrush", topHover);
+
+        var bottomLight = Luminance(bottomBg) > 0.55;
+        SetBrush("BottomBarBgBrush", bottomBg);
+        SetBrush("BottomBarFgBrush", bottomLight ? "#171819" : "#F5F5F3");
+        SetBrush("BottomBarSubBrush", bottomLight ? "#4E5254" : "#B8BAB8");
+        SetBrush("BottomBarMutedBrush", bottomLight ? "#7B7E7E" : "#8B8E8E");
         SetBrush("SelectBgBrush", legacy ? "#FFEF00" : p.Surface3);
         SetBrush("SelectFgBrush", legacy ? "#171819" : p.BodyText);
         SetBrush("ListSelectedBgBrush", legacy ? "#26FFEF00" : p.Surface3);
@@ -233,7 +263,7 @@ public static class ThemeService
                 ["windowBg"] = s.CustomWindowBg, ["surface"] = s.CustomSurface,
                 ["surface2"] = s.CustomSurface2, ["surface3"] = s.CustomSurface3,
                 ["stroke"] = s.CustomStroke, ["strokeStrong"] = s.CustomStrokeStrong,
-                ["barBg"] = s.CustomBarBg, ["backdropTint"] = s.CustomBackdropTint,
+                ["barBg"] = s.CustomBarBg, ["topBarBg"] = s.CustomTopBarBg, ["backdropTint"] = s.CustomBackdropTint,
                 ["titleText"] = s.CustomTitleText, ["subText"] = s.CustomSubText,
                 ["bodyText"] = s.CustomBodyText, ["mutedText"] = s.CustomMutedText,
                 ["logBg"] = s.CustomLogBg, ["logText"] = s.CustomLogText,
@@ -265,6 +295,7 @@ public static class ThemeService
             s.CustomStroke = Get("stroke", s.CustomStroke);
             s.CustomStrokeStrong = Get("strokeStrong", s.CustomStrokeStrong);
             s.CustomBarBg = Get("barBg", s.CustomBarBg);
+            s.CustomTopBarBg = Get("topBarBg", s.CustomTopBarBg);
             s.CustomBackdropTint = Get("backdropTint", s.CustomBackdropTint);
             s.CustomTitleText = Get("titleText", s.CustomTitleText);
             s.CustomSubText = Get("subText", s.CustomSubText);

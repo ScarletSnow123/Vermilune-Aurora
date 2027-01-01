@@ -413,7 +413,7 @@
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="Button.chrome:pointerover /template/ Border#Bd">
-    <Setter Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+    <Setter Property="Background" Value="{DynamicResource TopBarHoverBrush}" />
   </Style>
   <Style Selector="Button.chrome.close:pointerover /template/ Border#Bd">
     <Setter Property="Background" Value="#C43A2F" />

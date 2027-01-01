@@ -205,7 +205,7 @@
                   <Border Classes="v2Row">
                     <StackPanel Spacing="8">
                       <TextBlock Classes="v2SettingName" Text="基础配色" />
-                      <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8"
+                      <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8"
                             MaxWidth="520">
                         <StackPanel Spacing="4">
                           <TextBlock Classes="fieldMeta" Text="窗口背景" />
@@ -236,8 +236,12 @@
                           <ColorPicker x:Name="TCBarBg" Tag="CustomBarBg" Height="28" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
                         </StackPanel>
                         <StackPanel Spacing="4" Grid.Row="1" Grid.Column="3">
-                          <TextBlock Classes="fieldMeta" Text="背景遮罩" />
-                          <ColorPicker x:Name="TCBackdrop" Tag="CustomBackdropTint" Height="28" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                          <TextBlock Classes="fieldMeta" Text="顶栏" />
+                          <ColorPicker x:Name="TCTopBar" Tag="CustomTopBarBg" Height="28" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
+                        </StackPanel>
+                        <StackPanel Spacing="4" Grid.Row="2">
+                          <TextBlock Classes="fieldMeta" Text="边栏" />
+                          <ColorPicker x:Name="TCRailBg" Tag="RailBackground" Height="28" HorizontalAlignment="Stretch" ColorChanged="ThemeColor_Changed" />
                         </StackPanel>
                       </Grid>
                     </StackPanel>

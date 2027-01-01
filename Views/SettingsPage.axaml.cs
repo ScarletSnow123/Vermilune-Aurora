@@ -331,6 +331,8 @@ public partial class SettingsPage : UserControl
             case "CustomStroke": s.CustomStroke = hex; break;
             case "CustomStrokeStrong": s.CustomStrokeStrong = hex; break;
             case "CustomBarBg": s.CustomBarBg = hex; break;
+            case "CustomTopBarBg": s.CustomTopBarBg = hex; break;
+            case "RailBackground": s.RailBackground = hex; break;
             case "CustomBackdropTint": s.CustomBackdropTint = hex; break;
             case "CustomTitleText": s.CustomTitleText = hex; break;
             case "CustomSubText": s.CustomSubText = hex; break;
@@ -354,7 +356,8 @@ public partial class SettingsPage : UserControl
         TCStroke.Color = TryColor(s.CustomStroke, "#26000000");
         TCStrokeStrong.Color = TryColor(s.CustomStrokeStrong, "#4D171819");
         TCBarBg.Color = TryColor(s.CustomBarBg, "#ECEBE5");
-        TCBackdrop.Color = TryColor(s.CustomBackdropTint, "#D9F5F5F3");
+        TCTopBar.Color = TryColor(s.CustomTopBarBg, "#ECEBE5");
+        TCRailBg.Color = TryColor(s.RailBackground, "#ECEBE5");
         TCTitle.Color = TryColor(s.CustomTitleText, "#171819");
         TCSub.Color = TryColor(s.CustomSubText, "#4E5254");
         TCBody.Color = TryColor(s.CustomBodyText, "#171819");
@@ -523,6 +526,16 @@ public partial class SettingsPage : UserControl
     {
         if (_loading || !_ready || sender is not ColorPicker { Tag: string tag } picker) return;
         SetCustom(Settings, tag, Hex(picker.Color));
+        if (tag == "RailBackground")
+        {
+            _loading = true;
+            try
+            {
+                RailBgBox.Text = Settings.RailBackground;
+                RailBgPicker.Color = TryColor(Settings.RailBackground, "#ECEBE5");
+            }
+            finally { _loading = false; }
+        }
         ApplyGlobalTheme();
         Save();
     }
@@ -624,6 +637,9 @@ public partial class SettingsPage : UserControl
         RailBgBox.Text = Settings.RailBackground;
         RailTextBox.Text = Settings.RailTextColor;
         RailIconBox.Text = Settings.RailIconColor;
+        _loading = true;
+        try { TCRailBg.Color = TryColor(Settings.RailBackground, "#ECEBE5"); }
+        finally { _loading = false; }
         (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
         Save();
     }
