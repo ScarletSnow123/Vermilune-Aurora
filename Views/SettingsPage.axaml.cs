@@ -502,10 +502,10 @@ public partial class SettingsPage : UserControl
     {
         var legacy = false;
         try { legacy = Settings.LegacyEndfieldUi; } catch { }
-        // 深色、自定义（无论深浅）和旧版终末地模式都可调；纯浅色模式隐藏
-        var show = ThemeService.Mode != "light" || legacy;
-        if (BgLeftMaskRow is not null) BgLeftMaskRow.IsVisible = show;
-        if (BgRightMaskRow is not null) BgRightMaskRow.IsVisible = show;
+        // 所有模式都开放遮罩位置自定义（浅色模式使用纸色渐变）
+        _ = legacy;
+        if (BgLeftMaskRow is not null) BgLeftMaskRow.IsVisible = true;
+        if (BgRightMaskRow is not null) BgRightMaskRow.IsVisible = true;
     }
 
     private void ThemeMode_Checked(object? sender, RoutedEventArgs e)

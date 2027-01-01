@@ -414,7 +414,7 @@
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="左侧遮罩" />
-                      <TextBlock Classes="v2Caption" Text="黑色渐变过渡位置，0 靠左，100 靠右" />
+                      <TextBlock Classes="v2Caption" Text="渐变过渡位置，0 靠左，100 靠右" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                       <Slider x:Name="BgFilterSlider" Minimum="0" Maximum="100" ValueChanged="BgFilter_Changed" Width="200" />
@@ -426,7 +426,7 @@
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="右侧遮罩" />
-                      <TextBlock Classes="v2Caption" Text="黑色渐变过渡位置，0 靠右，100 靠左" />
+                      <TextBlock Classes="v2Caption" Text="渐变过渡位置，0 靠右，100 靠左" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                       <Slider x:Name="BgRightFilterSlider" Minimum="0" Maximum="100" ValueChanged="BgRightFilter_Changed" Width="200" />
