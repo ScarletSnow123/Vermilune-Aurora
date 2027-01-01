@@ -13,8 +13,6 @@
     <StackPanel>
 
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="14,12,10,0">
-        <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Top"
-                Margin="0,5,0,0" />
         <StackPanel Grid.Column="1" Spacing="2">
           <TextBlock Classes="fieldKicker" Text="UPDATE" />
           <TextBlock x:Name="TitleText" FontFamily="{DynamicResource DisplayFont}" FontSize="18"

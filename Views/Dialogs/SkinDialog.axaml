@@ -17,7 +17,6 @@
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,16,14,12">
         <StackPanel Spacing="4">
           <StackPanel Orientation="Horizontal" Spacing="7">
-            <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
             <TextBlock Classes="fieldKicker" Text="SKIN" VerticalAlignment="Center" />
           </StackPanel>
           <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="选择皮肤" />

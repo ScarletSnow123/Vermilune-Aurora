@@ -31,31 +31,32 @@
     <Style Selector="Button.homeQuick:pointerover">
       <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
     </Style>
-    <Style Selector="Button.cardAction">
+    <Style Selector="Button.accountLink">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Padding" Value="8,9" />
-      <Setter Property="FontSize" Value="12.5" />
-      <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="Button.cardAction:pointerover /template/ Border#Bd">
+    <Style Selector="Button.accountLink:pointerover /template/ Border#Bd">
       <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
     </Style>
-    <Style Selector="Button.cardAction:pointerover">
+    <Style Selector="Button.accountLink:pointerover">
       <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
     </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,*,Auto">
 
+    <!-- 账号区背后的一层渐隐纸墨，跟着背景遮罩走；整页高，没有上下边线 -->
+    <Border x:Name="AccountScrim" Grid.RowSpan="3" HorizontalAlignment="Right" Width="400"
+            IsHitTestVisible="False" />
+
     <!-- 顶部：终端标签 + 日期，都压在左侧纸面上 -->
     <StackPanel x:Name="TopBar" Grid.Row="0" Orientation="Horizontal" Spacing="12"
                 Margin="40,22,40,0" Opacity="0">
-      <Border Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
       <TextBlock Classes="fieldKicker" Text="启动终端" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
       <TextBlock Text="{Binding DateText}" FontFamily="{StaticResource MonoFont}" FontSize="10.5"
                  Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
@@ -150,47 +151,34 @@
         </StackPanel>
       </Grid>
 
-      <!-- 右：操作员证，深墨块 + 强调色偏移硬阴影 -->
-      <Grid Grid.Column="1" VerticalAlignment="Center">
-        <Border Background="{DynamicResource SignalBrush}" Margin="6,6,-6,-6" />
-        <Border x:Name="AccountBlock" Background="{DynamicResource InkBrush}"
-                BorderBrush="#33FFFFFF" BorderThickness="1" Padding="16" Opacity="0">
-        <StackPanel>
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="fieldKicker" Text="操作员" Foreground="{DynamicResource SignalBrush}" />
-            <Border Grid.Column="1" Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+      <!-- 右：头像和账号独立展示，不套卡片；只垫一层随背景遮罩渐隐的柔和纸墨，保证字看得清 -->
+      <Grid Grid.Column="1">
+        <StackPanel x:Name="AccountBlock" Spacing="7" VerticalAlignment="Center"
+                    HorizontalAlignment="Right" Opacity="0">
+        <Border x:Name="DollFrame" Width="112" Height="112" CornerRadius="56" ClipToBounds="True"
+                Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
+                BorderThickness="1" HorizontalAlignment="Right">
+          <Grid>
+            <controls:SkinPreview x:Name="DollPreview" />
+            <Image x:Name="CustomAvatarImage" Stretch="UniformToFill" IsVisible="False"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
           </Grid>
-
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,12,0,0">
-            <Border x:Name="DollFrame" Width="64" Height="64" CornerRadius="32" ClipToBounds="True"
-                    Background="#2A2B2D" BorderBrush="#33FFFFFF" BorderThickness="1" VerticalAlignment="Center">
-              <Grid>
-                <controls:SkinPreview x:Name="DollPreview" />
-                <Image x:Name="CustomAvatarImage" Stretch="UniformToFill" IsVisible="False"
-                       RenderOptions.BitmapInterpolationMode="HighQuality" />
-              </Grid>
-            </Border>
-            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-              <TextBlock Classes="fieldKicker" Text="账号" Foreground="{DynamicResource PaperMutedBrush}" />
-              <TextBlock Text="{Binding AccountSub}" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                         Foreground="{DynamicResource PaperBrush}" />
-            </StackPanel>
-          </Grid>
-
-          <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
-                     FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PaperBrush}" LineHeight="28"
-                     TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,12,0,0"
-                     ToolTip.Tip="{Binding AccountName}" />
-
-          <Border Height="1" Background="#33FFFFFF" Margin="0,14,0,0" />
-
-          <Button Classes="cardAction" Content="切换账号" Click="SwitchAccount_Click" />
-          <Border Height="1" Background="#1FFFFFFF" />
-          <Button Classes="cardAction" Content="切换皮肤" Click="SwitchSkin_Click" />
-          <Border Height="1" Background="#1FFFFFFF" />
-          <Button Classes="cardAction" Content="切换披风" Click="SwitchCape_Click" />
-        </StackPanel>
         </Border>
+
+        <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
+                   FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" LineHeight="30"
+                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" HorizontalAlignment="Right"
+                   MaxWidth="300" Margin="0,4,0,0" ToolTip.Tip="{Binding AccountName}" />
+
+        <TextBlock Text="{Binding AccountSub}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                   Foreground="{DynamicResource TextSubBrush}" HorizontalAlignment="Right" />
+
+        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" Margin="0,4,-8,0">
+          <Button Classes="accountLink" Content="切换账号" Click="SwitchAccount_Click" />
+          <Button Classes="accountLink" Content="切换皮肤" Click="SwitchSkin_Click" />
+          <Button Classes="accountLink" Content="切换披风" Click="SwitchCape_Click" />
+        </StackPanel>
+        </StackPanel>
       </Grid>
     </Grid>
 

@@ -106,6 +106,8 @@ public sealed class AppSettings
     public string BackgroundMode { get; set; } = "default"; // default | custom | wallpaper
     public string BackgroundImage { get; set; } = "";
     public double BackgroundImageOpacity { get; set; } = 0.34;
+    /// <summary>背景上的纸墨遮罩强度（0-100）。主页 0 为原图，越高遮罩越重。</summary>
+    public double BackgroundFilterOpacity { get; set; } = 70;
     public bool RandomCustomBackground { get; set; } = true;
     /// <summary>场景类壁纸是否播放自带的低清 preview.gif；关闭时使用拆包高清静帧。</summary>
     public bool WallpaperSceneAnimated { get; set; }
@@ -285,6 +287,7 @@ public sealed class AppSettings
         FrpServerPort = Math.Clamp(FrpServerPort, 1, 65535);
         FrpRemotePort = Math.Clamp(FrpRemotePort, 1, 65535);
         BackgroundImageOpacity = Math.Clamp(BackgroundImageOpacity, 0.0, 1.0);
+        BackgroundFilterOpacity = Math.Clamp(BackgroundFilterOpacity, 0.0, 100.0);
         CurseForgeApiKey = (CurseForgeApiKey ?? "").Trim();
         // 公开构建不再使用内部中转；清掉旧配置，避免残留地址返回 502。
         CurseForgeProxyUrl = "";

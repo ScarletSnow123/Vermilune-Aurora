@@ -12,6 +12,7 @@ using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Vermilune.Core;
 
@@ -58,8 +59,38 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     public ObservableCollection<VersionInfo> Versions { get; } = new();
 
     /// <summary>窄窗或侧栏展开时收一下字号、按钮和右边操作员证。</summary>
+    private double _accountScrimFilter = 0.70;
+
+    /// <summary>背景遮罩滑块变化时，同步主页账号区渐隐垫层的浓度。</summary>
+    public void SetAccountScrim(double filter)
+    {
+        _accountScrimFilter = Math.Clamp(filter, 0, 1);
+        UpdateAccountScrim();
+    }
+
+    private void UpdateAccountScrim()
+    {
+        if (AccountScrim is null) return;
+        var bg = ThemeService.EffectivePalette.WindowBg;
+        if (!Color.TryParse(bg, out var c)) c = Color.FromRgb(17, 18, 19);
+        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a * _accountScrimFilter, 0, 1));
+        AccountScrim.Background = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.FromArgb(Alpha(0.0), c.R, c.G, c.B), 0.0),
+                new GradientStop(Color.FromArgb(Alpha(0.55), c.R, c.G, c.B), 0.42),
+                new GradientStop(Color.FromArgb(Alpha(0.90), c.R, c.G, c.B), 0.78),
+                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), 1.0)
+            }
+        };
+    }
+
     private void ApplyCompactLayout()
     {
+        UpdateAccountScrim();
         var narrow = Bounds.Width > 0 && Bounds.Width < 840;
         if (HomeBody is not null)
         {
@@ -91,11 +122,9 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         }
         if (AccountNameText is not null)
         {
-            var size = narrow ? 17 : 20;
+            var size = narrow ? 17 : 22;
             if (Math.Abs(AccountNameText.FontSize - size) > 0.5) AccountNameText.FontSize = size;
         }
-        if (AccountBlock is not null)
-            AccountBlock.Padding = narrow ? new Thickness(12) : new Thickness(16);
         if (TopBar is not null)
             TopBar.Margin = narrow ? new Thickness(28, 16, 28, 0) : new Thickness(40, 22, 40, 0);
         if (BottomBar is not null)
@@ -111,7 +140,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (DollFrame is null) return;
         var settings = LauncherApp.I.Settings;
-        const double size = 64;
+        const double size = 112;
         var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
         if (customImage)
         {
