@@ -354,14 +354,17 @@ public partial class MainWindow : Window
         var c = ThemeService.IsLightVariant ? TryColor(ThemeService.EffectivePalette.WindowBg, "#F5F5F3") : black;
         byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
 
-        HomeScrim?.SetValue(Border.BackgroundProperty, leftPos <= 0.001 ? Brushes.Transparent : BuildLeftMask(leftPos, c, Alpha));
+        // 导轨最宽 200px；左遮罩在导轨下方保持实底，避免边栏/遮罩接缝和展开时内容忽然变亮
+        var guard = Bounds.Width > 300 ? Math.Clamp(200.0 / Bounds.Width, 0.0, 0.9) : 0.16;
+        HomeScrim?.SetValue(Border.BackgroundProperty, leftPos <= 0.001 ? Brushes.Transparent : BuildLeftMask(leftPos, guard, c, Alpha));
         RightScrim?.SetValue(Border.BackgroundProperty, rightPos <= 0.001 ? Brushes.Transparent : BuildRightMask(rightPos, c, Alpha));
     }
 
-    private static LinearGradientBrush BuildLeftMask(double pos, Color c, Func<double, byte> alpha)
+    private static LinearGradientBrush BuildLeftMask(double pos, double guard, Color c, Func<double, byte> alpha)
     {
         // 从最左一路缓慢过渡到滑条位置，避免先实底再突然渐隐的生硬分界
-        var head = Math.Min(pos * 0.1, 0.06);
+        var solidEnd = Math.Min(pos, Math.Max(guard, Math.Min(pos * 0.1, 0.06)));
+        var mid = solidEnd + (pos - solidEnd) * 0.55;
         return new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -369,8 +372,8 @@ public partial class MainWindow : Window
             GradientStops = new GradientStops
             {
                 new GradientStop(Color.FromArgb(alpha(0.93), c.R, c.G, c.B), 0.0),
-                new GradientStop(Color.FromArgb(alpha(0.93), c.R, c.G, c.B), head),
-                new GradientStop(Color.FromArgb(alpha(0.56), c.R, c.G, c.B), pos * 0.58),
+                new GradientStop(Color.FromArgb(alpha(0.93), c.R, c.G, c.B), solidEnd),
+                new GradientStop(Color.FromArgb(alpha(0.56), c.R, c.G, c.B), mid),
                 new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), pos),
                 new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1.0)
             }

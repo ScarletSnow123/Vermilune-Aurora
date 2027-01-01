@@ -47,6 +47,10 @@
     <!-- 主体：左侧导轨 + 页面区 -->
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
 
+      <!-- 遮罩铺满整行并压在导轨下面，避免和边栏之间出现细缝 -->
+      <Border x:Name="HomeScrim" Grid.ColumnSpan="2" IsHitTestVisible="False" IsVisible="False" />
+      <Border x:Name="RightScrim" Grid.ColumnSpan="2" IsHitTestVisible="False" IsVisible="False" />
+
       <!-- 导航栏：悬停展开，当前页整块信号黄 -->
       <Border x:Name="NavRail" Grid.Column="0" Classes="rail"
               PointerEntered="Rail_PointerEntered" PointerExited="Rail_PointerExited">
@@ -127,9 +131,6 @@
       </Border>
 
       <!-- 主页渐变纸面：只在主页显示；页面容器在它上面 -->
-      <Border x:Name="HomeScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
-      <Border x:Name="RightScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
-
       <!-- 开发者旧版模式：蓝图网格与角标；默认隐藏 -->
       <controls:BlueprintLayer x:Name="BlueprintLayer" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
 
