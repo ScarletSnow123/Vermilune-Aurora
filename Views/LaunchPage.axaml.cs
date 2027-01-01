@@ -96,7 +96,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         {
             if (HomeBody.ColumnDefinitions.Count > 1)
             {
-                var target = narrow ? 244 : 300;
+                var target = narrow ? 280 : 360;
                 if (Math.Abs(HomeBody.ColumnDefinitions[1].Width.Value - target) > 0.5)
                     HomeBody.ColumnDefinitions[1].Width = new GridLength(target);
             }
@@ -122,7 +122,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         }
         if (AccountNameText is not null)
         {
-            var size = narrow ? 17 : 22;
+            var size = narrow ? 21 : 28;
             if (Math.Abs(AccountNameText.FontSize - size) > 0.5) AccountNameText.FontSize = size;
         }
         if (TopBar is not null)
@@ -140,7 +140,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (DollFrame is null) return;
         var settings = LauncherApp.I.Settings;
-        const double size = 112;
+        const double size = 160;
         var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
         if (customImage)
         {

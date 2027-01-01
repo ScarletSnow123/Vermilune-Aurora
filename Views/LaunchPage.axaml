@@ -35,8 +35,8 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Padding" Value="8,5" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="FontSize" Value="13" />
       <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
@@ -51,7 +51,7 @@
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- 账号区背后的一层渐隐纸墨，跟着背景遮罩走；整页高，没有上下边线 -->
-    <Border x:Name="AccountScrim" Grid.RowSpan="3" HorizontalAlignment="Right" Width="400"
+    <Border x:Name="AccountScrim" Grid.RowSpan="3" HorizontalAlignment="Right" Width="460"
             IsHitTestVisible="False" />
 
     <!-- 顶部：终端标签 + 日期，都压在左侧纸面上 -->
@@ -63,7 +63,7 @@
     </StackPanel>
 
     <!-- 主体：左边终端区，右边操作员证 -->
-    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="*,300" ColumnSpacing="32" Margin="40,0,40,0">
+    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="*,360" ColumnSpacing="32" Margin="40,0,40,0">
 
       <!-- 左：实例、信息、启动 -->
       <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
@@ -153,9 +153,9 @@
 
       <!-- 右：头像和账号独立展示，不套卡片；只垫一层随背景遮罩渐隐的柔和纸墨，保证字看得清 -->
       <Grid Grid.Column="1">
-        <StackPanel x:Name="AccountBlock" Spacing="7" VerticalAlignment="Center"
+        <StackPanel x:Name="AccountBlock" Spacing="10" VerticalAlignment="Center"
                     HorizontalAlignment="Right" Opacity="0">
-        <Border x:Name="DollFrame" Width="112" Height="112" CornerRadius="56" ClipToBounds="True"
+        <Border x:Name="DollFrame" Width="160" Height="160" CornerRadius="80" ClipToBounds="True"
                 Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
                 BorderThickness="1" HorizontalAlignment="Right">
           <Grid>
@@ -166,14 +166,14 @@
         </Border>
 
         <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
-                   FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" LineHeight="30"
+                   FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" LineHeight="38"
                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" HorizontalAlignment="Right"
-                   MaxWidth="300" Margin="0,4,0,0" ToolTip.Tip="{Binding AccountName}" />
+                   MaxWidth="360" Margin="0,6,0,0" ToolTip.Tip="{Binding AccountName}" />
 
-        <TextBlock Text="{Binding AccountSub}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+        <TextBlock Text="{Binding AccountSub}" FontFamily="{StaticResource MonoFont}" FontSize="12.5"
                    Foreground="{DynamicResource TextSubBrush}" HorizontalAlignment="Right" />
 
-        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" Margin="0,4,-8,0">
+        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" Margin="0,6,-10,0">
           <Button Classes="accountLink" Content="切换账号" Click="SwitchAccount_Click" />
           <Button Classes="accountLink" Content="切换皮肤" Click="SwitchSkin_Click" />
           <Button Classes="accountLink" Content="切换披风" Click="SwitchCape_Click" />
