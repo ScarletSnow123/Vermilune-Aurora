@@ -18,6 +18,7 @@ public partial class InstanceSettingsDialog : Window
     public InstanceSettingsDialog(string versionId, string displayName)
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         _versionId = versionId;
         InstanceText.Text = string.IsNullOrWhiteSpace(displayName) ? versionId : displayName;
         WindowDragHelper.Enable(this);

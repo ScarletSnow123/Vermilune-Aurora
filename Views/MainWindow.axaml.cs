@@ -334,13 +334,21 @@ public partial class MainWindow : Window
         {
             _toasts.Insert(0, item);
             StartToastTimer(item);
-            item.OpacityValue = 1;
         }
         else
         {
             _pendingToasts.Enqueue(item);
             UpdateToastOverflow();
         }
+    }
+
+    /// <summary>提示条挂进可视树后再淡入 + 弹出来；先挂载再置 1，避免创建瞬间就完整显示。</summary>
+    private void ToastItem_Loaded(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control control || control.DataContext is not ToastItem item || item.Animated) return;
+        item.Animated = true;
+        item.OpacityValue = 1;
+        UiMotion.PopToast(control);
     }
 
     private void StartToastTimer(ToastItem item)
@@ -384,7 +392,6 @@ public partial class MainWindow : Window
                 var next = _pendingToasts.Dequeue();
                 _toasts.Add(next);
                 StartToastTimer(next);
-                next.OpacityValue = 1;
             }
             UpdateToastOverflow();
         };
@@ -397,9 +404,11 @@ public partial class MainWindow : Window
         _toastChipTimer?.Stop();
         if (_pendingToasts.Count > 0)
         {
+            var wasVisible = ToastOverflowChip.IsVisible && ToastOverflowChip.Opacity > 0.05;
             ToastOverflowText.Text = "+" + _pendingToasts.Count;
             ToastOverflowChip.IsVisible = true;
             ToastOverflowChip.Opacity = 1;
+            if (!wasVisible) UiMotion.PopChip(ToastOverflowChip);
             return;
         }
 
@@ -427,6 +436,7 @@ public partial class MainWindow : Window
         public string Title { get; }
         public string Body { get; }
         public bool Leaving { get; set; }
+        public bool Animated { get; set; }
 
         private double _opacity;
         public double OpacityValue

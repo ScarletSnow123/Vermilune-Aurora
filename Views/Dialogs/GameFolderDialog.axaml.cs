@@ -38,6 +38,7 @@ public partial class GameFolderDialog : Window
     public GameFolderDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         Opened += (_, _) =>
         {
             Reload();

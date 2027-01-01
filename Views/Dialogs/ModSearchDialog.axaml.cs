@@ -24,6 +24,7 @@ public partial class ModSearchDialog : Window
     public ModSearchDialog(VersionInfo target, ResourceType type = ResourceType.Mod)
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         _target = target;
         _type = type;
         var loader = target.Loader == LoaderKind.Vanilla ? "" : VersionService.LoaderDisplay(target.Loader);

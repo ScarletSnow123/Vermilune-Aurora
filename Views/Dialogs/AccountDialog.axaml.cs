@@ -20,6 +20,7 @@ public partial class AccountDialog : Window
     public AccountDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         // 密码框遮成「●」，在代码里设免得 XAML 编译器和 char 较劲。
         YggPasswordBox.PasswordChar = '\u25CF';
         WindowDragHelper.Enable(this);

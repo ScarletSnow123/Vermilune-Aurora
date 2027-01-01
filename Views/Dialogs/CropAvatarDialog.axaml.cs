@@ -28,6 +28,7 @@ public partial class CropAvatarDialog : Window
     public CropAvatarDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         // 用隧道事件在 Window 上抓指针，避免拖动被图片/滑条截走
         AddHandler(PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel, handledEventsToo: true);

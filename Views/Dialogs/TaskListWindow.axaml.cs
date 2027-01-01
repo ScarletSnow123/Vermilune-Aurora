@@ -13,6 +13,7 @@ public partial class TaskListWindow : Window
     public TaskListWindow()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {

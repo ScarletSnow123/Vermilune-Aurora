@@ -13,6 +13,7 @@ public partial class InputDialog : Window
     public InputDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         Opened += (_, _) =>
         {

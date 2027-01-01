@@ -21,6 +21,7 @@ public partial class InstallDialog : Window
     public InstallDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {

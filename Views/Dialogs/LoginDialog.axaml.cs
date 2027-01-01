@@ -18,6 +18,7 @@ public partial class LoginDialog : Window
     public LoginDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         Opened += async (_, _) => await RunAsync();
         Closed += (_, _) => { if (!_completed) _cts.Cancel(); };

@@ -14,6 +14,7 @@ public partial class UpdateDialog : Window
     public UpdateDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {

@@ -23,6 +23,7 @@ public partial class SkinDialog : Window
     public SkinDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         SkinList.ItemsSource = _skins;
         WindowDragHelper.Enable(this);
         Opened += (_, _) => ReloadSkins();

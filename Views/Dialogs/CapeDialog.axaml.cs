@@ -30,6 +30,7 @@ public partial class CapeDialog : Window
     public CapeDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         Opened += async (_, _) => await LoadAsync();
         Closed += (_, _) => { try { _cts.Cancel(); } catch { } };
     }

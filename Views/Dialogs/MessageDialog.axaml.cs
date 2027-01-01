@@ -13,6 +13,7 @@ public partial class MessageDialog : Window
     public MessageDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {

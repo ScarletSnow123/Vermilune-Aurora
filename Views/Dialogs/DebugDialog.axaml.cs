@@ -16,6 +16,7 @@ public partial class DebugDialog : Window
     public DebugDialog()
     {
         InitializeComponent();
+        UiMotion.AttachDialog(this);
         WindowDragHelper.Enable(this);
         KeyDown += (_, e) =>
         {
