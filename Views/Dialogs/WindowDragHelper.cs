@@ -142,6 +142,10 @@ public static class WindowDragHelper
 
         var root = new Grid { Name = "DialogResizeRoot" };
         window.Content = null;
+        // UiMotion 在 AttachDialog 里先把原内容根设成透明并挂上缩放变换；换成外层容器后动画只作用于新根，
+        // 旧内容必须恢复可见，否则整个弹窗会“打开但看不见”。
+        content.Opacity = 1;
+        content.RenderTransform = null;
         root.Children.Add(content);
 
         void Grip(WindowEdge edge, StandardCursorType cursor, HorizontalAlignment ha, VerticalAlignment va,
