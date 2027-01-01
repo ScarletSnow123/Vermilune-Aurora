@@ -64,7 +64,11 @@ internal static class Program
             Environment.Exit(0);
         }
 
-        if (!SingleInstance.TryAcquire())
+        // 正常启动只允许一个启动器；带测试/调试参数或指定数据目录时允许并行，方便隔离验证
+        var testLaunch = !string.IsNullOrWhiteSpace(dataDir)
+                         || args.Any(a => a == "--page" || a == "--anim-test" || a == "--toast-test" || a == "--task-test"
+                                          || a.StartsWith("--shot", StringComparison.OrdinalIgnoreCase));
+        if (!testLaunch && !SingleInstance.TryAcquire())
         {
             SingleInstance.ShowAlreadyRunning();
             return;

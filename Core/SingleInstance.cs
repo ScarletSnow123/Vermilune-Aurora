@@ -1,13 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.IO;
-using System.Text;
 using System.Threading;
 
 namespace Vermilune.Core;
 
-/// <summary>同一个数据目录只能开一个启动器，避免旧版/新版互相覆盖 launcher.json。</summary>
+/// <summary>同一用户会话只允许一个启动器；旧窗口拦下新进程并把它带到前台，避免多开/覆盖配置。</summary>
 public static class SingleInstance
 {
     private static Mutex? _mutex;
@@ -15,15 +13,15 @@ public static class SingleInstance
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int cmd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     public static bool TryAcquire()
     {
         try
         {
-            AppPaths.EnsureInitialized();
-            var key = AppPaths.DataDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToLowerInvariant();
-            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
-            _mutex = new Mutex(true, @"Local\Vermilune.Data." + hash, out var created);
+            // 全局单实例：不管从哪个目录/数据目录启动，都只保留一个启动器
+            _mutex = new Mutex(true, @"Local\Vermilune.Aurora.SingleInstance", out var created);
             _held = created;
             return created;
         }
@@ -42,10 +40,26 @@ public static class SingleInstance
     {
         try
         {
+            // 已有窗口就激活它，不再弹模态提示，也避免看起来像“没反应”
+            foreach (var process in Process.GetProcesses())
+            {
+                try
+                {
+                    if (process.Id == Environment.ProcessId) continue;
+                    if (!string.Equals(process.MainWindowTitle, "Vermilune Aurora", StringComparison.Ordinal)) continue;
+                    var hwnd = process.MainWindowHandle;
+                    if (hwnd == IntPtr.Zero) continue;
+                    ShowWindow(hwnd, 9); // SW_RESTORE
+                    SetForegroundWindow(hwnd);
+                    return;
+                }
+                catch { }
+                finally { process.Dispose(); }
+            }
+
             MessageBoxW(IntPtr.Zero,
-                "检测到另一个 Vermilune 正在使用同一数据目录。\n" +
-                "请先关闭该进程后再启动，否则两个进程会互相覆盖 launcher.json。",
-                "Vermilune", 0x40);
+                "Vermilune Aurora 已经在运行。\n请切换到已打开的窗口。",
+                "Vermilune Aurora", 0x40);
         }
         catch { }
     }
