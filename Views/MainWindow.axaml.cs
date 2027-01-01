@@ -351,7 +351,22 @@ public partial class MainWindow : Window
         if (BackdropTint is not null) BackdropTint.Opacity = 0.0;
 
         var black = Color.FromRgb(7, 8, 9);
-        var c = ThemeService.IsLightVariant ? TryColor(ThemeService.EffectivePalette.WindowBg, "#F5F5F3") : black;
+        var legacy = false;
+        try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
+        Color c;
+        if (legacy)
+        {
+            c = black;
+        }
+        else if (ThemeService.Mode == "custom")
+        {
+            // 自定义模式：用“自定义配色 → 背景遮罩”的颜色，跟随取色器实时生效
+            c = TryColor(LauncherApp.I.Settings.CustomBackdropTint, "#D9F5F5F3");
+        }
+        else
+        {
+            c = ThemeService.IsLightVariant ? TryColor(ThemeService.EffectivePalette.WindowBg, "#F5F5F3") : black;
+        }
         byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
 
         // 导轨最宽 200px；左遮罩在导轨下方保持实底，避免边栏/遮罩接缝和展开时内容忽然变亮
@@ -663,7 +678,11 @@ public partial class MainWindow : Window
     /// <summary>按设置给左侧导航栏上色：背景不透明度、文字色、图标色。导航高亮仍固定走信号黄。</summary>
     public void ApplyRailTheme()
     {
-        var (railBg, railText, railIcon, railOpacity) = ThemeService.RailColors;
+        var legacy = false;
+        try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
+        var (railBg, railText, railIcon, railOpacity) = legacy
+            ? ("#0C0D0E", "#F2F1EA", "#F2F1EA", 1.0)
+            : ThemeService.RailColors;
 
         var bg = TryColor(railBg, "#171819");
         var alpha = (byte)Math.Round(Math.Clamp(railOpacity, 0.2, 1.0) * 255);
@@ -674,8 +693,6 @@ public partial class MainWindow : Window
         // 当前项用侧栏同色系的轻微抬升块 + 底部强调色细线，不再反白或整块铺色
         var railColor = TryColor(railBg, "#171819");
         var railDark = (0.2126 * railColor.R + 0.7152 * railColor.G + 0.0722 * railColor.B) / 255.0 < 0.55;
-        var legacy = false;
-        try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
         if (legacy)
         {
             // 旧版终末地风格：当前项恢复信号黄整块

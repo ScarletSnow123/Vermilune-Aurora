@@ -61,7 +61,7 @@ public static class ThemeService
     /// <summary>边栏配色：深/浅模式用固定值，自定义模式用用户配的。</summary>
     public static (string Background, string Text, string Icon, double Opacity) RailColors => Mode switch
     {
-        "light" => ("#171819", "#F5F5F3", "#F5F5F3", 1.0),
+        "light" => ("#ECEBE5", "#171819", "#171819", 1.0),
         "custom" => (Current.RailBackground, Current.RailTextColor, Current.RailIconColor, Current.RailOpacity),
         _ => ("#0C0D0E", "#F2F1EA", "#F2F1EA", 1.0)
     };
@@ -170,6 +170,14 @@ public static class ThemeService
         // 选中态跟主题走：用 Surface3 抬升块 + 正文色；开发者旧版模式恢复信号黄选中块
         var legacy = false;
         try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
+        // 顶栏/边栏/底栏：浅色模式用浅底深字；旧版终末地模式保持黑底黄块
+        var chromeLight = IsLightVariant && !legacy;
+        SetBrush("ChromeBgBrush", chromeLight ? "#ECEBE5" : "#171819");
+        SetBrush("ChromeFgBrush", chromeLight ? "#171819" : "#F5F5F3");
+        SetBrush("ChromeSubBrush", chromeLight ? "#4E5254" : "#B8BAB8");
+        SetBrush("ChromeMutedBrush", chromeLight ? "#7B7E7E" : "#8B8E8E");
+        SetBrush("ChromeBorderBrush", chromeLight ? "#26000000" : "#3DFFFFFF");
+        SetBrush("ChromeHoverBrush", chromeLight ? "#DCDBD4" : "#2A2B2D");
         SetBrush("SelectBgBrush", legacy ? "#FFEF00" : p.Surface3);
         SetBrush("SelectFgBrush", legacy ? "#171819" : p.BodyText);
         SetBrush("ListSelectedBgBrush", legacy ? "#26FFEF00" : p.Surface3);

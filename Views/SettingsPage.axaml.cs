@@ -137,6 +137,7 @@ public partial class SettingsPage : UserControl
         {
             _loading = false;
             _ready = true;
+            UpdateMaskRowsVisibility();
         }
     }
 
@@ -493,6 +494,18 @@ public partial class SettingsPage : UserControl
     {
         ThemeService.Apply();
         (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyRailTheme();
+        UpdateMaskRowsVisibility();
+    }
+
+    /// <summary>遮罩自定义只在深色模式（或旧版终末地模式）显示；浅色模式隐藏。</summary>
+    private void UpdateMaskRowsVisibility()
+    {
+        var legacy = false;
+        try { legacy = Settings.LegacyEndfieldUi; } catch { }
+        // 深色、自定义（无论深浅）和旧版终末地模式都可调；纯浅色模式隐藏
+        var show = ThemeService.Mode != "light" || legacy;
+        if (BgLeftMaskRow is not null) BgLeftMaskRow.IsVisible = show;
+        if (BgRightMaskRow is not null) BgRightMaskRow.IsVisible = show;
     }
 
     private void ThemeMode_Checked(object? sender, RoutedEventArgs e)
@@ -923,6 +936,7 @@ public partial class SettingsPage : UserControl
         ThemeService.Apply();
         (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyLegacyStyle();
         UpdateAccentIndicators();
+        UpdateMaskRowsVisibility();
         Save();
     }
 

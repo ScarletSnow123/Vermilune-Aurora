@@ -410,7 +410,7 @@
                     </StackPanel>
                   </Grid>
                 </Border>
-                <Border Classes="v2Row">
+                <Border Classes="v2Row" x:Name="BgLeftMaskRow">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="左侧遮罩" />
@@ -422,7 +422,7 @@
                     </StackPanel>
                   </Grid>
                 </Border>
-                <Border Classes="v2Row">
+                <Border Classes="v2Row" x:Name="BgRightMaskRow">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="右侧遮罩" />
