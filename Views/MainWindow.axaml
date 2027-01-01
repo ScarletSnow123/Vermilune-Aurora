@@ -43,7 +43,7 @@
     </Grid>
 
     <!-- 主体 -->
-    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto">
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,30">
 
       <!-- 导航栏：悬停展开 -->
       <Border x:Name="NavRail" Grid.Column="0" Classes="rail"
@@ -123,9 +123,6 @@
           <TextBlock Grid.Row="2" x:Name="RailVersionLabel" Classes="micro navlabel" Text="v1.1.1" Margin="20,0,0,14" VerticalAlignment="Bottom" />
         </Grid>
       </Border>
-
-      <!-- 主页左侧渐变遮罩，只在主页显示；让文字清楚，右边还能看到背景图 -->
-      <Border x:Name="HomeScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
 
       <!-- 页面容器 -->
       <ContentControl x:Name="PageHost" Grid.Column="1">

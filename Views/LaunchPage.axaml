@@ -5,187 +5,144 @@
              x:CompileBindings="False">
 
   <UserControl.Styles>
-    <Style Selector="Border.homeCard">
-      <Setter Property="Background" Value="{DynamicResource HomeCardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource HomeCardBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="14" />
-      <Setter Property="BoxShadow" Value="0 10 28 0 #2E000000" />
-    </Style>
-    <Style Selector="Border.homeHero">
-      <Setter Property="CornerRadius" Value="16" />
-      <Setter Property="Padding" Value="22,20" />
-      <Setter Property="BoxShadow" Value="0 18 44 0 #38000000" />
-    </Style>
-    <Style Selector="Border.homeChip">
-      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="Padding" Value="9,4" />
-    </Style>
-    <Style Selector="Button.homeQuick">
+    <Style Selector="Button.accountLink">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="Padding" Value="9,6" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="11" />
       <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
     </Style>
-    <Style Selector="Button.homeQuick:pointerover">
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Style Selector="Button.accountLink:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
-    <Style Selector="Button.homeQuick:pointerover /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
-    </Style>
-    <Style Selector="Button.cardAction">
+    <Style Selector="Button.segLink">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="Padding" Value="7,5" />
-      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Padding" Value="11,4" />
+      <Setter Property="FontSize" Value="10.5" />
       <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
     </Style>
-    <Style Selector="Button.cardAction:pointerover">
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    </Style>
-    <Style Selector="Button.cardAction:pointerover /template/ Border#Bd">
+    <Style Selector="Button.segLink:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="Button.flat:disabled">
       <Setter Property="Opacity" Value="0.8" />
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="56,*,58">
 
-    <!-- 顶部：问候与日期都放在左侧遮罩上，避免压到亮背景 -->
-    <StackPanel x:Name="TopBar" Grid.Row="0" Orientation="Horizontal" Spacing="14"
-                Margin="34,18,34,0" Opacity="0">
-      <TextBlock Text="{Binding Greeting}" FontSize="12" Foreground="{DynamicResource TextSubBrush}"
-                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      <TextBlock Text="{Binding DateText}" FontSize="12" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-    </StackPanel>
+    <!-- 顶部信息条 -->
+    <Grid x:Name="TopBar" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="34,0,34,0" Opacity="0">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <TextBlock Classes="micro" Foreground="{DynamicResource TextSubBrush}"
+                   Text="谢谢你用 Vermilune Aurora，哪里不顺手就来提意见。" />
+      </StackPanel>
+      <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource StrokeBrush}"
+              VerticalAlignment="Bottom" />
+    </Grid>
 
-    <!-- 主体：左边启动，右边账号 -->
-    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="Auto,284,*" ColumnSpacing="24" Margin="34,0,34,0">
+    <!-- 主体 -->
+    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="*,340" Margin="34,0,34,0">
 
-      <!-- 左：启动主卡 -->
-      <Border x:Name="HeroCard" Grid.Column="0" Classes="homeCard homeHero" Width="420" VerticalAlignment="Center">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+      <!-- 左：大字与实例 -->
+      <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto,*" VerticalAlignment="Center">
 
-        <StackPanel x:Name="VersionRow" Grid.Row="0" Spacing="6" Opacity="0">
-          <TextBlock Classes="micro" Text="当前实例" />
-          <ComboBox x:Name="VersionSelector" Classes="v2Combo"
-                    ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}"
-                    HorizontalAlignment="Left" MinWidth="300" Height="38"
-                    Padding="12,6" CornerRadius="10"
-                    Background="{DynamicResource HomeCardBrush}"
-                    BorderBrush="{DynamicResource HomeCardBorderBrush}">
+        <TextBlock x:Name="TitleBlock" Grid.Row="1" Text="{Binding InstanceTitle}"
+                   FontFamily="{DynamicResource DisplayFont}" FontSize="76" FontWeight="Black"
+                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                   Margin="0,6,0,0" Opacity="0" />
+
+        <StackPanel x:Name="RuleRow" Grid.Row="2" Orientation="Horizontal" Spacing="0" Margin="0,14,0,0" Opacity="0">
+          <Border Width="220" Height="2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+          <Border Width="7" Height="7" CornerRadius="4" Background="{DynamicResource AccentBrush}" Margin="8,0,0,0" />
+        </StackPanel>
+
+        <TextBlock x:Name="SubText" Grid.Row="3" Classes="sub" Text="{Binding InstanceSub}"
+                   Margin="0,14,0,0" Opacity="0" />
+
+        <StackPanel x:Name="VersionRow" Grid.Row="4" Spacing="8" Margin="0,26,0,0" Opacity="0">
+          <TextBlock Classes="micro" Text="挑个实例" />
+          <ComboBox x:Name="VersionSelector" ItemsSource="{Binding Versions}" SelectedItem="{Binding Selected}"
+                    HorizontalAlignment="Left" MinWidth="420" Height="38"
+                    CornerRadius="0" Background="Transparent" BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource StrokeStrongBrush}" Padding="0">
             <ComboBox.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding DisplayName}" FontSize="12.5" />
+                  <TextBlock Grid.Column="1" Classes="micro" Text="{Binding SubLine}" Margin="16,0,0,0" />
+                </Grid>
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+          <TextBlock Classes="mono" Text="{Binding Meta}" TextWrapping="Wrap" Margin="0,6,0,0" />
+          <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,10,0,0">
+            <Button Classes="link" Content="改改它" Click="EditInstance_Click" />
+            <Button Classes="link" Content="开目录" Click="OpenDir_Click" />
+            <Button Classes="link" Content="看看资源" Click="OpenInstanceResources_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+
+      <!-- 右：账号与启动 -->
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,0">
+        <Border Grid.Row="1" Width="148" Height="148" CornerRadius="74" ClipToBounds="True"
+                HorizontalAlignment="Right" Margin="0,0,0,14" Opacity="0" x:Name="DollFrame"
+                Background="{DynamicResource AccentSoftBrush}">
+          <Grid>
+            <controls:SkinPreview x:Name="DollPreview" />
+            <Image x:Name="CustomAvatarImage" Stretch="UniformToFill" IsVisible="False"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Grid>
+        </Border>
+
+        <StackPanel x:Name="AccountBlock" Grid.Row="2" Spacing="4" HorizontalAlignment="Right" Opacity="0">
+          <TextBlock Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
+                     FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
+                     Foreground="{DynamicResource TextBrush}" />
+          <TextBlock Classes="mono" Text="{Binding AccountSub}" HorizontalAlignment="Right" />
+          <Border HorizontalAlignment="Right" BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1"
+                  CornerRadius="3" Background="Transparent">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="segLink" Content="切换账号" Click="SwitchAccount_Click" />
+              <Border Width="1" Background="{DynamicResource StrokeStrongBrush}" />
+              <Button Classes="segLink" Content="切换皮肤" Click="SwitchSkin_Click" />
+              <Border Width="1" Background="{DynamicResource StrokeStrongBrush}" />
+              <Button Classes="segLink" Content="切换披风" Click="SwitchCape_Click" />
+            </StackPanel>
+          </Border>
         </StackPanel>
 
-        <TextBlock x:Name="TitleBlock" Grid.Row="1" Text="{Binding InstanceTitle}"
-                   FontFamily="{DynamicResource DisplayFont}" FontSize="56" FontWeight="Black"
-                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
-                   Margin="0,10,0,0" Opacity="0" />
-
-        <StackPanel x:Name="RuleRow" Grid.Row="2" Orientation="Horizontal" Spacing="0" Margin="0,10,0,0" Opacity="0">
-          <Border Width="180" Height="3" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-        </StackPanel>
-
-        <WrapPanel x:Name="MetaChips" Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0" Opacity="0"
-                   IsVisible="{Binding HasSelection}">
-          <Border Classes="homeChip" Margin="0,0,8,6">
-            <TextBlock Text="{Binding MetaVersion}" FontSize="11.5" Foreground="{DynamicResource TextBrush}" />
-          </Border>
-          <Border Classes="homeChip" Margin="0,0,8,6">
-            <TextBlock Text="{Binding MetaLoader}" FontSize="11.5" Foreground="{DynamicResource TextBrush}" />
-          </Border>
-          <Border Classes="homeChip" Margin="0,0,8,6">
-            <TextBlock Text="{Binding MetaMods}" FontSize="11.5" Foreground="{DynamicResource TextBrush}" />
-          </Border>
-          <Border Classes="homeChip" Margin="0,0,8,6">
-            <TextBlock Text="{Binding MetaMemory}" FontSize="11.5" Foreground="{DynamicResource TextBrush}" />
-          </Border>
-        </WrapPanel>
-
-        <StackPanel x:Name="LaunchBlock" Grid.Row="4" Spacing="8" Margin="0,20,0,0" Opacity="0">
-          <Button x:Name="LaunchButton" Classes="flat" Height="78" Width="340" Padding="20,10"
-                  CornerRadius="12" HorizontalAlignment="Left" Click="Launch_Click"
+        <StackPanel x:Name="LaunchBlock" Grid.Row="3" Spacing="10" Margin="0,26,0,0" Opacity="0">
+          <Button x:Name="LaunchButton" Classes="flat" Height="82" Click="Launch_Click" HorizontalAlignment="Stretch"
                   IsEnabled="{Binding LaunchEnabled}">
-            <Grid RowDefinitions="*,Auto">
-              <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                <Path Data="M4 2 L16 11 L4 20 Z" Fill="#0B0C0E" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding LaunchButtonText}" FontFamily="{DynamicResource DisplayFont}"
-                             FontSize="22" FontWeight="Black" Foreground="#0B0C0E" />
-                  <TextBlock Text="{Binding LaunchSub}" FontSize="10.5" Foreground="#990B0C0E"
-                             TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <TextBlock Grid.Column="2" Text="ENTER" Classes="micro" Foreground="#990B0C0E"
-                           VerticalAlignment="Center" />
-              </Grid>
-              <ProgressBar Grid.Row="1" x:Name="LaunchProgressBar" Height="3" Minimum="0" Maximum="1"
-                           Margin="0,6,0,0"
-                           Value="{Binding LaunchFraction}" IsVisible="{Binding LaunchProgressVisible}"
-                           Foreground="#CC0B0C0E" Background="#330B0C0E" />
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Path Data="M4 2 L16 11 L4 20 Z" Fill="#0B0C0E" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding LaunchButtonText}" FontFamily="{DynamicResource DisplayFont}"
+                           FontSize="24" FontWeight="Black" Foreground="#0B0C0E" />
+                <TextBlock Text="{Binding LaunchSub}" FontSize="10.5" Foreground="#990B0C0E"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="ENTER" Classes="micro" Foreground="#990B0C0E"
+                         VerticalAlignment="Center" />
             </Grid>
           </Button>
-
-          <StackPanel Orientation="Horizontal" Spacing="2" Margin="-9,2,0,0">
-            <Button Classes="homeQuick" Content="改改它" Click="EditInstance_Click" />
-            <Button Classes="homeQuick" Content="开目录" Click="OpenDir_Click" />
-            <Button Classes="homeQuick" Content="看看资源" Click="OpenInstanceResources_Click" />
-          </StackPanel>
-
-          <TextBlock Classes="mono" Text="{Binding Status}" Margin="0,2,0,0" MaxWidth="440"
-                     HorizontalAlignment="Left" TextWrapping="Wrap" />
+          <ProgressBar x:Name="LaunchProgressBar" Height="4" Minimum="0" Maximum="1"
+                       Value="{Binding LaunchFraction}" IsVisible="{Binding LaunchProgressVisible}"
+                       Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource StrokeBrush}" />
+          <TextBlock Classes="mono" Text="{Binding Status}" HorizontalAlignment="Right" />
         </StackPanel>
-        </Grid>
-      </Border>
-
-      <!-- 右：账号卡 -->
-      <Border x:Name="AccountBlock" Grid.Column="1" Classes="homeCard" VerticalAlignment="Center" Opacity="0">
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border x:Name="DollFrame" Width="76" Height="76" CornerRadius="38" ClipToBounds="True"
-                    Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center">
-              <Grid>
-                <controls:SkinPreview x:Name="DollPreview" />
-                <Image x:Name="CustomAvatarImage" Stretch="UniformToFill" IsVisible="False"
-                       RenderOptions.BitmapInterpolationMode="HighQuality" />
-              </Grid>
-            </Border>
-            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-              <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
-                         FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"
-                         TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                         ToolTip.Tip="{Binding AccountName}" />
-              <TextBlock Text="{Binding AccountSub}" FontSize="11.5"
-                         Foreground="{DynamicResource TextSubBrush}" />
-            </StackPanel>
-          </Grid>
-
-          <StackPanel Orientation="Horizontal" Spacing="2" Margin="-6,0,0,0">
-            <Button Classes="cardAction" Content="切换账号" Click="SwitchAccount_Click" />
-            <Button Classes="cardAction" Content="切换皮肤" Click="SwitchSkin_Click" />
-            <Button Classes="cardAction" Content="切换披风" Click="SwitchCape_Click" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
+      </Grid>
     </Grid>
 
-    <!-- 底部：Java 与实例计数也放左侧 -->
-    <StackPanel x:Name="BottomBar" Grid.Row="2" Orientation="Horizontal" Spacing="16"
-                Margin="34,0,34,16" Opacity="0">
+    <!-- 底部 -->
+    <Grid x:Name="BottomBar" Grid.Row="2" ColumnDefinitions="*,Auto" Margin="34,0,34,0" Opacity="0">
+      <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource StrokeBrush}" VerticalAlignment="Top" />
       <TextBlock Classes="micro" Text="{Binding JavaLabel}" VerticalAlignment="Center" />
-    </StackPanel>
+      <TextBlock Grid.Column="1" Classes="micro" Text="{Binding DateText}" VerticalAlignment="Center" />
+    </Grid>
   </Grid>
 </UserControl>
