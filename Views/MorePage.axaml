@@ -21,10 +21,7 @@
       <Border Classes="v2CardFlush">
         <StackPanel>
           <Border Classes="v2RowFirst" Padding="14,10,14,8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="fieldKicker" Text="01" VerticalAlignment="Center" />
-              <TextBlock Classes="v2CardTitle" Text="更新" />
-            </StackPanel>
+            <TextBlock Classes="v2CardTitle" Text="更新" />
           </Border>
 
           <Border Classes="v2Row">
@@ -42,10 +39,7 @@
       <Border Classes="v2CardFlush">
         <StackPanel>
           <Border Classes="v2RowFirst" Padding="14,10,14,8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="fieldKicker" Text="02" VerticalAlignment="Center" />
-              <TextBlock Classes="v2CardTitle" Text="关于" />
-            </StackPanel>
+            <TextBlock Classes="v2CardTitle" Text="关于" />
           </Border>
 
           <Border Classes="v2Row">
@@ -83,10 +77,7 @@
       <Border Classes="v2CardFlush">
         <StackPanel>
           <Border Classes="v2RowFirst" Padding="14,10,14,8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="fieldKicker" Text="03" VerticalAlignment="Center" />
-              <TextBlock Classes="v2CardTitle" Text="诊断" />
-            </StackPanel>
+            <TextBlock Classes="v2CardTitle" Text="诊断" />
           </Border>
 
           <Button Classes="v2RowButton" Click="ExportDiagnostics_Click">

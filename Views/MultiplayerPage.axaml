@@ -38,19 +38,6 @@
       <Setter Property="BorderThickness" Value="2" />
     </Style>
 
-    <Style Selector="TextBlock.modeIndex">
-      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
-      <Setter Property="FontSize" Value="9.5" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Padding" Value="4,2" />
-    </Style>
-    <Style Selector="RadioButton.modeCard:checked TextBlock.modeIndex">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
     <Style Selector="TextBlock.modeTitle">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="FontWeight" Value="Bold" />
@@ -75,26 +62,17 @@
         <Grid ColumnDefinitions="*,10,*,10,*">
           <RadioButton x:Name="ModeServerRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="server"
                        IsChecked="True" Checked="Scheme_Changed">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Classes="modeIndex" Text="01" />
-              <TextBlock Grid.Column="1" Classes="modeTitle" Text="本机开服" />
-            </Grid>
+            <TextBlock Classes="modeTitle" Text="本机开服" />
           </RadioButton>
 
           <RadioButton Grid.Column="2" x:Name="ModeFrpRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="frp"
                        Checked="Scheme_Changed">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Classes="modeIndex" Text="02" />
-              <TextBlock Grid.Column="1" Classes="modeTitle" Text="FRP 中继" />
-            </Grid>
+            <TextBlock Classes="modeTitle" Text="FRP 中继" />
           </RadioButton>
 
           <RadioButton Grid.Column="4" x:Name="ModeVoxRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="vox"
                        Checked="Scheme_Changed">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <TextBlock Classes="modeIndex" Text="03" />
-              <TextBlock Grid.Column="1" Classes="modeTitle" Text="VoxLink" />
-            </Grid>
+            <TextBlock Classes="modeTitle" Text="VoxLink" />
           </RadioButton>
         </Grid>
 

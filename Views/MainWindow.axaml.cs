@@ -355,14 +355,12 @@ public partial class MainWindow : Window
     /// <summary>当前页高亮：整块信号黄，不再用左边一条指示条或右侧刻度轨。</summary>
     private void UpdateNavState(string key)
     {
-        var index = Math.Max(0, Array.IndexOf(PageKeys, key));
         foreach (var child in NavItemsStack.Children)
         {
             if (child is not Button { Tag: string tag } button) continue;
             if (tag == key) button.Classes.Add("active");
             else button.Classes.Remove("active");
         }
-        PageCounter.Text = $"{index + 1:00} / {PageKeys.Length:00}";
     }
 
     private async void CheckUpdatesAsync()

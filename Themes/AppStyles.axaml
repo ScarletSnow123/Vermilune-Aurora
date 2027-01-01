@@ -351,12 +351,6 @@
   <Style Selector="Button.nav:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
   </Style>
-  <Style Selector="TextBlock.navindex">
-    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
-    <Setter Property="FontSize" Value="9" />
-    <Setter Property="Foreground" Value="{DynamicResource RailIconBrush}" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
   <Style Selector="Button.nav Path">
     <Setter Property="Width" Value="18" />
     <Setter Property="Height" Value="18" />
@@ -399,10 +393,6 @@
   </Style>
   <Style Selector="Button.nav.active:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource RailActiveFgBrush}" />
-  </Style>
-  <Style Selector="Button.nav.active TextBlock.navindex">
-    <Setter Property="Foreground" Value="{DynamicResource RailActiveFgBrush}" />
-    <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="Button.nav.active TextBlock.navlabel">
     <Setter Property="Foreground" Value="{DynamicResource RailActiveFgBrush}" />

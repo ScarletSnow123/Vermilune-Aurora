@@ -276,7 +276,7 @@ public partial class ErrorPage : UserControl
             ? analysis.HasCrash ? "来源：崩溃报告和日志" : "来源：latest.log"
             : analysis.CrashFile is not null ? "来源：崩溃报告" : "来源：Mod 扫描";
         foreach (var finding in analysis.Findings.OrderByDescending(f => f.Severity))
-            _findings.Add(new FindingItem(finding, origin) { Index = _findings.Count + 1 });
+            _findings.Add(new FindingItem(finding, origin));
 
         var critical = _findings.Count(f => f.Severity == ModIssueSeverity.Critical);
         var warning = _findings.Count(f => f.Severity == ModIssueSeverity.Warning);
@@ -575,8 +575,6 @@ public partial class ErrorPage : UserControl
             SourceText = DescribeSource(finding, origin);
         }
 
-        public int Index { get; init; }
-        public string IndexText => Index.ToString("00");
         public string Title { get; }
         public string Detail { get; }
         public string Suggestion { get; }

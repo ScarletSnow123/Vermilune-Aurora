@@ -10,13 +10,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
-    <!-- 左侧分类导航：选中用反色纸白/墨黑块 + 底部黄标线，不再整块铺黄 -->
-    <Style Selector="TextBlock.navIndex">
-      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
-      <Setter Property="FontSize" Value="9.5" />
-      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
+    <!-- 左侧分类导航 -->
     <Style Selector="TextBlock.navLabel">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
@@ -24,9 +18,6 @@
     </Style>
     <Style Selector="RadioButton.v2Nav:pointerover TextBlock.navLabel">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    </Style>
-    <Style Selector="RadioButton.v2Nav:checked TextBlock.navIndex">
-      <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     </Style>
     <Style Selector="RadioButton.v2Nav:checked TextBlock.navLabel">
       <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
@@ -100,40 +91,22 @@
       <Border Classes="v2SideNav" VerticalAlignment="Top">
         <StackPanel>
           <RadioButton Classes="v2Nav" GroupName="SettingsTab" Tag="appearance" IsChecked="True" Checked="Tab_Checked">
-            <Grid ColumnDefinitions="28,*">
-              <TextBlock Classes="navIndex" Text="01" />
-              <TextBlock Grid.Column="1" Classes="navLabel" Text="外观" />
-            </Grid>
+            <TextBlock Classes="navLabel" Text="外观" />
           </RadioButton>
           <RadioButton Classes="v2Nav" GroupName="SettingsTab" Tag="launch" Checked="Tab_Checked">
-            <Grid ColumnDefinitions="28,*">
-              <TextBlock Classes="navIndex" Text="02" />
-              <TextBlock Grid.Column="1" Classes="navLabel" Text="启动" />
-            </Grid>
+            <TextBlock Classes="navLabel" Text="启动" />
           </RadioButton>
           <RadioButton Classes="v2Nav" GroupName="SettingsTab" Tag="download" Checked="Tab_Checked">
-            <Grid ColumnDefinitions="28,*">
-              <TextBlock Classes="navIndex" Text="03" />
-              <TextBlock Grid.Column="1" Classes="navLabel" Text="下载" />
-            </Grid>
+            <TextBlock Classes="navLabel" Text="下载" />
           </RadioButton>
           <RadioButton Classes="v2Nav" GroupName="SettingsTab" Tag="data" Checked="Tab_Checked">
-            <Grid ColumnDefinitions="28,*">
-              <TextBlock Classes="navIndex" Text="04" />
-              <TextBlock Grid.Column="1" Classes="navLabel" Text="数据" />
-            </Grid>
+            <TextBlock Classes="navLabel" Text="数据" />
           </RadioButton>
           <RadioButton Classes="v2Nav" GroupName="SettingsTab" Tag="advanced" Checked="Tab_Checked">
-            <Grid ColumnDefinitions="28,*">
-              <TextBlock Classes="navIndex" Text="05" />
-              <TextBlock Grid.Column="1" Classes="navLabel" Text="高级" />
-            </Grid>
+            <TextBlock Classes="navLabel" Text="高级" />
           </RadioButton>
           <RadioButton Classes="v2Nav" GroupName="SettingsTab" Tag="keys" Checked="Tab_Checked">
-            <Grid ColumnDefinitions="28,*">
-              <TextBlock Classes="navIndex" Text="06" />
-              <TextBlock Grid.Column="1" Classes="navLabel" Text="快捷键" />
-            </Grid>
+            <TextBlock Classes="navLabel" Text="快捷键" />
           </RadioButton>
         </StackPanel>
       </Border>

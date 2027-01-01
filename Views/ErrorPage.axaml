@@ -152,10 +152,8 @@
                   <StackPanel>
                     <!-- 整行可点：展开/收起证据 -->
                     <Button Classes="v2RowButton" Click="Evidence_Click">
-                      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="{Binding IndexText}" Classes="v2Mono" MinWidth="18" VerticalAlignment="Top"
-                                   Margin="0,2,0,0" />
-                        <Grid Grid.Column="1" VerticalAlignment="Top">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Grid VerticalAlignment="Top">
                           <TextBlock Classes="sevLabel sevCritical" IsVisible="{Binding IsCritical}"
                                      Text="{Binding SeverityText}" />
                           <TextBlock Classes="sevLabel sevWarning" IsVisible="{Binding IsWarning}"
@@ -163,7 +161,7 @@
                           <TextBlock Classes="sevLabel sevInfo" IsVisible="{Binding IsInfo}"
                                      Text="{Binding SeverityText}" />
                         </Grid>
-                        <StackPanel Grid.Column="2" Spacing="4">
+                        <StackPanel Grid.Column="1" Spacing="4">
                           <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
                                      Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                           <TextBlock Text="{Binding Detail}" Classes="v2Label" IsVisible="{Binding HasDetail}"
@@ -174,7 +172,7 @@
                           <TextBlock Text="{Binding SourceText}" Classes="v2Mono" TextTrimming="CharacterEllipsis"
                                      TextWrapping="NoWrap" ToolTip.Tip="{Binding SourceText}" />
                         </StackPanel>
-                        <TextBlock Grid.Column="3" Text="{Binding EvidenceLabel}" Classes="v2Mono"
+                        <TextBlock Grid.Column="2" Text="{Binding EvidenceLabel}" Classes="v2Mono"
                                    IsVisible="{Binding HasEvidence}" VerticalAlignment="Top" Margin="0,2,0,0" />
                       </Grid>
                     </Button>

@@ -17,8 +17,8 @@
     <Image x:Name="Backdrop" Grid.RowSpan="3" Stretch="UniformToFill" Opacity="0" IsHitTestVisible="False" />
     <Border Grid.RowSpan="3" IsHitTestVisible="False" Background="{DynamicResource BackdropTintBrush}" x:Name="BackdropTint" />
 
-    <!-- 标题栏：墨黑底，品牌字 + 页码 + 方形窗口按钮 -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Background="{DynamicResource InkBrush}"
+    <!-- 标题栏：墨黑底，品牌字 + 窗口按钮 -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Background="{DynamicResource InkBrush}"
           PointerPressed="TitleBar_PointerPressed">
       <StackPanel Orientation="Horizontal" Margin="16,0,0,0" Spacing="9" VerticalAlignment="Center">
         <TextBlock Text="VERMILUNE" FontFamily="{DynamicResource DisplayFont}" FontSize="18" FontWeight="Black"
@@ -30,10 +30,7 @@
                    VerticalAlignment="Center" />
       </StackPanel>
 
-      <TextBlock x:Name="PageCounter" Grid.Column="1" Classes="fieldKicker"
-                 Foreground="{DynamicResource PaperSubBrush}" VerticalAlignment="Center" Margin="0,0,16,0" />
-
-      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
         <Button Classes="chrome" Click="Minimize_Click">
           <Path Data="M3,8 H13" Stroke="{DynamicResource PaperBrush}" StrokeThickness="1.4" Width="16" Height="16" Stretch="None" StrokeLineCap="Square" />
         </Button>
@@ -46,7 +43,7 @@
       </StackPanel>
     </Grid>
 
-    <!-- 主体：左侧编号导轨 + 页面区 -->
+    <!-- 主体：左侧导轨 + 页面区 -->
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
 
       <!-- 导航栏：悬停展开，当前页整块信号黄 -->
@@ -57,7 +54,6 @@
             <Button Classes="nav" Tag="launch" Click="Nav_Click" ToolTip.Tip="主页">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="01" />
                   <Path Classes="fill" Data="M8,5 L19,12 L8,19 Z" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="主页" />
@@ -66,7 +62,6 @@
             <Button Classes="nav" Tag="settings" Click="Nav_Click" ToolTip.Tip="设置">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="02" />
                   <Path Data="M4,7 L20,7 M4,12 L20,12 M4,17 L20,17 M8,4 L8,10 M16,9 L16,15 M10,14 L10,20" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="设置" />
@@ -75,7 +70,6 @@
             <Button Classes="nav" Tag="download" Click="Nav_Click" ToolTip.Tip="下载">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="03" />
                   <Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="下载" />
@@ -84,7 +78,6 @@
             <Button Classes="nav" Tag="versions" Click="Nav_Click" ToolTip.Tip="版本">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="04" />
                   <Path Data="M12,3 L21,7.5 L21,16.5 L12,21 L3,16.5 L3,7.5 Z M12,3 L12,12 M3,7.5 L12,12 L21,7.5" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="版本" />
@@ -93,7 +86,6 @@
             <Button Classes="nav" Tag="multiplayer" Click="Nav_Click" ToolTip.Tip="联机">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="05" />
                   <Path Data="M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M3,12 L21,12 M12,3 C15,7 15,17 12,21 M12,3 C9,7 9,17 12,21" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="联机" />
@@ -102,7 +94,6 @@
             <Button Classes="nav" Tag="sync" Click="Nav_Click" ToolTip.Tip="同步">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="06" />
                   <Path Data="M20,12 A8,8 0 1 1 17.6,6.4 M20,4 L20,8 L16,8" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="同步" />
@@ -111,7 +102,6 @@
             <Button Classes="nav" Tag="error" Click="Nav_Click" ToolTip.Tip="报错">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="07" />
                   <Path Data="M12,3 L22,20 L2,20 Z M12,9 L12,14 M12,17 L12,17.5" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="navlabel" Text="报错" />
@@ -120,7 +110,6 @@
             <Button Classes="nav" Tag="more" Click="Nav_Click" ToolTip.Tip="更多">
               <Grid ColumnDefinitions="76,*" Width="200" Height="46">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Classes="navindex" Text="08" />
                   <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
                     <Ellipse Width="3.5" Height="3.5" />
                     <Ellipse Width="3.5" Height="3.5" />
