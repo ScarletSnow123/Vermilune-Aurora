@@ -185,25 +185,25 @@
                 </Border>
 
                 <Border Classes="v2Row">
-                  <StackPanel Spacing="6">
+                  <StackPanel Spacing="8">
                     <TextBlock Classes="v2SettingName" Text="自定义颜色" />
                     <Grid ColumnDefinitions="18,*,40" RowDefinitions="Auto,Auto,Auto" RowSpacing="0" ColumnSpacing="8"
                           Width="440" HorizontalAlignment="Left">
                       <TextBlock Text="R" Classes="v2Mono" VerticalAlignment="Center" />
-                      <Slider Grid.Column="1" x:Name="RedSlider" Minimum="0" Maximum="255" Height="26" ValueChanged="Color_Changed" />
+                      <Slider Grid.Column="1" x:Name="RedSlider" Minimum="0" Maximum="255" Height="32" ValueChanged="Color_Changed" />
                       <TextBlock Grid.Column="2" x:Name="RedText" Classes="v2Mono" VerticalAlignment="Center" TextAlignment="Right" />
                       <TextBlock Grid.Row="1" Text="G" Classes="v2Mono" VerticalAlignment="Center" />
-                      <Slider Grid.Row="1" Grid.Column="1" x:Name="GreenSlider" Minimum="0" Maximum="255" Height="26" ValueChanged="Color_Changed" />
+                      <Slider Grid.Row="1" Grid.Column="1" x:Name="GreenSlider" Minimum="0" Maximum="255" Height="32" ValueChanged="Color_Changed" />
                       <TextBlock Grid.Row="1" Grid.Column="2" x:Name="GreenText" Classes="v2Mono" VerticalAlignment="Center" TextAlignment="Right" />
                       <TextBlock Grid.Row="2" Text="B" Classes="v2Mono" VerticalAlignment="Center" />
-                      <Slider Grid.Row="2" Grid.Column="1" x:Name="BlueSlider" Minimum="0" Maximum="255" Height="26" ValueChanged="Color_Changed" />
+                      <Slider Grid.Row="2" Grid.Column="1" x:Name="BlueSlider" Minimum="0" Maximum="255" Height="32" ValueChanged="Color_Changed" />
                       <TextBlock Grid.Row="2" Grid.Column="2" x:Name="BlueText" Classes="v2Mono" VerticalAlignment="Center" TextAlignment="Right" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Width="440" HorizontalAlignment="Left">
-                      <TextBox x:Name="HexBox" Classes="v2Input" Watermark="#8FD6B4" Height="32" MinHeight="32" />
+                      <TextBox x:Name="HexBox" Classes="v2Input" Watermark="#8FD6B4" />
                       <Border Grid.Column="1" x:Name="ColorPreview" Width="28" Height="28" CornerRadius="0"
                               VerticalAlignment="Center" BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1" />
-                      <Button Grid.Column="2" Classes="v2Soft" Content="应用" Click="ApplyColor_Click" VerticalAlignment="Center" Height="32" Padding="14,4" />
+                      <Button Grid.Column="2" Classes="v2Soft" Content="应用" Click="ApplyColor_Click" VerticalAlignment="Center" />
                     </Grid>
                   </StackPanel>
                 </Border>

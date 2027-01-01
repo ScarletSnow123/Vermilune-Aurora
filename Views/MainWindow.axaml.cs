@@ -10,6 +10,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Threading;
@@ -1202,8 +1203,33 @@ public partial class MainWindow : Window
         if (sender is Button { Tag: string key }) ShowPage(key);
     }
 
+    private bool _screenFitted;
+
+    /// <summary>窗口按屏幕工作区自适应：默认 1200x760 放不下就直接最大化，避免下半截落在屏幕外。</summary>
+    private void FitWindowToScreen()
+    {
+        if (_screenFitted) return;
+        _screenFitted = true;
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        if (screen is null) return;
+        var area = screen.WorkingArea;
+        var scale = screen.Scaling > 0 ? screen.Scaling : 1.0;
+        var availW = area.Width / scale;
+        var availH = area.Height / scale;
+        if (availW >= Width && availH >= Height) return;
+
+        var w = Math.Min(1200, Math.Max(640, availW - 16));
+        var h = Math.Min(760, Math.Max(400, availH - 16));
+        MinWidth = Math.Min(880, w);
+        MinHeight = Math.Min(560, h);
+        Width = w;
+        Height = h;
+        WindowState = WindowState.Maximized;
+    }
+
     private void OnOpened(object? sender, EventArgs e)
     {
+        FitWindowToScreen();
         var args = Environment.GetCommandLineArgs();
         if (args.Contains("--font-test"))
         {
