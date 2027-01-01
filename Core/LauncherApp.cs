@@ -47,7 +47,7 @@ public sealed class LauncherApp
         TotalMemoryMb = JavaService.TotalMemoryMb();
         Versions = new VersionService(Settings.MinecraftDir);
         CrashAnalyzer.MinecraftDir = Settings.MinecraftDir;
-        Versions.Refresh();
+        await Task.Run(() => Versions.Refresh());
         CleanupRecent();
 
         Initialized = true;
@@ -63,7 +63,8 @@ public sealed class LauncherApp
         JavaScanning = true;
         try
         {
-            await Java.ScanAsync(Settings.MinecraftDir, Settings.JavaPath);
+            // 注册表/磁盘遍历都在线程池里做，别把启动画面卡住
+            await Task.Run(() => Java.ScanAsync(Settings.MinecraftDir, Settings.JavaPath));
         }
         catch (Exception ex) { Log.Error(ex, "扫描 Java 失败"); }
         finally

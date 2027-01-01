@@ -292,7 +292,12 @@ public partial class MainWindow : Window
     public void RefreshAvatarShape() => _launchPage?.ApplyAvatarShape();
 
     /// <summary>首屏动画被压住时，由启动流程在窗口显示后手动补播。</summary>
-    public void RevealNow() => PageReveal.Play(_currentPage);
+    public void RevealNow()
+    {
+        // 主页有自己的逐块淡入；再叠一层 PageReveal 只会重复动画、拖首屏
+        if (_page == "launch") return;
+        PageReveal.Play(_currentPage);
+    }
 
     /// <summary>主题换色后强制重画整棵树（含缓存但隐藏的页面）。</summary>
     public void RefreshThemeVisuals()
@@ -683,7 +688,14 @@ public partial class MainWindow : Window
                 }
             }
 
-            Backdrop.Source = new Bitmap(path);
+            // 大图解码挪到线程池；9MB 的壁纸在主线程解码会直接卡住首帧
+            var bitmap = await Task.Run(() => new Bitmap(path));
+            if (generation != _backdropGeneration)
+            {
+                bitmap.Dispose();
+                return;
+            }
+            Backdrop.Source = bitmap;
             Backdrop.IsVisible = true;
             Backdrop.Opacity = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
             _backdropPath = path;
@@ -1105,14 +1117,15 @@ public partial class MainWindow : Window
     };
 
     /// <summary>启动时先把各页的 XAML 建好（不挂载，避免触发 Loaded 里的数据加载），切页时省掉解析开销。</summary>
-    public Task PrewarmPagesAsync()
+    public async Task PrewarmPagesAsync()
     {
         foreach (var key in new[] { "settings", "versions", "download", "multiplayer", "sync", "error", "more" })
         {
             try { CreatePage(key); }
             catch (Exception ex) { Log.Warn("预热页面失败：" + key + "：" + ex.Message); }
+            // 每建一页让出一帧，别把首屏动画整个卡住
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         }
-        return Task.CompletedTask;
     }
 
     /// <summary>右侧刻度导轨：每页一根，当前页那根变长并染成强调色。</summary>

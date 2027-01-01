@@ -52,6 +52,7 @@ public partial class SyncPage : UserControl
     private string? _backupDir;
     private bool _running;
     private bool _loading;
+    private int _detectGen;
 
     public SyncPage()
     {
@@ -89,7 +90,7 @@ public partial class SyncPage : UserControl
         SourceBox.SelectedIndex = sourceIndex >= 0 ? sourceIndex : (_versions.Count > 0 ? 0 : -1);
         TargetBox.SelectedIndex = _versions.Count > 0 ? 0 : -1;
 
-        DetectFolders();
+        _ = DetectFoldersAsync();
         StatusText.Text = _versions.Count < 2
             ? "就一个实例，没东西可同步。"
             : $"将复制到目标实例，可选 {_versions.Count} 个实例。";
@@ -101,9 +102,10 @@ public partial class SyncPage : UserControl
             ? _versions[SourceBox.SelectedIndex]
             : null;
 
-    /// <summary>扫一遍源实例的根目录，找出除核心文件夹以外还能搬的东西。</summary>
-    private void DetectFolders()
+    /// <summary>扫一遍源实例的根目录，找出除核心文件夹以外还能搬的东西；目录大小放后台算，别把页面卡住。</summary>
+    private async Task DetectFoldersAsync()
     {
+        var gen = ++_detectGen;
         _detected.Clear();
         var source = CurrentSource;
         if (source is null)
@@ -123,6 +125,7 @@ public partial class SyncPage : UserControl
 
         var saved = new HashSet<string>(LauncherApp.I.Settings.SyncDetectedPaths, StringComparer.OrdinalIgnoreCase);
         var firstRun = LauncherApp.I.Settings.SyncDetectedPaths.Count == 0;
+        var pending = new List<(string Name, string FullPath, SyncOption Option)>();
 
         // 只收文件夹：版本 jar/json、natives、下载缓存这些文件不参与同步
         foreach (var entry in Directory.EnumerateDirectories(dir)
@@ -141,18 +144,39 @@ public partial class SyncPage : UserControl
                 Path = name,
                 Display = display,
                 IsChecked = saved.Contains(name) || firstRun,
-                SizeText = FormatSize(DirSize(entry)),
+                SizeText = "统计中…",
                 Owner = this
             };
+            pending.Add((name, entry, option));
             _detected.Add(option);
         }
 
+        DetectedEmpty.IsVisible = _detected.Count == 0;
+        if (pending.Count == 0) return;
+
+        // 递归统计大小可能要几百毫秒，全放到后台；算完再替换占位行
+        var sizes = await Task.Run(() => pending.Select(p => FormatSize(DirSize(p.FullPath))).ToArray());
+        if (gen != _detectGen) return;
+
+        _detected.Clear();
+        for (var i = 0; i < pending.Count; i++)
+        {
+            var old = pending[i].Option;
+            _detected.Add(new SyncOption
+            {
+                Path = old.Path,
+                Display = old.Display,
+                IsChecked = old.IsChecked,
+                SizeText = sizes[i],
+                Owner = this
+            });
+        }
         DetectedEmpty.IsVisible = _detected.Count == 0;
     }
 
     private void Detect_Click(object? sender, RoutedEventArgs e)
     {
-        DetectFolders();
+        _ = DetectFoldersAsync();
         SaveState();
     }
 
@@ -198,7 +222,7 @@ public partial class SyncPage : UserControl
     private void Source_Changed(object? sender, SelectionChangedEventArgs e)
     {
         if (_loading) return;
-        DetectFolders();
+        _ = DetectFoldersAsync();
         SaveState();
     }
 

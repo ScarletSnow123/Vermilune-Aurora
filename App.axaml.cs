@@ -67,21 +67,15 @@ public partial class App : Application
             _ = ChineseSearch.MaybeAutoUpdateAsync();
             FontService.Apply(LauncherApp.I.Settings.UiFont);
 
-            splash.SetStatus("正在找 Java…");
-            await Task.WhenAny(LauncherApp.I.EnsureJavaAsync(), Task.Delay(TimeSpan.FromSeconds(2)));
-
-
-            splash.SetStatus("正在准备下载列表…");
+            // Java 扫描和版本清单都不再挡着开窗；后台先跑着，页面真正用到时会等结果
+            splash.SetStatus("正在准备界面…");
             if (!quickStart)
             {
-                try
+                _ = Task.Run(async () =>
                 {
-                    await Task.WhenAny(
-                        LauncherApp.I.Downloads.GetVersionManifestAsync(false, default),
-                        Task.Delay(TimeSpan.FromSeconds(3)));
-                }
-                catch (Exception ex) { Log.Warn("预热下载列表失败：" + ex.Message); }
-
+                    try { await LauncherApp.I.Downloads.GetVersionManifestAsync(false, default); }
+                    catch (Exception ex) { Log.Warn("预热下载列表失败：" + ex.Message); }
+                });
             }
         }
         catch (Exception ex)
@@ -103,13 +97,7 @@ public partial class App : Application
             PageReveal.SuppressNext = true;
             var main = new MainWindow();
             desktop.MainWindow = main;
-
             main.Show();
-
-
-            // 把所有页先建好、各挂一遍，页面数据加载也在这里完成
-            await main.PrewarmPagesAsync();
-
 
             // 等主窗口真正画出第一帧，避免“先卡住一帧再突然开始动画”
             for (var i = 0; i < 2; i++)
@@ -121,6 +109,8 @@ public partial class App : Application
 
             splash.Close();
             main.RevealNow();
+            // 页面预热挪到首屏之后，按空闲帧一页一页来，别再挡住主窗口第一次显示
+            _ = main.PrewarmPagesAsync();
         }
         catch (Exception ex)
         {

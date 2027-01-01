@@ -8,6 +8,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using System.ComponentModel;
 using System.IO.Compression;
 using Avalonia.Media;
@@ -144,22 +146,39 @@ public partial class VersionsPage : UserControl
     private VersionInfo? _selected;
     private string _modsDir = "";
     private string _resourceKind = "mods";
+    private int _reloadGen;
+    private int _modsGen;
+    private string _modsKey = "";
+
+    // 实例详情浮层：拖动偏移（相对默认位置），以及拖动起点
+    private Vector _detailOffset;
+    private bool _detailDragging;
+    private Point _detailDragOrigin;
+    private Vector _detailDragStartOffset;
+    private Point _detailBasePos;
 
     public VersionsPage()
     {
         InitializeComponent();
+        SizeChanged += (_, _) => Dispatcher.UIThread.Post(ClampDetailPosition, DispatcherPriority.Background);
         Loaded += (_, _) =>
         {
-            Reload();
-            // 页面只挂载一次，之后靠事件在实例列表变化时刷新
-            LauncherApp.I.VersionsChanged += Reload;
+            // 初始化时已经扫过实例列表了；首次打开直接拿来用，别在 UI 线程再扫一遍
+            Reload(false);
+            // 页面只挂载一次，之后靠事件在实例列表变化时刷新（事件触发前列表已刷新）
+            LauncherApp.I.VersionsChanged += () => Reload(false);
         };
     }
 
-    private void Reload()
+    private async void Reload(bool refresh = true) => await ReloadCoreAsync(refresh);
+
+    private async Task ReloadCoreAsync(bool refresh)
     {
+        var gen = ++_reloadGen;
         var app = LauncherApp.I;
-        if (app.Initialized) app.Versions.Refresh();
+        if (refresh && app.Initialized)
+            await Task.Run(() => app.Versions.Refresh());
+        if (gen != _reloadGen) return;
         _all = app.Initialized ? app.Versions.Versions.ToList() : new List<VersionInfo>();
         RefreshFolders();
         ApplyFilter(SearchBox.Text ?? "");
@@ -332,7 +351,8 @@ public partial class VersionsPage : UserControl
         var rows = VersionList.ItemsSource as IEnumerable<VersionRow>;
         var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, versionId, StringComparison.OrdinalIgnoreCase));
         if (row is not null) VersionList.SelectedItem = row;
-        DetailPane.IsVisible = true;
+        PrepareDetailOpen();
+        if (row is not null) ShowDetail(row.Version, forceLoad: true);
         ResetDetailScroll();
     }
     private void Search_Changed(object? sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text ?? "");
@@ -341,7 +361,11 @@ public partial class VersionsPage : UserControl
 
     private void VersionList_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (VersionList.SelectedItem is VersionRow) DetailPane.IsVisible = true;
+        if (VersionList.SelectedItem is VersionRow row)
+        {
+            PrepareDetailOpen();
+            ShowDetail(row.Version, forceLoad: true);
+        }
         ResetDetailScroll();
     }
 
@@ -351,13 +375,112 @@ public partial class VersionsPage : UserControl
         var rows = VersionList.ItemsSource as IEnumerable<VersionRow>;
         var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, version.Id, StringComparison.OrdinalIgnoreCase));
         if (row is not null) VersionList.SelectedItem = row;
-        DetailPane.IsVisible = true;
+        PrepareDetailOpen();
+        ShowDetail(version, forceLoad: true);
         ResetDetailScroll();
     }
 
-    private void CloseDetails_Click(object? sender, RoutedEventArgs e) => DetailPane.IsVisible = false;
+    private void CloseDetails_Click(object? sender, RoutedEventArgs e)
+    {
+        DetailPane.IsVisible = false;
+        ApplyDetailOffset(new Vector(0, 0));
+    }
 
-    private void ShowDetail(VersionInfo? version)
+    // ---------- 实例详情浮层拖动 ----------
+    /// <summary>详情从收起状态打开时回到默认位置；已经开着切换实例就保持当前位置。</summary>
+    private void PrepareDetailOpen()
+    {
+        if (!DetailPane.IsVisible) ApplyDetailOffset(new Vector(0, 0));
+        DetailPane.IsVisible = true;
+    }
+
+    private void ApplyDetailOffset(Vector offset)
+    {
+        _detailOffset = offset;
+        if (DetailPane.RenderTransform is not TranslateTransform transform)
+        {
+            transform = new TranslateTransform();
+            DetailPane.RenderTransform = transform;
+        }
+        transform.X = offset.X;
+        transform.Y = offset.Y;
+    }
+
+    private Point GetDetailBasePosition()
+    {
+        var visual = DetailPane.TranslatePoint(new Point(0, 0), this) ?? new Point(0, 0);
+        return visual - _detailOffset;
+    }
+
+    private Vector ClampDetailOffset(Vector desired, Point basePos)
+    {
+        var pageW = Bounds.Width;
+        var pageH = Bounds.Height;
+        var paneW = DetailPane.Bounds.Width;
+        var paneH = DetailPane.Bounds.Height;
+        if (pageW <= 0 || paneW <= 0) return desired;
+
+        const double edge = 8;
+        var maxLeft = Math.Max(edge, pageW - paneW - edge);
+        var left = Math.Clamp(basePos.X + desired.X, edge, maxLeft);
+
+        // 纵向允许整窗在页面内移动；窗比页面还高时至少保证标题栏和收起按钮留在画面里
+        var maxTop = paneH + 2 * edge <= pageH ? pageH - paneH - edge : pageH - 80;
+        maxTop = Math.Max(edge, maxTop);
+        var top = Math.Clamp(basePos.Y + desired.Y, edge, maxTop);
+        return new Vector(left - basePos.X, top - basePos.Y);
+    }
+
+    private void ClampDetailPosition()
+    {
+        if (!DetailPane.IsVisible) return;
+        if (_detailOffset.X == 0 && _detailOffset.Y == 0) return; // 没拖过就保持默认贴右，别在布局阶段误挪
+        var basePos = GetDetailBasePosition();
+        var clamped = ClampDetailOffset(_detailOffset, basePos);
+        if (Math.Abs(clamped.X - _detailOffset.X) > 0.5 || Math.Abs(clamped.Y - _detailOffset.Y) > 0.5)
+            ApplyDetailOffset(clamped);
+    }
+
+    private void DetailDrag_Start(object? sender, PointerPressedEventArgs e)
+    {
+        if (!DetailPane.IsVisible) return;
+        if (!e.GetCurrentPoint(DetailPane).Properties.IsLeftButtonPressed) return;
+        if (e.Source is Control source &&
+            (source is Button || source.FindAncestorOfType<Button>(includeSelf: true) is not null)) return;
+        _detailDragging = true;
+        _detailDragOrigin = e.GetPosition(this);
+        _detailDragStartOffset = _detailOffset;
+        _detailBasePos = GetDetailBasePosition();
+        e.Pointer.Capture(DetailHeader);
+        e.Handled = true;
+    }
+
+    private void DetailDrag_Move(object? sender, PointerEventArgs e)
+    {
+        if (!_detailDragging) return;
+        var delta = e.GetPosition(this) - _detailDragOrigin;
+        var desired = _detailDragStartOffset + delta;
+        ApplyDetailOffset(ClampDetailOffset(desired, _detailBasePos));
+        e.Handled = true;
+    }
+
+    private void DetailDrag_End(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!_detailDragging) return;
+        _detailDragging = false;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void DetailDrag_CaptureLost(object? sender, PointerCaptureLostEventArgs e) => _detailDragging = false;
+
+    private void DetailHeader_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        ApplyDetailOffset(new Vector(0, 0));
+        e.Handled = true;
+    }
+
+    private void ShowDetail(VersionInfo? version, bool forceLoad = false)
     {
         _selected = version;
         if (version is null)
@@ -371,6 +494,7 @@ public partial class VersionsPage : UserControl
             ModStatus.Text = "";
             // 没有实例可看（搜空了或删光了）就把详情收起来，别压住空状态提示。
             DetailPane.IsVisible = false;
+            ApplyDetailOffset(new Vector(0, 0));
             return;
         }
 
@@ -382,7 +506,8 @@ public partial class VersionsPage : UserControl
             : $"{version.Id}，{version.MinecraftVersion}";
         MetaText.Text = $"{head}，{version.LoaderName}，{version.ModCount} 个 Mod{java}\n" +
                         $"最后修改 {version.LastWriteUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
-        LoadMods(version);
+        // 详情没打开时不要扫 Mods：首次打开列表、搜索实例都会自动选第一行，之前每次都白扫一遍
+        if (DetailPane.IsVisible || forceLoad) LoadMods(version);
         ResetDetailScroll();
     }
 
@@ -395,56 +520,76 @@ public partial class VersionsPage : UserControl
         }, global::Avalonia.Threading.DispatcherPriority.Background);
     }
 
-    private void LoadMods(VersionInfo version)
+    private async void LoadMods(VersionInfo version)
     {
+        var gen = ++_modsGen;
+        var kind = _resourceKind;
+        var key = version.Id + "|" + kind;
+        if (_modsKey != key)
+        {
+            _modsKey = key;
+            _mods.Clear();
+            ModList.ItemsSource = _mods;
+        }
+        ModStatus.Text = "正在读取…";
         try
         {
             var app = LauncherApp.I;
             var instance = app.Versions.GetInstance(version.Id);
             var gameDir = app.Versions.GetGameDir(version.Id, instance, app.Settings.VersionIsolation);
+            var modsDir = kind == "mods"
+                ? app.Versions.GetModsDir(version.Id, instance, app.Settings.VersionIsolation)
+                : Path.Combine(gameDir, kind);
 
-            if (_resourceKind == "mods")
+            // 扫描 jar / 目录大小都放后台，详情打开时界面不卡
+            var result = await Task.Run(() =>
             {
-                _modsDir = app.Versions.GetModsDir(version.Id, instance, app.Settings.VersionIsolation);
-                Directory.CreateDirectory(_modsDir);
-                var report = ModScanner.Scan(_modsDir, version.Loader, version.MinecraftVersion);
-
-                _mods.Clear();
-                foreach (var mod in report.Mods.Where(m => !m.Bundled))
+                Directory.CreateDirectory(modsDir);
+                var rows = new List<EntryRow>();
+                string modsText;
+                string status;
+                if (kind == "mods")
                 {
-                    var name = string.IsNullOrWhiteSpace(mod.Name) ? mod.FileName : mod.Name;
-                    var sub = string.IsNullOrWhiteSpace(mod.Version) ? mod.FileName : mod.Version;
-                    _mods.Add(new EntryRow(name, sub, mod.Enabled ? "启用中" : "已停用",
-                        mod.FilePath, false, mod));
+                    var report = ModScanner.Scan(modsDir, version.Loader, version.MinecraftVersion);
+                    foreach (var mod in report.Mods.Where(m => !m.Bundled))
+                    {
+                        var name = string.IsNullOrWhiteSpace(mod.Name) ? mod.FileName : mod.Name;
+                        var sub = string.IsNullOrWhiteSpace(mod.Version) ? mod.FileName : mod.Version;
+                        rows.Add(new EntryRow(name, sub, mod.Enabled ? "启用中" : "已停用",
+                            mod.FilePath, false, mod));
+                    }
+                    modsText = report.DisabledCount > 0
+                        ? $"{report.EnabledCount} 个启用，{report.DisabledCount} 个停用"
+                        : $"{report.EnabledCount} 个启用";
+                    status = report.Issues.Count > 0 ? $"扫出 {report.Issues.Count} 个问题" : "";
                 }
-                ModList.ItemsSource = _mods;
-                _ = LoadIconsAsync(_mods.ToList());
-                ModsText.Text = report.DisabledCount > 0
-                ? $"{report.EnabledCount} 个启用，{report.DisabledCount} 个停用"
-                : $"{report.EnabledCount} 个启用";
-                ModStatus.Text = report.Issues.Count > 0 ? $"扫出 {report.Issues.Count} 个问题" : "";
-                return;
-            }
+                else
+                {
+                    foreach (var file in Directory.EnumerateFiles(modsDir))
+                    {
+                        if (file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)) continue;
+                        rows.Add(new EntryRow(Path.GetFileName(file), FormatSize(new FileInfo(file).Length), "", file, false, null));
+                    }
+                    foreach (var dir in Directory.EnumerateDirectories(modsDir))
+                        rows.Add(new EntryRow(Path.GetFileName(dir), "文件夹", "", dir, true, null));
+                    modsText = $"{rows.Count} 个";
+                    status = rows.Count == 0 ? "暂无内容。" : "";
+                }
+                return (Rows: rows, ModsText: modsText, Status: status);
+            });
 
-            _modsDir = Path.Combine(gameDir, _resourceKind);
-            Directory.CreateDirectory(_modsDir);
+            if (gen != _modsGen || _selected?.Id != version.Id || kind != _resourceKind) return;
+            _modsDir = modsDir;
             _mods.Clear();
-            foreach (var file in Directory.EnumerateFiles(_modsDir))
-            {
-                if (file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)) continue;
-                _mods.Add(new EntryRow(Path.GetFileName(file), FormatSize(new FileInfo(file).Length), "", file, false, null));
-            }
-            foreach (var dir in Directory.EnumerateDirectories(_modsDir))
-                _mods.Add(new EntryRow(Path.GetFileName(dir), "文件夹", "", dir, true, null));
-
+            foreach (var row in result.Rows) _mods.Add(row);
             ModList.ItemsSource = _mods;
-            _ = LoadIconsAsync(_mods.ToList());
-            ModsText.Text = $"{_mods.Count} 个";
-            ModStatus.Text = _mods.Count == 0 ? "暂无内容。" : "";
+            ModsText.Text = result.ModsText;
+            ModStatus.Text = result.Status;
+            _ = LoadIconsAsync(result.Rows.ToList());
         }
         catch (Exception ex)
         {
-            ModStatus.Text = "目录读不出来：" + ex.Message;
+            if (gen == _modsGen) ModStatus.Text = "目录读不出来：" + ex.Message;
         }
     }
 
@@ -456,9 +601,12 @@ public partial class VersionsPage : UserControl
         {
             try
             {
-                var bytes = await Task.Run(() => ReadIconBytes(row, kind));
-                if (bytes is null) continue;
-                row.Icon = DecodeIcon(bytes);
+                var bitmap = await Task.Run(() =>
+                {
+                    var bytes = ReadIconBytes(row, kind);
+                    return bytes is null ? null : DecodeIcon(bytes);
+                });
+                if (bitmap is not null) row.Icon = bitmap;
             }
             catch { /* 图标只是锦上添花，失败就算了 */ }
         }
@@ -686,8 +834,11 @@ public partial class VersionsPage : UserControl
                 var bitmap = InstanceIconService.LoadCustom(version.Id);
                 if (bitmap is null)
                 {
-                    var bytes = await Task.Run(() => ReadVersionIconBytes(version));
-                    if (bytes is not null) bitmap = DecodeIcon(bytes);
+                    bitmap = await Task.Run(() =>
+                    {
+                        var bytes = ReadVersionIconBytes(version);
+                        return bytes is null ? null : DecodeIcon(bytes);
+                    });
                 }
                 // 没有自定义/实例图标就用官方 logo；原版没有 logo，继续用立方体矢量图标
                 bitmap ??= InstanceIconService.LoadBrand(version.Loader);
@@ -922,9 +1073,9 @@ public partial class VersionsPage : UserControl
         Reload();
     }
 
-    private void Refresh_Click(object? sender, RoutedEventArgs e)
+    private async void Refresh_Click(object? sender, RoutedEventArgs e)
     {
-        Reload();
+        await ReloadCoreAsync(true);
         StatusText.Text = $"刷新完了，一共 {_all.Count} 个实例";
     }
 }
