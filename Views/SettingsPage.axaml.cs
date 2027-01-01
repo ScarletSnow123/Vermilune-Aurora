@@ -534,7 +534,8 @@ public partial class SettingsPage : UserControl
         BlueText.Text = b.ToString();
         var hex = $"#{r:X2}{g:X2}{b:X2}";
         ColorPreview.Background = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.FromRgb(r, g, b));
-        if (!_loading) HexBox.Text = hex;
+        // 初始化时也要同步，否则 HexBox 会停在 XAML 的默认 #8FD6B4，和滑条/色块对不上
+        HexBox.Text = hex;
     }
 
     private void ApplyColor_Click(object? sender, RoutedEventArgs e)
@@ -901,6 +902,14 @@ public partial class SettingsPage : UserControl
     {
         Settings.Accent = hex;
         AccentService.Apply(hex);
+        // 点预设色块时同步自定义颜色区，别让滑条还停在旧颜色上
+        if (global::Avalonia.Media.Color.TryParse(hex, out var c))
+        {
+            RedSlider.Value = c.R;
+            GreenSlider.Value = c.G;
+            BlueSlider.Value = c.B;
+            HexBox.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+        }
         Save();
     }
 
