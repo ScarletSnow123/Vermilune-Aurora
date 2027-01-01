@@ -4,8 +4,8 @@
              x:CompileBindings="False">
 
   <UserControl.Styles>
-    <!-- 联机方式三选一：整张卡就是 RadioButton；选中用反色块 + 黄边，不再整块铺黄 -->
-    <Style Selector="RadioButton.modeCard">
+    <!-- 联机方式三选一：整张卡是按钮；选中用背景块区分 -->
+    <Style Selector="Button.modeCard">
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -22,18 +22,18 @@
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="RadioButton.modeCard:pointerover /template/ Border#Bd">
+    <Style Selector="Button.modeCard:pointerover /template/ Border#Bd">
       <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
     </Style>
-    <Style Selector="RadioButton.modeCard:checked /template/ Border#Bd">
+    <Style Selector="Button.modeCard.selected /template/ Border#Bd">
       <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource SelectBgBrush}" />
     </Style>
-    <Style Selector="RadioButton.modeCard:checked:pointerover /template/ Border#Bd">
+    <Style Selector="Button.modeCard.selected:pointerover /template/ Border#Bd">
       <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource SelectBgBrush}" />
     </Style>
-    <Style Selector="RadioButton.modeCard:focus-visible /template/ Border#Bd">
+    <Style Selector="Button.modeCard:focus-visible /template/ Border#Bd">
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
       <Setter Property="BorderThickness" Value="2" />
     </Style>
@@ -44,7 +44,7 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="RadioButton.modeCard:checked TextBlock.modeTitle">
+    <Style Selector="Button.modeCard.selected TextBlock.modeTitle">
       <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     </Style>
   </UserControl.Styles>
@@ -60,20 +60,17 @@
       <Grid RowDefinitions="Auto,*" RowSpacing="10">
 
         <Grid ColumnDefinitions="*,10,*,10,*">
-          <RadioButton x:Name="ModeServerRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="server"
-                       IsChecked="True" Checked="Scheme_Changed">
+          <Button x:Name="ModeServerButton" Classes="modeCard selected" Tag="server" Click="Scheme_Click">
             <TextBlock Classes="modeTitle" Text="本机开服" />
-          </RadioButton>
+          </Button>
 
-          <RadioButton Grid.Column="2" x:Name="ModeFrpRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="frp"
-                       Checked="Scheme_Changed">
+          <Button Grid.Column="2" x:Name="ModeFrpButton" Classes="modeCard" Tag="frp" Click="Scheme_Click">
             <TextBlock Classes="modeTitle" Text="FRP 中继" />
-          </RadioButton>
+          </Button>
 
-          <RadioButton Grid.Column="4" x:Name="ModeVoxRadio" Classes="modeCard" GroupName="MultiplayerScheme" Tag="vox"
-                       Checked="Scheme_Changed">
+          <Button Grid.Column="4" x:Name="ModeVoxButton" Classes="modeCard" Tag="vox" Click="Scheme_Click">
             <TextBlock Classes="modeTitle" Text="VoxLink" />
-          </RadioButton>
+          </Button>
         </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

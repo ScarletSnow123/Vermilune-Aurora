@@ -16,6 +16,7 @@ public partial class MultiplayerPage : UserControl
     private readonly List<string> _log = new();
     private readonly List<string> _versionIds = new();
     private CancellationTokenSource? _cts;
+    private string _scheme = "server";
     private CancellationTokenSource? _frpCts;
     private CancellationTokenSource? _voxCts;
     private bool _frpBusy;
@@ -184,8 +185,14 @@ public partial class MultiplayerPage : UserControl
 
     // ===== 方案切换 =====
 
-    private void Scheme_Changed(object? sender, RoutedEventArgs e)
+    private void Scheme_Click(object? sender, RoutedEventArgs e)
     {
+        if (sender is not Button { Tag: string tag }) return;
+        _scheme = tag;
+        // 三张模式卡用普通按钮 + selected 类手动互斥，高亮与下方表单完全同步
+        ModeServerButton.Classes.Set("selected", tag == "server");
+        ModeFrpButton.Classes.Set("selected", tag == "frp");
+        ModeVoxButton.Classes.Set("selected", tag == "vox");
         if (ServerPanel is null) return;
         UpdateScheme();
         UpdateFrpState();
@@ -195,12 +202,9 @@ public partial class MultiplayerPage : UserControl
     private void UpdateScheme()
     {
         if (ServerPanel is null) return;
-        var scheme = ModeFrpRadio.IsChecked == true ? "frp"
-            : ModeVoxRadio.IsChecked == true ? "vox"
-            : "server";
-        ServerPanel.IsVisible = scheme == "server";
-        FrpPanel.IsVisible = scheme == "frp";
-        VoxPanel.IsVisible = scheme == "vox";
+        ServerPanel.IsVisible = _scheme == "server";
+        FrpPanel.IsVisible = _scheme == "frp";
+        VoxPanel.IsVisible = _scheme == "vox";
     }
 
     private void FrpProvider_Changed(object? sender, RoutedEventArgs e)
