@@ -338,8 +338,6 @@
                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
           <Grid>
             <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-            <!-- 当前页只用底部一条细信号黄标线，不再整块铺黄 -->
-            <Border Name="Bar" Height="3" VerticalAlignment="Bottom" Background="Transparent" />
           </Grid>
         </Border>
       </ControlTemplate>
@@ -381,11 +379,7 @@
   <!-- 当前页：与侧栏反色的纸白/墨黑块，底部一条细信号黄标线；不再整块铺黄 -->
   <Style Selector="Button.nav.active /template/ Border#Bd">
     <Setter Property="Background" Value="{DynamicResource RailActiveBgBrush}" />
-  </Style>
-  <Style Selector="Button.nav.active /template/ Border#Bar">
-    <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
-  </Style>
-  <Style Selector="Button.nav.active">
+  </Style>  <Style Selector="Button.nav.active">
     <Setter Property="Foreground" Value="{DynamicResource RailActiveFgBrush}" />
   </Style>
   <Style Selector="Button.nav.active:pointerover /template/ Border#Bd">
@@ -433,7 +427,7 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3"
+        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
                 CornerRadius="0" Padding="12,7" Margin="0,0,4,0">
           <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
         </Border>
@@ -445,7 +439,6 @@
   </Style>
   <Style Selector="RadioButton.tab:checked /template/ Border#Bd">
     <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.tab:checked">
     <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
@@ -453,7 +446,6 @@
   </Style>
   <Style Selector="RadioButton.tab:checked:pointerover /template/ Border#Bd">
     <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.tab:checked:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
@@ -465,7 +457,7 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3"
+        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
                 CornerRadius="0" Padding="10,5">
           <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
         </Border>
@@ -474,7 +466,6 @@
   </Style>
   <Style Selector="RadioButton.seg:checked /template/ Border#Bd">
     <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.seg:checked">
     <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
@@ -520,7 +511,6 @@
   </Style>
   <Style Selector="ListBoxItem:selected /template/ Border#Bd">
     <Setter Property="Background" Value="{DynamicResource ListSelectedBgBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="ListBoxItem:focus-visible /template/ Border#Bd">
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
