@@ -324,38 +324,44 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    /// <summary>背景遮罩强度（0-100）。主页 0 为原图；其他页保留最低可读遮罩。</summary>
+    /// <summary>主页背景遮罩：从左到右的黑色渐变，数值是渐变过渡的位置（0 最左，100 最右）。</summary>
     public void SetBackdropFilter(double percent)
     {
         _backdropFilter = Math.Clamp(percent, 0, 100) / 100.0;
         ApplyHomeChrome();
     }
 
-    /// <summary>主页专用：按背景遮罩强度铺渐变纸面；其他页按强度铺整页蒙版。</summary>
+    /// <summary>主页铺从左到右的黑色渐变；其他页用固定深色蒙版保证可读。</summary>
     private void ApplyHomeChrome()
     {
         var home = _page == "launch";
-        var filter = Math.Clamp(_backdropFilter, 0, 1);
+        var pos = Math.Clamp(_backdropFilter, 0, 1);
         if (HomeScrim is not null) HomeScrim.IsVisible = home;
-        if (BackdropTint is not null) BackdropTint.Opacity = home ? 0.25 * filter : 0.35 + 0.65 * filter;
-        _launchPage?.SetAccountScrim(filter);
+        if (BackdropTint is not null) BackdropTint.Opacity = home ? 0.0 : 0.82;
+        _launchPage?.SetAccountScrim(pos);
         if (!home || HomeScrim is null) return;
 
-        var bg = ThemeService.EffectivePalette.WindowBg;
-        if (!Color.TryParse(bg, out var c)) c = Color.FromRgb(17, 18, 19);
-        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a * filter, 0, 1));
+        if (pos <= 0.001)
+        {
+            HomeScrim.Background = Brushes.Transparent;
+            return;
+        }
+
+        // 深色/旧版模式用纯黑，浅色主题用纸色，避免标题在浅色主题上失去对比
+        var black = Color.FromRgb(7, 8, 9);
+        var c = ThemeService.IsLightVariant ? TryColor(ThemeService.EffectivePalette.WindowBg, "#F5F5F3") : black;
+        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
+        var solidEnd = Math.Max(0.0, pos - 0.28);
         HomeScrim.Background = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
             GradientStops = new GradientStops
             {
-                new GradientStop(Color.FromArgb(Alpha(0.99), c.R, c.G, c.B), 0.0),
-                new GradientStop(Color.FromArgb(Alpha(0.97), c.R, c.G, c.B), 0.26),
-                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), 0.46),
-                new GradientStop(Color.FromArgb(Alpha(0.88), c.R, c.G, c.B), 0.66),
-                new GradientStop(Color.FromArgb(Alpha(0.80), c.R, c.G, c.B), 0.84),
-                new GradientStop(Color.FromArgb(Alpha(0.72), c.R, c.G, c.B), 1.0)
+                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), 0.0),
+                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), solidEnd),
+                new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), pos),
+                new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1.0)
             }
         };
     }

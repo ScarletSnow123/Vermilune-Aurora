@@ -75,7 +75,7 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
         if (AccountScrim is null) return;
         var bg = ThemeService.EffectivePalette.WindowBg;
         if (!Color.TryParse(bg, out var c)) c = Color.FromRgb(17, 18, 19);
-        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a * _accountScrimFilter, 0, 1));
+        byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
         AccountScrim.Background = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),

@@ -106,7 +106,7 @@ public sealed class AppSettings
     public string BackgroundMode { get; set; } = "default"; // default | custom | wallpaper
     public string BackgroundImage { get; set; } = "";
     public double BackgroundImageOpacity { get; set; } = 0.34;
-    /// <summary>背景上的纸墨遮罩强度（0-100）。主页 0 为原图，越高遮罩越重。</summary>
+    /// <summary>主页从左到右黑色渐变的过渡位置（0-100），0 靠左、100 靠右。</summary>
     public double BackgroundFilterOpacity { get; set; } = 70;
     public bool RandomCustomBackground { get; set; } = true;
     /// <summary>场景类壁纸是否播放自带的低清 preview.gif；关闭时使用拆包高清静帧。</summary>
