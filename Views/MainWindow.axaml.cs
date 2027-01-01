@@ -331,15 +331,15 @@ public partial class MainWindow : Window
         ApplyHomeChrome();
     }
 
-    /// <summary>主页铺从左到右的黑色渐变；其他页用固定深色蒙版保证可读。</summary>
+    /// <summary>每个页面都铺同一条从左到右的黑色渐变；滑条是过渡位置，拖动时所有页面实时更新。</summary>
     private void ApplyHomeChrome()
     {
-        var home = _page == "launch";
         var pos = Math.Clamp(_backdropFilter, 0, 1);
-        if (HomeScrim is not null) HomeScrim.IsVisible = home;
-        if (BackdropTint is not null) BackdropTint.Opacity = home ? 0.0 : 0.82;
+        if (HomeScrim is not null) HomeScrim.IsVisible = true;
+        // 渐变层负责遮罩；不再用固定深色蒙版把非主页的背景盖住
+        if (BackdropTint is not null) BackdropTint.Opacity = 0.0;
         _launchPage?.SetAccountScrim(pos);
-        if (!home || HomeScrim is null) return;
+        if (HomeScrim is null) return;
 
         if (pos <= 0.001)
         {
@@ -351,15 +351,18 @@ public partial class MainWindow : Window
         var black = Color.FromRgb(7, 8, 9);
         var c = ThemeService.IsLightVariant ? TryColor(ThemeService.EffectivePalette.WindowBg, "#F5F5F3") : black;
         byte Alpha(double a) => (byte)Math.Round(255 * Math.Clamp(a, 0, 1));
-        var solidEnd = Math.Max(0.0, pos - 0.28);
+        // 从最左一路缓慢过渡到滑条位置，不再先实底再突然渐隐，避免出现生硬的黑白分界
+        var head = Math.Min(pos * 0.1, 0.06);
+        var mid = pos * 0.58;
         HomeScrim.Background = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
             GradientStops = new GradientStops
             {
-                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), 0.0),
-                new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), solidEnd),
+                new GradientStop(Color.FromArgb(Alpha(0.93), c.R, c.G, c.B), 0.0),
+                new GradientStop(Color.FromArgb(Alpha(0.93), c.R, c.G, c.B), head),
+                new GradientStop(Color.FromArgb(Alpha(0.56), c.R, c.G, c.B), mid),
                 new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), pos),
                 new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1.0)
             }
