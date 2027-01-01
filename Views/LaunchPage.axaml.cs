@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
@@ -86,6 +87,21 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             var size = narrow ? 16 : 18;
             if (Math.Abs(AccountNameText.FontSize - size) > 0.5) AccountNameText.FontSize = size;
         }
+        if (HomeBody is not null)
+        {
+            var gap = narrow ? 16 : 24;
+            if (Math.Abs(HomeBody.ColumnSpacing - gap) > 0.5) HomeBody.ColumnSpacing = gap;
+        }
+        if (HeroCard is not null)
+        {
+            HeroCard.Padding = narrow ? new Thickness(16, 14) : new Thickness(22, 20);
+            var cardWidth = narrow ? 300 : 420;
+            if (Math.Abs(HeroCard.Width - cardWidth) > 0.5) HeroCard.Width = cardWidth;
+        }
+        if (MetaChips is not null)
+            MetaChips.Margin = narrow ? new Thickness(0, 10, 0, 0) : new Thickness(0, 14, 0, 0);
+        if (LaunchBlock is not null)
+            LaunchBlock.Margin = narrow ? new Thickness(0, 14, 0, 0) : new Thickness(0, 20, 0, 0);
     }
 
     /// <summary>主页皮肤预览框的圆角样式，设置里一改就跟着变。</summary>

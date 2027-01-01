@@ -13,9 +13,14 @@
       <Setter Property="Padding" Value="14" />
       <Setter Property="BoxShadow" Value="0 10 28 0 #2E000000" />
     </Style>
+    <Style Selector="Border.homeHero">
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="22,20" />
+      <Setter Property="BoxShadow" Value="0 18 44 0 #38000000" />
+    </Style>
     <Style Selector="Border.homeChip">
-      <Setter Property="Background" Value="{DynamicResource HomeCardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource HomeCardBorderBrush}" />
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="7" />
       <Setter Property="Padding" Value="9,4" />
@@ -64,10 +69,11 @@
     </StackPanel>
 
     <!-- 主体：左边启动，右边账号 -->
-    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="*,284" ColumnSpacing="24" Margin="34,0,34,0">
+    <Grid Grid.Row="1" x:Name="HomeBody" ColumnDefinitions="Auto,284,*" ColumnSpacing="24" Margin="34,0,34,0">
 
-      <!-- 左：当前实例与启动 -->
-      <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+      <!-- 左：启动主卡 -->
+      <Border x:Name="HeroCard" Grid.Column="0" Classes="homeCard homeHero" Width="420" VerticalAlignment="Center">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
 
         <StackPanel x:Name="VersionRow" Grid.Row="0" Spacing="6" Opacity="0">
           <TextBlock Classes="micro" Text="当前实例" />
@@ -142,7 +148,8 @@
           <TextBlock Classes="mono" Text="{Binding Status}" Margin="0,2,0,0" MaxWidth="440"
                      HorizontalAlignment="Left" TextWrapping="Wrap" />
         </StackPanel>
-      </Grid>
+        </Grid>
+      </Border>
 
       <!-- 右：账号卡 -->
       <Border x:Name="AccountBlock" Grid.Column="1" Classes="homeCard" VerticalAlignment="Center" Opacity="0">
