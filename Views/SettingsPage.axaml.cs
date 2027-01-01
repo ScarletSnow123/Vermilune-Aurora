@@ -567,11 +567,8 @@ public partial class SettingsPage : UserControl
             hex = $"#{r:X2}{g:X2}{b:X2}";
         }
 
-        Settings.Accent = hex;
-        AccentService.Apply(hex);
-        HexBox.Text = hex;
-        UpdateAccentIndicators();
-        Save();
+        ApplyAccent(hex);
+        UpdateColorPreview();
         LauncherApp.I.Notify("强调色", $"已应用 {hex}");
     }
 
