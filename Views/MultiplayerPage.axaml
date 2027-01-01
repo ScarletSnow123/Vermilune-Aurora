@@ -109,7 +109,7 @@
             </StackPanel>
 
             <TextBlock x:Name="FrpInfoText" Classes="mono" Text="中继还没开。" TextWrapping="Wrap" />
-            <TextBlock Classes="muted" Text="先开服再中继，和 VoxLink 二选一，别同时开。"
+            <TextBlock Classes="muted" Text="先开服再中继，和 VoxLink 二选一，别同时开。OpenFrp 走公共节点；想数据只走自己的机器，选「自建 frps」。"
                        TextWrapping="Wrap" />
           </StackPanel>
 
@@ -151,7 +151,7 @@
             </StackPanel>
 
             <TextBlock x:Name="VoxInfoText" Classes="mono" Text="房间还没开。" TextWrapping="Wrap" />
-            <TextBlock Classes="muted" Text="创建房间前先开服；加入房间后把显示的本机地址填进多人游戏。"
+            <TextBlock Classes="muted" Text="创建房间前先开服；加入房间后把显示的本机地址填进多人游戏。打洞失败时 VoxLink 会走公共 TURN 中继；不想走公共节点就换自建 frps。"
                        TextWrapping="Wrap" />
           </StackPanel>
 

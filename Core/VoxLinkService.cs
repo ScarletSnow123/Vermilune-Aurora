@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -14,6 +15,12 @@ public sealed class VoxLinkService : IDisposable
     private Process? _process;
     private TaskCompletionSource<bool>? _ready;
     private bool _isHost;
+
+    // 换 VoxLink 版本时把这三处一起改：版本号、哈希、下载地址。哈希来自官方 SHA256SUMS。
+    public const string CliVersion = "1.0.4";
+    private const string CliSha256 = "676AC61E08005F617DFCF6C6477A975D57D2FF1A6D085E11F5A5BC04D3B5C2B8";
+    private const string CliUrl = "https://github.com/AUGUHDAR/VoxLink-app/releases/download/1.0.4/VoxLink-CLI-windows-amd64-v1.0.4.exe";
+    private const string CliMirrorUrl = "https://ghproxy.net/https://github.com/AUGUHDAR/VoxLink-app/releases/download/1.0.4/VoxLink-CLI-windows-amd64-v1.0.4.exe";
 
     public bool IsRunning => _process is { HasExited: false };
     public bool IsHostRoom => _isHost;
@@ -133,7 +140,7 @@ public sealed class VoxLinkService : IDisposable
                 var message = node["message"]?.GetValue<string>() ?? node["error"]?.GetValue<string>() ?? "VoxLink 报错了，但没给原因";
                 if (message.Contains("forcibly closed", StringComparison.OrdinalIgnoreCase) ||
                     node["code"]?.GetValue<string>() == "NETWORK")
-                    message = "VoxLink 服务端把这个客户端拒了（CLI 1.0.2 可能已经过期）。可以换 OpenFrp 或 FRP，或者等 VoxLink 更新 CLI。\n原始错误：" + message;
+                    message = "VoxLink 服务端把这个客户端拒了（CLI 可能旧了，或者文件没下完整；删掉 Tools\\VoxLink 里的旧文件再试一次）。可以换 OpenFrp 或 FRP。\n原始错误：" + message;
                 LastError = message;
                 Status = "没成";
                 _ready?.TrySetException(new InvalidOperationException(LastError));
@@ -192,30 +199,58 @@ public sealed class VoxLinkService : IDisposable
         }
     }
 
+    /// <summary>本地 CLI 是不是当前版本（按官方 SHA256 校验，旧版或被改坏的都会判 false）。</summary>
+    public static bool IsHelperValid(string path)
+    {
+        try
+        {
+            if (!File.Exists(path) || new FileInfo(path).Length < 1_000_000) return false;
+            using var stream = File.OpenRead(path);
+            var hash = Convert.ToHexString(SHA256.HashData(stream));
+            return string.Equals(hash, CliSha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
     private async Task<string> EnsureInstalledAsync(IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
         var exe = Path.Combine(ToolDirectory, "voxlink-cli.exe");
-        if (File.Exists(exe) && new FileInfo(exe).Length > 1_000_000) return exe;
+        if (IsHelperValid(exe)) return exe;
+
+        var hadOld = File.Exists(exe);
+        if (hadOld) Log.Warn($"VoxLink CLI 不是 {CliVersion}（或文件不完整），准备重新下载");
         Directory.CreateDirectory(ToolDirectory);
-        progress?.Report(new DownloadProgress { Stage = "在下 VoxLink", Detail = "voxlink-cli" });
-        var urls = new[]
-        {
-            "https://github.com/AUGUHDAR/VoxLink-app/releases/download/1.0.2/VoxLink-CLI-windows-amd64.exe",
-            "https://ghproxy.net/https://github.com/AUGUHDAR/VoxLink-app/releases/download/1.0.2/VoxLink-CLI-windows-amd64.exe"
-        };
+        progress?.Report(new DownloadProgress { Stage = "在下 VoxLink", Detail = "voxlink-cli " + CliVersion });
+        var temp = exe + ".new";
         Exception? last = null;
-        foreach (var url in urls)
+        foreach (var url in new[] { CliUrl, CliMirrorUrl })
         {
             try
             {
-                await HttpService.DownloadFileAsync(url, exe, "", null, ct, 2);
-                if (new FileInfo(exe).Length > 1_000_000) return exe;
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+                await HttpService.DownloadFileAsync(url, temp, "", null, ct, 2);
+                if (IsHelperValid(temp))
+                {
+                    File.Move(temp, exe, true);
+                    return exe;
+                }
+                last = new InvalidOperationException("下下来的 VoxLink CLI 校验不对，可能没下完整");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 last = ex;
-                try { File.Delete(exe); } catch { }
             }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+            }
+        }
+
+        // 下载失败时，旧版 CLI 能跑就先用着；服务端要是拒绝，错误提示里会说清楚。
+        if (hadOld && File.Exists(exe))
+        {
+            Log.Warn("VoxLink CLI 更新失败，先用旧版：" + (last?.Message ?? ""));
+            return exe;
         }
         throw new InvalidOperationException("VoxLink CLI 没下下来：" + (last?.Message ?? "不知道为啥"));
     }
