@@ -624,11 +624,11 @@ public partial class MainWindow : Window
 
         SetResourceColor("RailTextBrush", railText, "#F5F5F3");
         SetResourceColor("RailIconBrush", railIcon, "#F5F5F3");
-        // 当前项用与侧栏相反的黑/白块，不再整块铺黄；文字和图标跟着反色
+        // 当前项用侧栏同色系的轻微抬升块 + 底部强调色细线，不再反白或整块铺色
         var railColor = TryColor(railBg, "#171819");
         var railDark = (0.2126 * railColor.R + 0.7152 * railColor.G + 0.0722 * railColor.B) / 255.0 < 0.55;
-        SetResourceColor("RailActiveBgBrush", railDark ? "#F5F5F3" : "#171819", "#F5F5F3");
-        SetResourceColor("RailActiveFgBrush", railDark ? "#171819" : "#F5F5F3", "#171819");
+        SetResourceColor("RailActiveBgBrush", railDark ? "#26FFFFFF" : "#1F000000", "#26FFFFFF");
+        SetResourceColor("RailActiveFgBrush", railDark ? "#F5F5F3" : "#171819", "#F5F5F3");
         RailVersionLabel.Foreground = new SolidColorBrush(TryColor(railText, "#F5F5F3"));
     }
 

@@ -73,10 +73,10 @@
   <SolidColorBrush x:Key="RailTextBrush" Color="#F2F1EA" />
   <SolidColorBrush x:Key="RailIconBrush" Color="#F2F1EA" />
 
-  <!-- 选中态：不用整块颜色铺底，改为纸墨反白块 + 细强调色标线 -->
-  <SolidColorBrush x:Key="SelectBgBrush" Color="#F5F5F3" />
-  <SolidColorBrush x:Key="SelectFgBrush" Color="#171819" />
-  <SolidColorBrush x:Key="RailActiveBgBrush" Color="#F5F5F3" />
-  <SolidColorBrush x:Key="RailActiveFgBrush" Color="#171819" />
+  <!-- 选中态：跟随当前主题的抬升块 + 细强调色标线，不用反白大块 -->
+  <SolidColorBrush x:Key="SelectBgBrush" Color="#2B2D2F" />
+  <SolidColorBrush x:Key="SelectFgBrush" Color="#F2F1EA" />
+  <SolidColorBrush x:Key="RailActiveBgBrush" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="RailActiveFgBrush" Color="#F5F5F3" />
 
 </ResourceDictionary>
