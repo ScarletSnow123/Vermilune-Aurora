@@ -39,6 +39,10 @@ public static class AvatarImageService
 
             if (string.Equals(shape, "custom", StringComparison.OrdinalIgnoreCase) && hasBackup) return;
 
+            // 用户明确选了圆形/方形/圆角，头像文件与记录也都在：保留其选择，别强行改回自定义
+            var hasImageInfo = !string.IsNullOrWhiteSpace(settings.HomeAvatarImage) || hasBackup;
+            if (shape is "circle" or "square" or "rounded" && hasImageInfo) return;
+
             settings.HomeAvatarShape = "custom";
             settings.HomeAvatarImage = FileName;
             if (!hasBackup)

@@ -68,7 +68,7 @@
             <Border x:Name="ResultEmpty" Background="{DynamicResource SurfaceBrush}">
               <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" Margin="18">
                 <TextBlock x:Name="EmptyTitle" Classes="v2CardTitle" Text="输入名称开始搜索" HorizontalAlignment="Center" />
-                <TextBlock x:Name="EmptyHint" Classes="v2Caption" Text="例如 sodium、jei。"
+                <TextBlock x:Name="EmptyHint" Classes="v2Caption" Text="支持 Mod、整合包、资源包、光影。"
                            HorizontalAlignment="Center" TextAlignment="Center" />
               </StackPanel>
             </Border>

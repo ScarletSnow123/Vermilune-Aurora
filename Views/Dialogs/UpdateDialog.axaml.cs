@@ -26,7 +26,7 @@ public partial class UpdateDialog : Window
     {
         var dialog = new UpdateDialog { _info = info };
         dialog.TitleText.Text = $"新版本 {info.Version}";
-        dialog.BodyText.Text = "打开发布页下载。";
+        dialog.BodyText.Text = "从 GitHub 获取安装包与更新说明。";
         return dialog;
     }
 

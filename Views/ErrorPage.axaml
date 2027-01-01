@@ -323,17 +323,16 @@
               <Border Classes="v2Row" Padding="14,10">
                 <TextBlock x:Name="AnalysisTimeText" Classes="v2Mono" Text="" MinHeight="16" />
               </Border>
-              <Border Classes="v2Row" Padding="14,10">
+              <Button Classes="v2RowButton" Padding="14,10" Click="OpenLog_Click" ToolTip.Tip="打开日志">
                 <StackPanel Spacing="4">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <TextBlock Classes="v2Label" Text="latest.log" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="v2Link" Content="打开" Click="OpenLog_Click"
-                            ToolTip.Tip="打开日志" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="v2Mono" Text="打开" VerticalAlignment="Center" />
                   </Grid>
                   <TextBlock x:Name="LogPathText" Classes="v2Mono" Text="未分析"
                              TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
-              </Border>
+              </Button>
             </StackPanel>
           </Border>
 

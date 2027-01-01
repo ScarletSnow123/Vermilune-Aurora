@@ -511,18 +511,27 @@ public partial class SettingsPage : UserControl
 
     private void ResetCustomTheme_Click(object? sender, RoutedEventArgs e)
     {
-        ThemeService.ResetCustomToLight();
-        SyncCustomPickers();
-        RailOpacitySlider.Value = 100;
-        RailOpacityText.Text = "100%";
-        RailBgBox.Text = Settings.RailBackground;
-        RailTextBox.Text = Settings.RailTextColor;
-        RailIconBox.Text = Settings.RailIconColor;
-        RailBgPicker.Color = TryColor(Settings.RailBackground, "#F0F3F5");
-        RailTextPicker.Color = TryColor(Settings.RailTextColor, "#46545C");
-        RailIconPicker.Color = TryColor(Settings.RailIconColor, "#56636B");
-        ApplyGlobalTheme();
-        Save();
+        // 程序化设置 picker/slider 时会触发 Changed 事件；同步期间先静音，避免把刚重置的透明描边/边栏颜色再写回旧值
+        _loading = true;
+        try
+        {
+            ThemeService.ResetCustomToLight();
+            SyncCustomPickers();
+            RailOpacitySlider.Value = 100;
+            RailOpacityText.Text = "100%";
+            RailBgBox.Text = Settings.RailBackground;
+            RailTextBox.Text = Settings.RailTextColor;
+            RailIconBox.Text = Settings.RailIconColor;
+            RailBgPicker.Color = TryColor(Settings.RailBackground, "#171819");
+            RailTextPicker.Color = TryColor(Settings.RailTextColor, "#F5F5F3");
+            RailIconPicker.Color = TryColor(Settings.RailIconColor, "#F5F5F3");
+            ApplyGlobalTheme();
+            Save();
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private void Tab_Checked(object? sender, RoutedEventArgs e)
@@ -601,7 +610,8 @@ public partial class SettingsPage : UserControl
         Save();
     }
 
-    private static string Hex(global::Avalonia.Media.Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+    private static string Hex(global::Avalonia.Media.Color c) =>
+        c.A == 255 ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
     private void RailOpacity_Changed(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (!_ready || RailOpacitySlider is null) return;

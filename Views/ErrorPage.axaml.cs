@@ -332,10 +332,6 @@ public partial class ErrorPage : UserControl
             SetEmpty("未发现问题", "", showActions: true);
             ShowState("empty");
         }
-        else
-        {
-            ShowState("results");
-        }
     }
 
     private List<CrashItem> ListCrashReports()
@@ -384,6 +380,16 @@ public partial class ErrorPage : UserControl
             : list.Count == _findings.Count
                 ? $"共 {_findings.Count} 条"
                 : $"显示 {list.Count} 条，共 {_findings.Count} 条";
+
+        if (_findings.Count > 0 && list.Count == 0)
+        {
+            SetEmpty("没有符合当前筛选的条目", "调整筛选或搜索。", showActions: false);
+            ShowState("empty");
+        }
+        else
+        {
+            ShowState("results");
+        }
     }
 
     private void Filter_Checked(object? sender, RoutedEventArgs e)

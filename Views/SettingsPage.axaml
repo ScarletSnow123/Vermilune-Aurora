@@ -446,7 +446,7 @@
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2" VerticalAlignment="Center">
                       <TextBlock Classes="v2SettingName" Text="场景壁纸动图预览" />
-                      <TextBlock Classes="v2Caption" Text="开启用预览动图，关闭用拆包静帧" />
+                      <TextBlock Classes="v2Caption" Text="开启后播放预览动图，关闭后使用拆包静帧" />
                     </StackPanel>
                     <CheckBox Grid.Column="1" x:Name="SceneAnimatedCheck" VerticalAlignment="Center"
                               Checked="SceneAnimated_Changed" Unchecked="SceneAnimated_Changed" />
