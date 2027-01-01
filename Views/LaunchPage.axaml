@@ -18,13 +18,21 @@
     <Style Selector="Button.segLink">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="11,4" />
-      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="11,5" />
+      <Setter Property="FontSize" Value="11.5" />
       <Setter Property="Foreground" Value="{DynamicResource TextSubBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="Button.segLink:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    <Style Selector="Button.segLink:pointerover">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.segLink:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    </Style>
+    <Style Selector="Button.segLink:pressed /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+      <Setter Property="Opacity" Value="0.8" />
     </Style>
     <Style Selector="Button.flat:disabled">
       <Setter Property="Opacity" Value="0.8" />
@@ -103,13 +111,12 @@
                      FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
                      Foreground="{DynamicResource TextBrush}" />
           <TextBlock Classes="mono" Text="{Binding AccountSub}" HorizontalAlignment="Right" />
-          <Border HorizontalAlignment="Right" BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1"
-                  CornerRadius="3" Background="Transparent">
+          <Border HorizontalAlignment="Right" CornerRadius="9" Padding="2"
+                  Background="{DynamicResource HomeCardBrush}" BorderBrush="{DynamicResource HomeCardBorderBrush}"
+                  BorderThickness="1">
             <StackPanel Orientation="Horizontal">
               <Button Classes="segLink" Content="切换账号" Click="SwitchAccount_Click" />
-              <Border Width="1" Background="{DynamicResource StrokeStrongBrush}" />
               <Button Classes="segLink" Content="切换皮肤" Click="SwitchSkin_Click" />
-              <Border Width="1" Background="{DynamicResource StrokeStrongBrush}" />
               <Button Classes="segLink" Content="切换披风" Click="SwitchCape_Click" />
             </StackPanel>
           </Border>
