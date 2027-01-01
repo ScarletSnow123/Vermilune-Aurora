@@ -167,6 +167,10 @@ public static class ThemeService
         SetBrush("SurfaceHoverBrush", IsLightVariant ? "#14000000" : "#18FFFFFF");
         SetBrush("HomeCardBrush", p.Surface);
         SetBrush("HomeCardBorderBrush", p.StrokeStrong);
+        // 选中态反白：深色面用纸白块，浅色面用墨黑块；自定义主题按正文文字明暗判断
+        var darkSurface = Luminance(p.BodyText) > 0.55;
+        SetBrush("SelectBgBrush", darkSurface ? "#F5F5F3" : "#171819");
+        SetBrush("SelectFgBrush", darkSurface ? "#171819" : "#F5F5F3");
         SetBrush("StrokeBrush", p.Stroke);
         SetBrush("StrokeStrongBrush", p.StrokeStrong);
         SetBrush("BarBgBrush", p.BarBg);

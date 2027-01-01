@@ -4,7 +4,7 @@
              x:CompileBindings="False">
 
   <UserControl.Styles>
-    <!-- 联机方式三选一：整张卡就是 RadioButton；选中用信号黄编号块 + 黄边 + 浅黄底，不只靠颜色 -->
+    <!-- 联机方式三选一：整张卡就是 RadioButton；选中用反色块 + 黄边，不再整块铺黄 -->
     <Style Selector="RadioButton.modeCard">
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -26,12 +26,12 @@
       <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
     </Style>
     <Style Selector="RadioButton.modeCard:checked /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource SignalSoftBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
     </Style>
     <Style Selector="RadioButton.modeCard:checked:pointerover /template/ Border#Bd">
-      <Setter Property="Background" Value="{DynamicResource SignalSoftBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SignalHoverBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
     </Style>
     <Style Selector="RadioButton.modeCard:focus-visible /template/ Border#Bd">
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
@@ -47,8 +47,8 @@
       <Setter Property="Padding" Value="4,2" />
     </Style>
     <Style Selector="RadioButton.modeCard:checked TextBlock.modeIndex">
-      <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
       <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="TextBlock.modeTitle">
@@ -58,7 +58,7 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="RadioButton.modeCard:checked TextBlock.modeTitle">
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     </Style>
   </UserControl.Styles>
 

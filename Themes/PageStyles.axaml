@@ -354,7 +354,7 @@
     <Setter Property="Margin" Value="0,0,2,0" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
+        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3"
                 Padding="14,7" CornerRadius="0">
           <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
@@ -365,11 +365,19 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Tab:checked /template/ Border#Bd">
-    <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Tab:checked">
-    <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="RadioButton.v2Tab:checked:pointerover /template/ Border#Bd">
+    <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+  </Style>
+  <Style Selector="RadioButton.v2Tab:checked:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Tab:focus-visible /template/ Border#Bd">
     <Setter Property="BorderBrush" Value="{DynamicResource OnSignalBrush}" />
@@ -384,7 +392,8 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" CornerRadius="0" Padding="12,8" Margin="0,0,0,2">
+        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3"
+                CornerRadius="0" Padding="12,8" Margin="0,0,0,2">
           <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
         </Border>
       </ControlTemplate>
@@ -397,11 +406,19 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Nav:checked /template/ Border#Bd">
-    <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Nav:checked">
-    <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="RadioButton.v2Nav:checked:pointerover /template/ Border#Bd">
+    <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+  </Style>
+  <Style Selector="RadioButton.v2Nav:checked:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Nav:focus-visible /template/ Border#Bd">
     <Setter Property="BorderBrush" Value="{DynamicResource OnSignalBrush}" />
@@ -422,7 +439,7 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
+        <Border Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3"
                 CornerRadius="0" Padding="12,6">
           <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
@@ -433,11 +450,19 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Seg:checked /template/ Border#Bd">
-    <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Seg:checked">
-    <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="RadioButton.v2Seg:checked:pointerover /template/ Border#Bd">
+    <Setter Property="Background" Value="{DynamicResource SelectBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+  </Style>
+  <Style Selector="RadioButton.v2Seg:checked:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
   </Style>
   <Style Selector="RadioButton.v2Seg:focus-visible /template/ Border#Bd">
     <Setter Property="BorderBrush" Value="{DynamicResource OnSignalBrush}" />
@@ -478,7 +503,8 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Bd" Background="{TemplateBinding Background}" CornerRadius="0" Padding="12,10">
+        <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1"
+                CornerRadius="0" Padding="12,10">
           <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
         </Border>
       </ControlTemplate>
@@ -488,7 +514,8 @@
     <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
   </Style>
   <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
-    <Setter Property="Background" Value="{DynamicResource SignalSoftBrush}" />
+    <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />

@@ -10,7 +10,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
-    <!-- 左侧分类导航的编号与文字：选中是信号黄整块，反成墨黑 -->
+    <!-- 左侧分类导航：选中用反色纸白/墨黑块 + 底部黄标线，不再整块铺黄 -->
     <Style Selector="TextBlock.navIndex">
       <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
       <Setter Property="FontSize" Value="9.5" />
@@ -26,10 +26,10 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="RadioButton.v2Nav:checked TextBlock.navIndex">
-      <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
     </Style>
     <Style Selector="RadioButton.v2Nav:checked TextBlock.navLabel">
-      <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SelectFgBrush}" />
       <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <!-- 强调色色块：直角、墨线；当前色加信号黄粗边和墨线外圈，不只靠颜色判断 -->

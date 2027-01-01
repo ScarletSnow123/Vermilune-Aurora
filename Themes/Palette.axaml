@@ -73,4 +73,10 @@
   <SolidColorBrush x:Key="RailTextBrush" Color="#F2F1EA" />
   <SolidColorBrush x:Key="RailIconBrush" Color="#F2F1EA" />
 
+  <!-- 选中态：不用整块信号黄铺底，改为纸墨反白块 + 细信号黄标线 -->
+  <SolidColorBrush x:Key="SelectBgBrush" Color="#F5F5F3" />
+  <SolidColorBrush x:Key="SelectFgBrush" Color="#171819" />
+  <SolidColorBrush x:Key="RailActiveBgBrush" Color="#F5F5F3" />
+  <SolidColorBrush x:Key="RailActiveFgBrush" Color="#171819" />
+
 </ResourceDictionary>
