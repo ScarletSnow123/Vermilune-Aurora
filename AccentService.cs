@@ -19,6 +19,16 @@ public static class AccentService
         resources["AccentPressedBrush"] = new SolidColorBrush(Lighten(color, -0.20));
         resources["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(30, color.R, color.G, color.B));
 
+        // 主操作与选中标线不再固定黄色，统一跟随用户强调色；文字颜色按强调色明暗自动选墨黑或纸白
+        resources["SignalBrush"] = new SolidColorBrush(color);
+        resources["SignalHoverBrush"] = new SolidColorBrush(Lighten(color, 0.18));
+        resources["SignalPressedBrush"] = new SolidColorBrush(Lighten(color, -0.20));
+        resources["SignalSoftBrush"] = new SolidColorBrush(Color.FromArgb(30, color.R, color.G, color.B));
+        var onSignal = (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255.0 > 0.55
+            ? Color.Parse("#171819")
+            : Color.Parse("#F5F5F3");
+        resources["OnSignalBrush"] = new SolidColorBrush(onSignal);
+
         // Fluent 自带的 Slider / ToggleSwitch / CheckBox / ColorPicker 用 SystemAccentColor，跟着用户强调色走
         resources["SystemAccentColor"] = color;
         resources["SystemAccentColorLight1"] = Lighten(color, 0.12);

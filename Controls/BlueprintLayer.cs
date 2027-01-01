@@ -20,7 +20,12 @@ public class BlueprintLayer : Control
         var ink = light ? Color.FromRgb(23, 24, 25) : Color.FromRgb(242, 241, 234);
         var fine = new Pen(new SolidColorBrush(Color.FromArgb(light ? (byte)18 : (byte)14, ink.R, ink.G, ink.B)), 1);
         var mark = new Pen(new SolidColorBrush(Color.FromArgb(light ? (byte)56 : (byte)44, ink.R, ink.G, ink.B)), 1);
-        var yellow = new Pen(new SolidColorBrush(Color.FromRgb(255, 239, 0)), 2);
+        // 标记线跟随用户强调色，不再固定黄色
+        var accent = Color.FromRgb(242, 160, 181);
+        if (Application.Current?.Resources.TryGetResource("AccentColor", null, out var accentValue) == true &&
+            accentValue is Color accentColor)
+            accent = accentColor;
+        var accentPen = new Pen(new SolidColorBrush(accent), 2);
 
         const double step = 48;
         for (var x = step; x < w; x += step)
@@ -55,8 +60,8 @@ public class BlueprintLayer : Control
             context.DrawLine(mark, p, new Point(p.X, p.Y + len * sy));
         }
 
-        // 左上角一小段信号黄标尺，像图纸的装订标记
-        context.DrawLine(yellow, new Point(edge, edge + 26), new Point(edge + 26, edge + 26));
-        context.DrawLine(yellow, new Point(edge, edge + 26), new Point(edge, edge + 40));
+        // 左上角一小段强调色标尺，像图纸的装订标记
+        context.DrawLine(accentPen, new Point(edge, edge + 26), new Point(edge + 26, edge + 26));
+        context.DrawLine(accentPen, new Point(edge, edge + 26), new Point(edge, edge + 40));
     }
 }

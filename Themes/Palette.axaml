@@ -6,27 +6,27 @@
   <FontFamily x:Key="DisplayFont">avares://Vermilune_Aurora/Assets/Fonts#Anybody, Microsoft YaHei UI, Segoe UI</FontFamily>
   <FontFamily x:Key="MonoFont">avares://Vermilune_Aurora/Assets/Fonts#Martian Mono, Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
 
-  <!-- 纸面、墨黑、信号黄：整套界面的骨架色，不随强调色变化 -->
+  <!-- 纸面、墨黑：整套界面的骨架色；主操作和标线跟随用户强调色，不再有固定黄色 -->
   <SolidColorBrush x:Key="InkBrush" Color="#171819" />
   <SolidColorBrush x:Key="InkHoverBrush" Color="#2A2B2D" />
   <SolidColorBrush x:Key="PaperBrush" Color="#F5F5F3" />
   <SolidColorBrush x:Key="PaperSubBrush" Color="#B8BAB8" />
   <SolidColorBrush x:Key="PaperMutedBrush" Color="#8B8E8E" />
-  <SolidColorBrush x:Key="SignalBrush" Color="#FFEF00" />
-  <SolidColorBrush x:Key="SignalHoverBrush" Color="#FFF45C" />
-  <SolidColorBrush x:Key="SignalPressedBrush" Color="#E6D800" />
-  <SolidColorBrush x:Key="SignalSoftBrush" Color="#26FFEF00" />
+  <SolidColorBrush x:Key="SignalBrush" Color="#F2A0B5" />
+  <SolidColorBrush x:Key="SignalHoverBrush" Color="#F5B7C5" />
+  <SolidColorBrush x:Key="SignalPressedBrush" Color="#C18091" />
+  <SolidColorBrush x:Key="SignalSoftBrush" Color="#26F2A0B5" />
   <SolidColorBrush x:Key="OnSignalBrush" Color="#171819" />
   <SolidColorBrush x:Key="OnSignalSubBrush" Color="#B3000000" />
 
-  <!-- 强调色：设置里可改，保留六色；用于进度、焦点、滑块等个人化反馈，主操作和导航固定走信号黄 -->
-  <SolidColorBrush x:Key="AccentBrush" Color="#FFEF00" />
-  <SolidColorBrush x:Key="AccentHoverBrush" Color="#FFF45C" />
-  <SolidColorBrush x:Key="AccentPressedBrush" Color="#E6D800" />
-  <SolidColorBrush x:Key="AccentSoftBrush" Color="#26FFEF00" />
+  <!-- 强调色：设置里可改，保留六色；主操作、标线、进度、焦点和原生控件全部跟随它 -->
+  <SolidColorBrush x:Key="AccentBrush" Color="#F2A0B5" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#F5B7C5" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#C18091" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="#26F2A0B5" />
   <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-    <GradientStop Offset="0" Color="#FFF45C" />
-    <GradientStop Offset="1" Color="#E6D800" />
+    <GradientStop Offset="0" Color="#F5B7C5" />
+    <GradientStop Offset="1" Color="#C18091" />
   </LinearGradientBrush>
 
   <!-- 背景与面板 -->
@@ -73,7 +73,7 @@
   <SolidColorBrush x:Key="RailTextBrush" Color="#F2F1EA" />
   <SolidColorBrush x:Key="RailIconBrush" Color="#F2F1EA" />
 
-  <!-- 选中态：不用整块信号黄铺底，改为纸墨反白块 + 细信号黄标线 -->
+  <!-- 选中态：不用整块颜色铺底，改为纸墨反白块 + 细强调色标线 -->
   <SolidColorBrush x:Key="SelectBgBrush" Color="#F5F5F3" />
   <SolidColorBrush x:Key="SelectFgBrush" Color="#171819" />
   <SolidColorBrush x:Key="RailActiveBgBrush" Color="#F5F5F3" />

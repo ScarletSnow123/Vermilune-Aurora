@@ -150,10 +150,11 @@
         </StackPanel>
       </Grid>
 
-      <!-- 右：操作员证，深墨块 + 信号黄偏移硬阴影 -->
-      <Border x:Name="AccountBlock" Grid.Column="1" Background="{DynamicResource InkBrush}"
-              BorderBrush="#33FFFFFF" BorderThickness="1" Padding="16" VerticalAlignment="Center"
-              BoxShadow="6 6 0 0 #D9FFEF00" Opacity="0">
+      <!-- 右：操作员证，深墨块 + 强调色偏移硬阴影 -->
+      <Grid Grid.Column="1" VerticalAlignment="Center">
+        <Border Background="{DynamicResource SignalBrush}" Margin="6,6,-6,-6" />
+        <Border x:Name="AccountBlock" Background="{DynamicResource InkBrush}"
+                BorderBrush="#33FFFFFF" BorderThickness="1" Padding="16" Opacity="0">
         <StackPanel>
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="fieldKicker" Text="操作员" Foreground="{DynamicResource SignalBrush}" />
@@ -189,7 +190,8 @@
           <Border Height="1" Background="#1FFFFFFF" />
           <Button Classes="cardAction" Content="切换披风" Click="SwitchCape_Click" />
         </StackPanel>
-      </Border>
+        </Border>
+      </Grid>
     </Grid>
 
     <!-- 底部：Java 状态 -->
