@@ -20,8 +20,6 @@
         <Button Grid.Column="1" x:Name="CloseButton" Classes="v2Icon" Content="×" FontSize="18"
                 Click="Close_Click" ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
-      <Border Grid.Row="1" Height="1" Background="{DynamicResource StrokeBrush}" />
-
       <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,*" Margin="22,14,22,0">
 
         <!-- 当前账号 -->
