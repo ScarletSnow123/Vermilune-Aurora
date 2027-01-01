@@ -234,32 +234,25 @@
             </Grid>
           </Border>
 
-          <!-- 实例详情浮层：直角、墨线、硬偏移阴影，默认收起；拖拽手柄和双击复位保留 -->
-          <Border x:Name="DetailPane" Width="460" IsVisible="False"
-                  HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="0,0,6,6"
+          <!-- 实例详情浮层：可拖动、四边缩放、双击或按钮最大化；不写操作说明 -->
+          <Border x:Name="DetailPane" Width="460" Height="600" IsVisible="False"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,6,6"
                   Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeStrongBrush}"
                   BorderThickness="1" Padding="0" BoxShadow="5 5 0 0 #171819">
             <Grid RowDefinitions="Auto,*">
-              <Grid x:Name="DetailHeader" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,14,10,10"
-                    Background="Transparent" Cursor="SizeAll"
-                    ToolTip.Tip="拖动；双击复位"
-                    PointerPressed="DetailDrag_Start" PointerMoved="DetailDrag_Move"
-                    PointerReleased="DetailDrag_End" PointerCaptureLost="DetailDrag_CaptureLost"
-                    DoubleTapped="DetailHeader_DoubleTapped">
+              <Grid x:Name="DetailHeader" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,12,10,8"
+                    Background="Transparent">
                 <StackPanel Spacing="2">
-                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Path Data="M4,5 H14 M4,10 H14 M4,15 H14" Stroke="{DynamicResource TextMutedBrush}"
-                          StrokeThickness="1.4" StrokeLineCap="Round" Width="12" Height="12" Stretch="Uniform"
-                          VerticalAlignment="Center" />
-                    <TextBlock Classes="v2PageSub" Text="实例详情" />
-                  </StackPanel>
                   <TextBlock x:Name="TitleText" FontFamily="{DynamicResource DisplayFont}" FontSize="22"
                              FontWeight="Black" Foreground="{DynamicResource TextTitleBrush}"
                              Text="未选择实例" TextTrimming="CharacterEllipsis" />
                   <TextBlock x:Name="SubText" Classes="v2Caption" Text="" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="v2Ghost" Content="关闭" Click="CloseDetails_Click"
-                        VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                  <Button x:Name="DetailMaxButton" Classes="v2Icon" Content="□" FontSize="14" IsVisible="False"
+                          Click="DetailMax_Click" ToolTip.Tip="最大化" AutomationProperties.Name="最大化" />
+                  <Button Classes="v2Ghost" Content="关闭" Click="CloseDetails_Click" VerticalAlignment="Top" />
+                </StackPanel>
               </Grid>
 
               <ScrollViewer Grid.Row="1" x:Name="DetailScroll" HorizontalScrollBarVisibility="Disabled"
@@ -424,6 +417,33 @@
                   </Border>
                 </StackPanel>
               </ScrollViewer>
+
+              <Grid x:Name="DetailGrips" Grid.RowSpan="2" IsVisible="False">
+                <Border Classes="detailGrip" Tag="W" Width="6" HorizontalAlignment="Left" Background="Transparent"
+                        Cursor="SizeWestEast" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="E" Width="6" HorizontalAlignment="Right" Background="Transparent"
+                        Cursor="SizeWestEast" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="N" Height="6" VerticalAlignment="Top" Background="Transparent"
+                        Cursor="SizeNorthSouth" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="S" Height="6" VerticalAlignment="Bottom" Background="Transparent"
+                        Cursor="SizeNorthSouth" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="NW" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Background="Transparent" Cursor="TopLeftCorner" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="NE" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Background="Transparent" Cursor="TopRightCorner" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="SW" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+                <Border Classes="detailGrip" Tag="SE" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Background="Transparent" Cursor="BottomRightCorner" PointerPressed="DetailResize_Start" PointerMoved="DetailResize_Move"
+                        PointerReleased="DetailResize_End" PointerCaptureLost="DetailResize_CaptureLost" />
+              </Grid>
             </Grid>
           </Border>
         </Grid>

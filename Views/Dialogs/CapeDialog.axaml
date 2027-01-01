@@ -16,9 +16,6 @@
       <!-- 页头 -->
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="22,16,14,12">
         <StackPanel Spacing="4">
-          <StackPanel Orientation="Horizontal" Spacing="7">
-            <TextBlock Classes="fieldKicker" Text="CAPE" VerticalAlignment="Center" />
-          </StackPanel>
           <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="披风" />
         </StackPanel>
         <TextBlock Grid.Column="1" x:Name="AccountText" Classes="fieldMeta" Text="账号 Player"

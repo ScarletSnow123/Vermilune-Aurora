@@ -140,6 +140,8 @@ public sealed class AppSettings
     public bool PerformanceMode { get; set; }
     /// <summary>调试设置：是否在下载页显示「安装器」页签，默认藏起来。</summary>
     public bool ShowInstallerTab { get; set; }
+    /// <summary>开发者选项：恢复旧版黄黑终末地风格（固定黄色、黄色选中块、蓝图网格）。</summary>
+    public bool LegacyEndfieldUi { get; set; }
     public string FeaturedImage { get; set; } = "";
     public string FeaturedTitle { get; set; } = "Vermilune 1.3分支";
     public string FeaturedSubtitle { get; set; } = "这卡片随便改，想写啥写啥";

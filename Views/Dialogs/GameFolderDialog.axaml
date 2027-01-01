@@ -15,9 +15,6 @@
       <!-- 页头 -->
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="22,16,14,12">
         <StackPanel Spacing="4">
-          <StackPanel Orientation="Horizontal" Spacing="7">
-            <TextBlock Classes="fieldKicker" Text="INSTANCE" VerticalAlignment="Center" />
-          </StackPanel>
           <TextBlock Classes="title" FontSize="20" FontWeight="Black" Text="选择实例" />
         </StackPanel>
         <Button Grid.Column="1" Classes="v2Icon" Content="×" FontSize="18" Click="Cancel_Click"

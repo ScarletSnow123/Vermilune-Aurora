@@ -642,6 +642,20 @@
             <Border Classes="v2CardFlush">
               <StackPanel>
                 <Border Classes="v2RowFirst" Padding="14,10,14,8">
+                  <TextBlock Classes="v2CardTitle" Text="开发者" />
+                </Border>
+                <Border Classes="v2Row clickable" Tag="legacy" PointerPressed="ToggleRow_Pressed">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <TextBlock Classes="v2SettingName" Text="终末地风格（旧版）" VerticalAlignment="Center" />
+                    <ToggleSwitch Grid.Column="1" x:Name="LegacyEndfieldSwitch" VerticalAlignment="Center" IsCheckedChanged="LegacyEndfield_Toggled" />
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="v2CardFlush">
+              <StackPanel>
+                <Border Classes="v2RowFirst" Padding="14,10,14,8">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <TextBlock Classes="v2CardTitle" Text="高级" />
                   </StackPanel>

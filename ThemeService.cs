@@ -167,9 +167,12 @@ public static class ThemeService
         SetBrush("SurfaceHoverBrush", IsLightVariant ? "#14000000" : "#18FFFFFF");
         SetBrush("HomeCardBrush", p.Surface);
         SetBrush("HomeCardBorderBrush", p.StrokeStrong);
-        // 选中态跟主题走：用 Surface3 抬升块 + 正文色，深色主题不再突然出现纸白大块
-        SetBrush("SelectBgBrush", p.Surface3);
-        SetBrush("SelectFgBrush", p.BodyText);
+        // 选中态跟主题走：用 Surface3 抬升块 + 正文色；开发者旧版模式恢复信号黄选中块
+        var legacy = false;
+        try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
+        SetBrush("SelectBgBrush", legacy ? "#FFEF00" : p.Surface3);
+        SetBrush("SelectFgBrush", legacy ? "#171819" : p.BodyText);
+        SetBrush("ListSelectedBgBrush", legacy ? "#26FFEF00" : p.Surface3);
         SetBrush("StrokeBrush", p.Stroke);
         SetBrush("StrokeStrongBrush", p.StrokeStrong);
         SetBrush("BarBgBrush", p.BarBg);

@@ -39,9 +39,6 @@
       <!-- 页头 -->
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,16,12,12">
         <StackPanel Spacing="4">
-          <StackPanel Orientation="Horizontal" Spacing="7">
-            <TextBlock x:Name="KickerText" Classes="fieldKicker" Text="CONFIRM" VerticalAlignment="Center" />
-          </StackPanel>
           <TextBlock x:Name="TitleText" FontFamily="{DynamicResource DisplayFont}" FontSize="18" FontWeight="Black" LineHeight="26"
                      Foreground="{DynamicResource TextBrush}" Text="提示" TextWrapping="Wrap" />
         </StackPanel>

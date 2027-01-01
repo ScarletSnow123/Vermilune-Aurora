@@ -42,7 +42,6 @@ public partial class MessageDialog : Window
         dialog.OkButton.Content = okText;
         dialog.CancelButton.Content = cancelText;
         dialog.CancelButton.IsVisible = !string.IsNullOrEmpty(cancelText);
-        dialog.KickerText.Text = danger ? "CONFIRM" : (string.IsNullOrEmpty(cancelText) ? "NOTICE" : "CONFIRM");
         if (danger)
         {
             dialog._danger = true;

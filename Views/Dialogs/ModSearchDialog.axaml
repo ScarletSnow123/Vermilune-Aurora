@@ -15,9 +15,6 @@
       <!-- 页头 -->
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="22,16,14,12">
         <StackPanel Spacing="4">
-          <StackPanel Orientation="Horizontal" Spacing="7">
-            <TextBlock Classes="fieldKicker" Text="RESOURCE" VerticalAlignment="Center" />
-          </StackPanel>
           <TextBlock x:Name="HeaderTitle" Classes="title" FontSize="20" FontWeight="Black" Text="安装 Mod" />
           <TextBlock x:Name="TargetText" Classes="fieldMeta" Text="" TextWrapping="NoWrap"
                      TextTrimming="CharacterEllipsis" />

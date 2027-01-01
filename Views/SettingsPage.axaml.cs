@@ -64,6 +64,7 @@ public partial class SettingsPage : UserControl
             PerformanceSwitch.IsChecked = Settings.PerformanceMode;
             IsolationSwitch.IsChecked = Settings.VersionIsolation;
             InstallerTabSwitch.IsChecked = Settings.ShowInstallerTab;
+            LegacyEndfieldSwitch.IsChecked = Settings.LegacyEndfieldUi;
 
             MemorySlider.Value = Math.Clamp(Settings.MemoryMb, (int)MemorySlider.Minimum, (int)MemorySlider.Maximum);
             MemoryText.Text = $"{Settings.MemoryMb} MB";
@@ -902,6 +903,17 @@ public partial class SettingsPage : UserControl
         Save();
     }
 
+    private void LegacyEndfield_Toggled(object? sender, RoutedEventArgs e)
+    {
+        if (_loading || !_ready || LegacyEndfieldSwitch is null) return;
+        Settings.LegacyEndfieldUi = LegacyEndfieldSwitch.IsChecked == true;
+        AccentService.Apply(Settings.Accent);
+        ThemeService.Apply();
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ApplyLegacyStyle();
+        UpdateAccentIndicators();
+        Save();
+    }
+
     private void InstallerTab_Toggled(object? sender, RoutedEventArgs e)
     {
         if (_loading) return;
@@ -999,6 +1011,9 @@ public partial class SettingsPage : UserControl
                 break;
             case "scene":
                 SceneAnimatedCheck.IsChecked = !(SceneAnimatedCheck.IsChecked == true);
+                break;
+            case "legacy":
+                LegacyEndfieldSwitch.IsChecked = !(LegacyEndfieldSwitch.IsChecked == true);
                 break;
         }
     }

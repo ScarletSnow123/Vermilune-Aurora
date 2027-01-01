@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -18,6 +19,7 @@ using Avalonia.Platform.Storage;
 using System.Threading;
 using System.Threading.Tasks;
 using Vermilune.Core;
+using Vermilune.Avalonia.Views.Dialogs;
 
 namespace Vermilune.Avalonia.Views;
 
@@ -140,13 +142,29 @@ public partial class VersionsPage : UserControl
     private Point _detailDragOrigin;
     private Vector _detailDragStartOffset;
     private Point _detailBasePos;
+    private bool _detailResizing;
+    private bool _detailMaximized;
+    private bool _detailUserSized;
+    private string _detailResizeEdge = "";
+    private Point _detailResizeOrigin;
+    private double _detailStartW, _detailStartH, _detailStartLeft, _detailStartTop;
+    private double _detailRestoreW, _detailRestoreH, _detailRestoreLeft, _detailRestoreTop;
+    private Window? _detailWindow;
+    private Window? _detailHostWindow;
+
+    /// <summary>弹窗的 owner：优先挂在仍可见的详情窗口上，避免页面切走后 owner 为空导致模态框卡死/崩溃。</summary>
+    private Window? DialogOwner => _detailWindow is { IsVisible: true } ? _detailWindow
+        : (_detailHostWindow ?? TopLevel.GetTopLevel(this) as Window);
+
+    private TopLevel? DialogTopLevel => _detailWindow is { IsVisible: true } ? _detailWindow
+        : (_detailHostWindow ?? TopLevel.GetTopLevel(this));
 
     public VersionsPage()
     {
         InitializeComponent();
-        SizeChanged += (_, _) => Dispatcher.UIThread.Post(ClampDetailPosition, DispatcherPriority.Background);
         Loaded += (_, _) =>
         {
+            _detailHostWindow ??= TopLevel.GetTopLevel(this) as Window;
             // 初始化时已经扫过实例列表了；首次打开直接拿来用，别在 UI 线程再扫一遍
             Reload(false);
             // 页面只挂载一次，之后靠事件在实例列表变化时刷新（事件触发前列表已刷新）
@@ -260,7 +278,7 @@ public partial class VersionsPage : UserControl
 
     private async void ImportModpack_Click(object? sender, RoutedEventArgs e)
     {
-        var top = TopLevel.GetTopLevel(this);
+        var top = DialogTopLevel;
         if (top?.StorageProvider is null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
@@ -285,7 +303,7 @@ public partial class VersionsPage : UserControl
 
     private async Task<string?> PickFolderAsync(string title)
     {
-        var top = TopLevel.GetTopLevel(this);
+        var top = DialogTopLevel;
         if (top?.StorageProvider is null) return null;
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
         return folders.FirstOrDefault()?.Path.LocalPath;
@@ -383,17 +401,200 @@ public partial class VersionsPage : UserControl
 
     private void CloseDetails_Click(object? sender, RoutedEventArgs e)
     {
-        DetailPane.IsVisible = false;
-        ApplyDetailOffset(new Vector(0, 0));
+        CloseDetailWindow();
     }
 
     // ---------- 实例详情浮层拖动 ----------
-    /// <summary>详情从收起状态打开时回到默认位置；已经开着切换实例就保持当前位置。</summary>
+    /// <summary>详情放在独立模型窗口里：可以拖出主窗口、切换页面不消失，也不阻塞主窗口。</summary>
     private void PrepareDetailOpen()
     {
-        if (!DetailPane.IsVisible) ApplyDetailOffset(new Vector(0, 0));
-        DetailPane.IsVisible = true;
+        EnsureDetailWindow();
+        if (_detailWindow is { } win && !win.IsVisible)
+        {
+            var host = DialogOwner;
+            if (host is not null) win.Show(host); else win.Show();
+        }
     }
+
+    private void EnsureDetailWindow()
+    {
+        if (_detailWindow is not null) return;
+        if (DetailPane.Parent is Panel parent) parent.Children.Remove(DetailPane);
+
+        DetailPane.Width = double.NaN;
+        DetailPane.Height = double.NaN;
+        DetailPane.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch;
+        DetailPane.VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Stretch;
+        DetailPane.Margin = new Thickness(10);
+        DetailPane.IsVisible = true;
+
+        var win = new Window
+        {
+            Title = "实例详情",
+            Width = 500,
+            Height = 660,
+            MinWidth = 380,
+            MinHeight = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false,
+            CanResize = true,
+            SystemDecorations = SystemDecorations.None,
+            TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent },
+            Background = Brushes.Transparent,
+            Content = DetailPane,
+        };
+        WindowDragHelper.Enable(win);
+        win.Closing += (_, _) =>
+        {
+            // 关闭按钮只隐藏窗口；Alt+F4/主窗口退出时让窗口真正关闭，避免主窗口退出被详情窗卡住
+            if (DetailPane.Parent is Panel p) p.Children.Remove(DetailPane);
+            _detailWindow = null;
+            DetailPane.IsVisible = false;
+            _detailMaximized = false;
+            _detailUserSized = false;
+        };
+        _detailWindow = win;
+        _detailHostWindow ??= TopLevel.GetTopLevel(this) as Window;
+    }
+
+    private void HideDetailWindow()
+    {
+        if (_detailWindow is { IsVisible: true } win) win.Hide();
+    }
+
+    private void CloseDetailWindow() => HideDetailWindow();
+
+    private Rect DetailWorkspace()
+    {
+        if (DetailPane.Parent is Visual parent && parent.Bounds.Width > 0 && parent.Bounds.Height > 0)
+        {
+            var origin = parent.TranslatePoint(new Point(0, 0), this) ?? new Point(0, 0);
+            return new Rect(origin, parent.Bounds.Size);
+        }
+        return new Rect(0, 0, Math.Max(400, Bounds.Width), Math.Max(300, Bounds.Height));
+    }
+
+    /// <summary>按目标左上角和宽高摆放浮层；改变宽度时右侧锚点不动，所以同步修正拖动偏移。</summary>
+    private void SetDetailBounds(double width, double height, double left, double top)
+    {
+        var oldW = DetailPane.Width;
+        var basePos = GetDetailBasePosition();
+        DetailPane.Width = width;
+        DetailPane.Height = height;
+        var newBaseX = basePos.X - (width - oldW);
+        ApplyDetailOffset(new Vector(left - newBaseX, top - basePos.Y));
+    }
+
+    private void OnDetailPageResized()
+    {
+        if (!DetailPane.IsVisible) return;
+        var ws = DetailWorkspace();
+        if (_detailMaximized)
+        {
+            SetDetailBounds(Math.Max(320, ws.Width - 16), Math.Max(240, ws.Height - 16), ws.Left + 8, ws.Top + 8);
+            return;
+        }
+        double newW = DetailPane.Width, newH = DetailPane.Height;
+        if (!_detailUserSized) newH = Math.Max(300, ws.Height - 6);
+        newW = Math.Max(340, newW);
+        newH = Math.Max(260, newH);
+        if (Math.Abs(newW - DetailPane.Width) > 0.5 || Math.Abs(newH - DetailPane.Height) > 0.5)
+        {
+            var basePos = GetDetailBasePosition();
+            var left = basePos.X + _detailOffset.X;
+            var top = basePos.Y + _detailOffset.Y;
+            SetDetailBounds(newW, newH, left, top);
+        }
+    }
+
+    private void UpdateDetailMaxUi()
+    {
+        // 窗口模式下由 WindowDragHelper 提供最大化按钮和缩放边框，内联手柄保持隐藏
+        if (DetailGrips is not null) DetailGrips.IsVisible = false;
+        if (DetailMaxButton is not null) DetailMaxButton.IsVisible = false;
+    }
+
+    private void ToggleDetailMaximize()
+    {
+        if (_detailWindow is { } host)
+        {
+            host.WindowState = host.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            return;
+        }
+        if (!DetailPane.IsVisible) return;
+        var ws = DetailWorkspace();
+        if (!_detailMaximized)
+        {
+            var basePos = GetDetailBasePosition();
+            _detailRestoreW = DetailPane.Width;
+            _detailRestoreH = DetailPane.Height;
+            _detailRestoreLeft = basePos.X + _detailOffset.X;
+            _detailRestoreTop = basePos.Y + _detailOffset.Y;
+            _detailMaximized = true;
+            SetDetailBounds(Math.Max(320, ws.Width - 16), Math.Max(240, ws.Height - 16), ws.Left + 8, ws.Top + 8);
+        }
+        else
+        {
+            _detailMaximized = false;
+            SetDetailBounds(_detailRestoreW, _detailRestoreH, _detailRestoreLeft, _detailRestoreTop);
+        }
+        UpdateDetailMaxUi();
+    }
+
+    private void DetailMax_Click(object? sender, RoutedEventArgs e)
+    {
+        ToggleDetailMaximize();
+        e.Handled = true;
+    }
+
+    private void DetailResize_Start(object? sender, PointerPressedEventArgs e)
+    {
+        if (!DetailPane.IsVisible || _detailMaximized) return;
+        if (sender is not Control { Tag: string edge } grip) return;
+        if (!e.GetCurrentPoint(DetailPane).Properties.IsLeftButtonPressed) return;
+        var basePos = GetDetailBasePosition();
+        _detailResizing = true;
+        _detailResizeEdge = edge;
+        _detailResizeOrigin = e.GetPosition(this);
+        _detailStartW = DetailPane.Width;
+        _detailStartH = DetailPane.Height;
+        _detailStartLeft = basePos.X + _detailOffset.X;
+        _detailStartTop = basePos.Y + _detailOffset.Y;
+        _detailUserSized = true;
+        e.Pointer.Capture(grip);
+        e.Handled = true;
+    }
+
+    private void DetailResize_Move(object? sender, PointerEventArgs e)
+    {
+        if (!_detailResizing) return;
+        var delta = e.GetPosition(this) - _detailResizeOrigin;
+        const double minW = 340, minH = 260;
+        var w = _detailStartW;
+        var h = _detailStartH;
+        var left = _detailStartLeft;
+        var top = _detailStartTop;
+        if (_detailResizeEdge.Contains("W")) w = _detailStartW - delta.X;
+        if (_detailResizeEdge.Contains("E")) w = _detailStartW + delta.X;
+        if (_detailResizeEdge.Contains("N")) h = _detailStartH - delta.Y;
+        if (_detailResizeEdge.Contains("S")) h = _detailStartH + delta.Y;
+        w = Math.Max(minW, w);
+        h = Math.Max(minH, h);
+        if (_detailResizeEdge.Contains("W")) left = _detailStartLeft + (_detailStartW - w);
+        if (_detailResizeEdge.Contains("N")) top = _detailStartTop + (_detailStartH - h);
+        SetDetailBounds(w, h, left, top);
+        e.Handled = true;
+    }
+
+    private void DetailResize_End(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!_detailResizing) return;
+        _detailResizing = false;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void DetailResize_CaptureLost(object? sender, PointerCaptureLostEventArgs e) => _detailResizing = false;
 
     private void ApplyDetailOffset(Vector offset)
     {
@@ -413,24 +614,7 @@ public partial class VersionsPage : UserControl
         return visual - _detailOffset;
     }
 
-    private Vector ClampDetailOffset(Vector desired, Point basePos)
-    {
-        var pageW = Bounds.Width;
-        var pageH = Bounds.Height;
-        var paneW = DetailPane.Bounds.Width;
-        var paneH = DetailPane.Bounds.Height;
-        if (pageW <= 0 || paneW <= 0) return desired;
-
-        const double edge = 8;
-        var maxLeft = Math.Max(edge, pageW - paneW - edge);
-        var left = Math.Clamp(basePos.X + desired.X, edge, maxLeft);
-
-        // 纵向允许整窗在页面内移动；窗比页面还高时至少保证标题栏和收起按钮留在画面里
-        var maxTop = paneH + 2 * edge <= pageH ? pageH - paneH - edge : pageH - 80;
-        maxTop = Math.Max(edge, maxTop);
-        var top = Math.Clamp(basePos.Y + desired.Y, edge, maxTop);
-        return new Vector(left - basePos.X, top - basePos.Y);
-    }
+    private Vector ClampDetailOffset(Vector desired, Point basePos) => desired;
 
     private void ClampDetailPosition()
     {
@@ -444,7 +628,7 @@ public partial class VersionsPage : UserControl
 
     private void DetailDrag_Start(object? sender, PointerPressedEventArgs e)
     {
-        if (!DetailPane.IsVisible) return;
+        if (!DetailPane.IsVisible || _detailMaximized) return;
         if (!e.GetCurrentPoint(DetailPane).Properties.IsLeftButtonPressed) return;
         if (e.Source is Control source &&
             (source is Button || source.FindAncestorOfType<Button>(includeSelf: true) is not null)) return;
@@ -460,8 +644,7 @@ public partial class VersionsPage : UserControl
     {
         if (!_detailDragging) return;
         var delta = e.GetPosition(this) - _detailDragOrigin;
-        var desired = _detailDragStartOffset + delta;
-        ApplyDetailOffset(ClampDetailOffset(desired, _detailBasePos));
+        ApplyDetailOffset(_detailDragStartOffset + delta);
         e.Handled = true;
     }
 
@@ -477,7 +660,7 @@ public partial class VersionsPage : UserControl
 
     private void DetailHeader_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        ApplyDetailOffset(new Vector(0, 0));
+        ToggleDetailMaximize();
         e.Handled = true;
     }
 
@@ -497,9 +680,8 @@ public partial class VersionsPage : UserControl
             ToggleButton.Content = "启用";
             ModStatus.Text = "";
             ToolTip.SetTip(ModStatus, null);
-            // 没有实例可看（搜空了或删光了）就把详情收起来，别压住空状态提示。
-            DetailPane.IsVisible = false;
-            ApplyDetailOffset(new Vector(0, 0));
+            // 没有实例可看（搜空了或删光了）就把详情窗口关掉
+            CloseDetailWindow();
             return;
         }
 
@@ -512,7 +694,7 @@ public partial class VersionsPage : UserControl
         MetaText.Text = $"{head}，{version.LoaderName}，{version.ModCount} 个 Mod{java}\n" +
                         $"最后修改 {version.LastWriteUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
         // 详情没打开时不要扫 Mods：首次打开列表、搜索实例都会自动选第一行，之前每次都白扫一遍
-        if (DetailPane.IsVisible || forceLoad) LoadMods(version);
+        if (_detailWindow?.IsVisible == true || forceLoad) LoadMods(version);
         ResetDetailScroll();
     }
 
@@ -664,7 +846,7 @@ public partial class VersionsPage : UserControl
     private async void ChangeIcon_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
-        var top = TopLevel.GetTopLevel(this);
+        var top = DialogTopLevel;
         if (top?.StorageProvider is null)
         {
             StatusText.Text = "无法打开文件选择器。";
@@ -939,7 +1121,7 @@ public partial class VersionsPage : UserControl
     private async void DeleteMod_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null || ModList.SelectedItem is not EntryRow row) return;
-        var owner = TopLevel.GetTopLevel(this) as Window;
+        var owner = DialogOwner;
         var prompt = row.Mod is null ? $"删除「{row.Name}」？" : $"删除「{row.Name}」？删除后需重新下载。";
         var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删除 Mod？", prompt, "删除", "取消", danger: true);
         if (!confirmed) return;
@@ -968,7 +1150,7 @@ public partial class VersionsPage : UserControl
     private async void InstallMod_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
-        var owner = TopLevel.GetTopLevel(this) as Window;
+        var owner = DialogOwner;
         var type = _resourceKind switch
         {
             "resourcepacks" => ResourceType.ResourcePack,
@@ -1034,7 +1216,7 @@ public partial class VersionsPage : UserControl
     private async void RowSettings_Click(object? sender, RoutedEventArgs e)
     {
         if (RowVersion(sender) is not { } version) return;
-        var owner = TopLevel.GetTopLevel(this) as Window;
+        var owner = DialogOwner;
         var saved = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, version);
         if (saved) StatusText.Text = "已保存。";
     }
@@ -1046,7 +1228,7 @@ public partial class VersionsPage : UserControl
     private async void InstanceSettings_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
-        var owner = TopLevel.GetTopLevel(this) as Window;
+        var owner = DialogOwner;
         var saved = await Dialogs.InstanceSettingsDialog.ShowAsync(owner, _selected);
         if (saved) StatusText.Text = "已保存。";
     }
@@ -1060,7 +1242,7 @@ public partial class VersionsPage : UserControl
 
         var (ok, error) = LauncherApp.I.Versions.Copy(_selected.Id, newId);
         StatusText.Text = ok ? $"已复制为 {newId}" : "复制失败：" + error;
-        if (ok) Reload();
+        if (ok) { LauncherApp.I.ReloadVersions(); Reload(); }
     }
 
     private async void Delete_Click(object? sender, RoutedEventArgs e)
@@ -1071,7 +1253,7 @@ public partial class VersionsPage : UserControl
     private async Task DeleteFor(VersionInfo version)
     {
         var id = version.Id;
-        var owner = TopLevel.GetTopLevel(this) as Window;
+        var owner = DialogOwner;
         var confirmed = await Dialogs.MessageDialog.ShowAsync(owner, "删除实例？",
             $"删除「{id}」？存档与 Mod 会移入回收站。",
             "删除", "取消", danger: true);
@@ -1079,14 +1261,19 @@ public partial class VersionsPage : UserControl
 
         var (ok, error) = LauncherApp.I.Versions.Delete(id);
         StatusText.Text = ok ? $"已删除 {id}，已移入回收站。" : "删除失败：" + error;
-        if (ok) _selected = null;
+        if (ok)
+        {
+            _selected = null;
+            CloseDetailWindow();
+            LauncherApp.I.ReloadVersions();
+        }
         Reload();
     }
     private async void Rename_Click(object? sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
         var oldId = _selected.Id;
-        var owner = TopLevel.GetTopLevel(this) as Window;
+        var owner = DialogOwner;
         var newId = await Dialogs.InputDialog.ShowAsync(owner, "重命名",
             $"重命名「{oldId}」，仅支持字母、数字和 . _ -", oldId,
             validate: value =>
@@ -1101,7 +1288,24 @@ public partial class VersionsPage : UserControl
 
         var (ok, error) = LauncherApp.I.Versions.Rename(oldId, newId);
         StatusText.Text = ok ? $"已重命名为 {newId}" : "重命名失败：" + error;
-        Reload();
+        if (!ok) return;
+
+        if (string.Equals(LauncherApp.I.Settings.LastVersion, oldId, StringComparison.OrdinalIgnoreCase))
+        {
+            LauncherApp.I.Settings.LastVersion = newId;
+            LauncherApp.I.SaveDebounced();
+        }
+        LauncherApp.I.ReloadVersions();
+        await ReloadCoreAsync(false);
+        var renamed = LauncherApp.I.Versions.Versions.FirstOrDefault(v => v.Id == newId);
+        if (renamed is not null)
+        {
+            var rows = VersionList.ItemsSource as IEnumerable<VersionRow>;
+            var row = rows?.FirstOrDefault(r => string.Equals(r.Version.Id, newId, StringComparison.OrdinalIgnoreCase));
+            if (row is not null) VersionList.SelectedItem = row;
+            _selected = renamed;
+            ShowDetail(renamed);
+        }
     }
 
     private async void Refresh_Click(object? sender, RoutedEventArgs e)

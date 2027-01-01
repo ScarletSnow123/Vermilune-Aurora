@@ -51,6 +51,8 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     public LaunchPage()
     {
         InitializeComponent();
+        ApplyStyleMode();
+        LauncherApp.I.VersionsChanged += () => Dispatcher.UIThread.Post(RefreshVersionsFromApp);
         DataContext = this;
         Loaded += async (_, _) => { ApplyAvatarShape(); await LoadAsync(); };
         SizeChanged += (_, _) => ApplyCompactLayout();
@@ -86,6 +88,16 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 new GradientStop(Color.FromArgb(Alpha(0.94), c.R, c.G, c.B), 1.0)
             }
         };
+    }
+
+    /// <summary>旧版终末地模式：主页恢复操作员证名片；默认模式用独立头像。</summary>
+    public void ApplyStyleMode()
+    {
+        var legacy = false;
+        try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
+        if (AccountBlock is not null) AccountBlock.IsVisible = !legacy;
+        if (AccountScrim is not null) AccountScrim.IsVisible = !legacy;
+        if (LegacyAccountCard is not null) LegacyAccountCard.IsVisible = legacy;
     }
 
     private void ApplyCompactLayout()
@@ -125,6 +137,13 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             var size = narrow ? 21 : 28;
             if (Math.Abs(AccountNameText.FontSize - size) > 0.5) AccountNameText.FontSize = size;
         }
+        if (LegacyAccountNameText is not null)
+        {
+            var size = narrow ? 17 : 20;
+            if (Math.Abs(LegacyAccountNameText.FontSize - size) > 0.5) LegacyAccountNameText.FontSize = size;
+        }
+        if (LegacyAccountCard is not null)
+            LegacyAccountCard.Padding = narrow ? new Thickness(12) : new Thickness(16);
         if (TopBar is not null)
             TopBar.Margin = narrow ? new Thickness(28, 16, 28, 0) : new Thickness(40, 22, 40, 0);
         if (BottomBar is not null)
@@ -140,24 +159,30 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     {
         if (DollFrame is null) return;
         var settings = LauncherApp.I.Settings;
-        const double size = 160;
         var customImage = settings.HomeAvatarShape == "custom" && AvatarImageService.Exists();
         if (customImage)
         {
             // 每次都重新读图：换第二张头像时不能用 ??= 留旧图
             var bitmap = AvatarImageService.Load();
             if (bitmap is null) customImage = false;
-            else CustomAvatarImage.Source = bitmap;
+            else
+            {
+                CustomAvatarImage.Source = bitmap;
+                if (LegacyCustomAvatarImage is not null) LegacyCustomAvatarImage.Source = bitmap;
+            }
         }
         else
         {
             CustomAvatarImage.Source = null;
+            if (LegacyCustomAvatarImage is not null) LegacyCustomAvatarImage.Source = null;
         }
 
         DollPreview.IsVisible = !customImage;
         CustomAvatarImage.IsVisible = customImage;
+        if (LegacyDollPreview is not null) LegacyDollPreview.IsVisible = !customImage;
+        if (LegacyCustomAvatarImage is not null) LegacyCustomAvatarImage.IsVisible = customImage;
 
-        var radius = settings.HomeAvatarShape switch
+        double RadiusFor(double size) => settings.HomeAvatarShape switch
         {
             "square" => 0,
             "rounded" => size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
@@ -166,8 +191,15 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
                 : size * (Math.Clamp(settings.HomeAvatarRadius, 0, 50) / 100.0),
             _ => size / 2
         };
+        var radius = RadiusFor(160);
         DollFrame.CornerRadius = new global::Avalonia.CornerRadius(radius);
         DollFrame.ClipToBounds = radius > 0;
+        if (LegacyDollFrame is not null)
+        {
+            var legacyRadius = RadiusFor(64);
+            LegacyDollFrame.CornerRadius = new global::Avalonia.CornerRadius(legacyRadius);
+            LegacyDollFrame.ClipToBounds = legacyRadius > 0;
+        }
     }
 
     public VersionInfo? Selected
@@ -240,6 +272,22 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
     public string MetaMods { get => _metaMods; private set => Set(ref _metaMods, value); }
     public string MetaMemory { get => _metaMemory; private set => Set(ref _metaMemory, value); }
     public bool HasSelection { get => _hasSelection; private set => Set(ref _hasSelection, value); }
+
+    /// <summary>实例重命名/复制/删除后，主页的实例下拉立即跟着变。</summary>
+    public void RefreshVersionsFromApp()
+    {
+        if (!_loaded || !LauncherApp.I.Initialized) return;
+        var app = LauncherApp.I;
+        var keep = Selected?.Id;
+        var rows = app.Versions.Versions.ToList();
+        Versions.Clear();
+        foreach (var version in rows) Versions.Add(version);
+        IndexText = $"一共 {Versions.Count} 个实例";
+        Selected = Versions.FirstOrDefault(v => v.Id == app.Settings.LastVersion)
+            ?? Versions.FirstOrDefault(v => v.Id == keep)
+            ?? Versions.FirstOrDefault();
+        Status = Versions.Count == 0 ? "没有可用实例，先到下载页安装" : "";
+    }
 
     private async Task LoadAsync()
     {
@@ -315,6 +363,11 @@ public partial class LaunchPage : UserControl, INotifyPropertyChanged
             var skin = await LauncherApp.I.Skins.LoadSkinAsync();
             DollPreview.Skin = skin;
             DollPreview.Slim = LauncherApp.I.Skins.IsSlim;
+            if (LegacyDollPreview is not null)
+            {
+                LegacyDollPreview.Skin = skin;
+                LegacyDollPreview.Slim = LauncherApp.I.Skins.IsSlim;
+            }
         }
         catch (Exception ex) { Log.Warn("读取皮肤预览失败：" + ex.Message); }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -97,6 +98,8 @@ public partial class App : Application
             PageReveal.SuppressNext = true;
             var main = new MainWindow();
             desktop.MainWindow = main;
+        // 详情是独立小窗口且关闭时只隐藏；主窗口关闭就必须退出整个应用
+        desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             main.Show();
 
             // 等主窗口真正画出第一帧，避免“先卡住一帧再突然开始动画”

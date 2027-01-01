@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Vermilune.Avalonia.Controls"
         x:Class="Vermilune.Avalonia.Views.MainWindow"
         x:CompileBindings="False"
         Title="Vermilune Aurora"
@@ -127,6 +128,9 @@
 
       <!-- 主页渐变纸面：只在主页显示；页面容器在它上面 -->
       <Border x:Name="HomeScrim" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
+
+      <!-- 开发者旧版模式：蓝图网格与角标；默认隐藏 -->
+      <controls:BlueprintLayer x:Name="BlueprintLayer" Grid.Column="1" IsHitTestVisible="False" IsVisible="False" />
 
       <ContentControl x:Name="PageHost" Grid.Column="1">
         <ContentControl.Transitions>

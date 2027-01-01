@@ -46,6 +46,23 @@
     <Style Selector="Button.accountLink:pointerover">
       <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
     </Style>
+    <Style Selector="Button.cardAction">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="8,9" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.cardAction:pointerover /template/ Border#Bd">
+      <Setter Property="Background" Value="{DynamicResource SignalBrush}" />
+    </Style>
+    <Style Selector="Button.cardAction:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource OnSignalBrush}" />
+    </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,*,Auto">
@@ -179,6 +196,47 @@
           <Button Classes="accountLink" Content="切换披风" Click="SwitchCape_Click" />
         </StackPanel>
         </StackPanel>
+
+        <!-- 终末地旧版模式：操作员证名片 -->
+        <Border x:Name="LegacyAccountCard" IsVisible="False" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                Background="{DynamicResource InkBrush}" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="16"
+                BoxShadow="6 6 0 0 #D9FFEF00" Margin="0,0,6,6">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="fieldKicker" Text="操作员" Foreground="{DynamicResource SignalBrush}" />
+              <Border Grid.Column="1" Width="8" Height="8" Background="{DynamicResource SignalBrush}" VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,12,0,0">
+              <Border x:Name="LegacyDollFrame" Width="64" Height="64" CornerRadius="32" ClipToBounds="True"
+                      Background="#2A2B2D" BorderBrush="#33FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                <Grid>
+                  <controls:SkinPreview x:Name="LegacyDollPreview" />
+                  <Image x:Name="LegacyCustomAvatarImage" Stretch="UniformToFill" IsVisible="False"
+                         RenderOptions.BitmapInterpolationMode="HighQuality" />
+                </Grid>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Classes="fieldKicker" Text="账号" Foreground="{DynamicResource PaperMutedBrush}" />
+                <TextBlock Text="{Binding AccountSub}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                           Foreground="{DynamicResource PaperBrush}" />
+              </StackPanel>
+            </Grid>
+
+            <TextBlock x:Name="LegacyAccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
+                       FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PaperBrush}" LineHeight="28"
+                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,12,0,0"
+                       ToolTip.Tip="{Binding AccountName}" />
+
+            <Border Height="1" Background="#33FFFFFF" Margin="0,14,0,0" />
+
+            <Button Classes="cardAction" Content="切换账号" Click="SwitchAccount_Click" />
+            <Border Height="1" Background="#1FFFFFFF" />
+            <Button Classes="cardAction" Content="切换皮肤" Click="SwitchSkin_Click" />
+            <Border Height="1" Background="#1FFFFFFF" />
+            <Button Classes="cardAction" Content="切换披风" Click="SwitchCape_Click" />
+          </StackPanel>
+        </Border>
       </Grid>
     </Grid>
 

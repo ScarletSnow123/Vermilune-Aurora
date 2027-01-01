@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using Avalonia.Media;
+using Vermilune.Core;
 
 namespace Vermilune.Avalonia;
 
@@ -10,6 +11,7 @@ public static class AccentService
     public static void Apply(string hex)
     {
         if (Application.Current is null) return;
+        try { if (LauncherApp.I.Settings.LegacyEndfieldUi) hex = "#FFEF00"; } catch { }
         if (!Color.TryParse(string.IsNullOrWhiteSpace(hex) ? "#8FD6B4" : hex, out var color)) return;
 
         var resources = Application.Current.Resources;

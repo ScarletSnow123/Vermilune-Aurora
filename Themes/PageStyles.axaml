@@ -514,7 +514,7 @@
     <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
   </Style>
   <Style Selector="ListBox.v2List ListBoxItem:selected /template/ Border#Bd">
-    <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+    <Setter Property="Background" Value="{DynamicResource ListSelectedBgBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="ListBox.v2List ListBoxItem:focus-visible /template/ Border#Bd">

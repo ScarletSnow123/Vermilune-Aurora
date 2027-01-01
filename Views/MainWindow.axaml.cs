@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         LauncherApp.I.Toast += OnNotifyToast;
         Closed += (_, _) => LauncherApp.I.Toast -= OnNotifyToast;
         Closed += (_, _) => StopWebWallpaper();
+        Closed += (_, _) => Dispatcher.UIThread.Post(() => { try { Environment.Exit(0); } catch { } }, DispatcherPriority.Background);
         TitleVersionLabel.Text = "v" + UpdateService.CurrentVersion;
         RailVersionLabel.Text = "v" + UpdateService.CurrentVersion;
         PageHost.Content = _pageLayer;
@@ -301,6 +302,13 @@ public partial class MainWindow : Window
         // 主页有自己的逐块淡入；再叠一层 PageReveal 只会重复动画、拖首屏
         if (_page == "launch") return;
         PageReveal.Play(_currentPage);
+    }
+
+    /// <summary>开发者旧版风格切换后刷新蓝图层、选中块和侧栏。</summary>
+    public void ApplyLegacyStyle()
+    {
+        _launchPage?.ApplyStyleMode();
+        RefreshThemeVisuals();
     }
 
     /// <summary>主题换色后强制重画整棵树（含缓存但隐藏的页面）。</summary>
@@ -626,8 +634,20 @@ public partial class MainWindow : Window
         // 当前项用侧栏同色系的轻微抬升块 + 底部强调色细线，不再反白或整块铺色
         var railColor = TryColor(railBg, "#171819");
         var railDark = (0.2126 * railColor.R + 0.7152 * railColor.G + 0.0722 * railColor.B) / 255.0 < 0.55;
-        SetResourceColor("RailActiveBgBrush", railDark ? "#26FFFFFF" : "#1F000000", "#26FFFFFF");
-        SetResourceColor("RailActiveFgBrush", railDark ? "#F5F5F3" : "#171819", "#F5F5F3");
+        var legacy = false;
+        try { legacy = LauncherApp.I.Settings.LegacyEndfieldUi; } catch { }
+        if (legacy)
+        {
+            // 旧版终末地风格：当前项恢复信号黄整块
+            SetResourceColor("RailActiveBgBrush", "#FFEF00", "#FFEF00");
+            SetResourceColor("RailActiveFgBrush", "#171819", "#171819");
+        }
+        else
+        {
+            SetResourceColor("RailActiveBgBrush", railDark ? "#26FFFFFF" : "#1F000000", "#26FFFFFF");
+            SetResourceColor("RailActiveFgBrush", railDark ? "#F5F5F3" : "#171819", "#F5F5F3");
+        }
+        if (BlueprintLayer is not null) BlueprintLayer.IsVisible = legacy;
         RailVersionLabel.Foreground = new SolidColorBrush(TryColor(railText, "#F5F5F3"));
     }
 
@@ -1093,6 +1113,7 @@ public partial class MainWindow : Window
         _currentPage = page;
         _page = key;
         UpdateNavState(key);
+        if (key == "launch") _launchPage?.RefreshVersionsFromApp();
         ApplyHomeChrome();
         if (page is SettingsPage sett && Environment.GetCommandLineArgs().Contains("--advanced"))
             Dispatcher.UIThread.Post(sett.ShowAdvanced, DispatcherPriority.Loaded);
