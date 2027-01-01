@@ -224,6 +224,23 @@ public static class WallpaperEngineService
         return null;
     }
 
+    /// <summary>视频壁纸旁边通常有 Wallpaper Engine 生成的预览图，视频播放失败时先兜底显示它。</summary>
+    public static string? FindPreviewFor(string mediaPath)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(mediaPath);
+            if (string.IsNullOrWhiteSpace(dir)) return null;
+            foreach (var name in new[] { "preview.gif", "preview.webp", "preview.jpg", "preview.jpeg", "preview.png" })
+            {
+                var found = Path.Combine(dir, name);
+                if (File.Exists(found)) return found;
+            }
+        }
+        catch { }
+        return null;
+    }
+
     private static string CacheDirectory(string pkg)
     {
         try

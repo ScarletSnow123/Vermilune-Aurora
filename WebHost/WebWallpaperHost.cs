@@ -55,8 +55,10 @@ public sealed class WebWallpaperHost : IDisposable
         {
             try
             {
+                var options = new CoreWebView2EnvironmentOptions(
+                    "--autoplay-policy=no-user-gesture-required --allow-file-access-from-files");
                 var env = await CoreWebView2Environment.CreateAsync(null,
-                    Path.Combine(Path.GetTempPath(), "Vermilune.WebHost"));
+                    Path.Combine(Path.GetTempPath(), "Vermilune.WebHost"), options);
                 await view.EnsureCoreWebView2Async(env);
                 view.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 view.CoreWebView2.Settings.AreDevToolsEnabled = false;

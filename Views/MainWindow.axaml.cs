@@ -786,8 +786,36 @@ public partial class MainWindow : Window
             }
 
             _backdropAlpha = Math.Clamp(opacity <= 0 ? 0.34 : opacity, 0.05, 1);
+
+            // 视频壁纸（Wallpaper Engine 的 mp4/webm 项目或自定义视频）：用 WebView2 播放并抓帧
+            if (BackgroundService.IsVideo(path) && !AnimatedBackdrop.LooksAnimated(path))
+            {
+                StopAnimatedBackdrop();
+                // 先显示同目录预览图，WebView2 第一帧到达后会替换；播放失败也不至于只剩黑屏
+                var preview = WallpaperEngineService.FindPreviewFor(path);
+                if (!string.IsNullOrWhiteSpace(preview))
+                {
+                    try
+                    {
+                        var still = await Task.Run(() => new Bitmap(preview));
+                        if (generation != _backdropGeneration) { still.Dispose(); return; }
+                        StopWebWallpaper();
+                        Backdrop.Source = still;
+                        Backdrop.IsVisible = true;
+                        Backdrop.Opacity = _backdropAlpha;
+                    }
+                    catch { }
+                }
+                if (generation != _backdropGeneration) return;
+                var html = CreateVideoWallpaperHtml(path);
+                StartWebWallpaper(html, opacity, generation);
+                _backdropPath = path;
+                return;
+            }
+
             if (AnimatedBackdrop.LooksAnimated(path))
             {
+                StopWebWallpaper();
                 var animated = await Task.Run(() => AnimatedBackdrop.Load(path));
                 if (generation != _backdropGeneration)
                 {
@@ -807,6 +835,9 @@ public partial class MainWindow : Window
                 }
             }
 
+            // 切回静态图时停掉之前的动图/网页/视频播放器，避免旧帧继续覆盖
+            StopWebWallpaper();
+            StopAnimatedBackdrop();
             // 大图解码挪到线程池；9MB 的壁纸在主线程解码会直接卡住首帧
             var bitmap = await Task.Run(() => new Bitmap(path));
             if (generation != _backdropGeneration)
@@ -825,6 +856,26 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>生成一个本地 HTML，用 WebView2 的 video 播放 mp4/webm 等视频壁纸。</summary>
+    private static string CreateVideoWallpaperHtml(string videoPath)
+    {
+        var dir = Path.Combine(AppPaths.CacheDir, "WallpaperPreviews", "Video");
+        Directory.CreateDirectory(dir);
+        var stamp = File.Exists(videoPath) ? File.GetLastWriteTimeUtc(videoPath).Ticks : 0;
+        var key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(videoPath + "|" + stamp)))[..12].ToLowerInvariant();
+        var html = Path.Combine(dir, "video-" + key + ".html");
+        var src = new Uri(videoPath).AbsoluteUri;
+        var content = "<!doctype html><html><head><meta charset=\"utf-8\">" +
+                      "<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}" +
+                      "video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}</style></head><body>" +
+                      "<video id=\"v\" src=\"" + src + "\" autoplay loop muted playsinline preload=\"auto\"></video>" +
+                      "<script>const v=document.getElementById('v');v.muted=true;v.play().catch(()=>{});v.addEventListener('canplay',()=>v.play().catch(()=>{}));</script>" +
+                      "</body></html>";
+        File.WriteAllText(html, content, new System.Text.UTF8Encoding(false));
+        return html;
+    }
+
     private Vermilune.WebHost.WebWallpaperHost? _webWallpaper;
 
     private void StartWebWallpaper(string htmlPath, double opacity, int generation)
@@ -841,6 +892,7 @@ public partial class MainWindow : Window
                 var frame = new Bitmap(stream);
                 Dispatcher.UIThread.Post(() =>
                 {
+                    if (generation != _backdropGeneration) return;
                     Backdrop.Source = frame;
                     Backdrop.IsVisible = true;
                     Backdrop.Opacity = _backdropAlpha;
