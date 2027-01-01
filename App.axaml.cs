@@ -30,6 +30,14 @@ public partial class App : Application
 
             // 先上一张启动画面，把该预热的东西预热完再开主窗口
             var splash = new SplashWindow();
+            splash.Opened += (_, _) =>
+            {
+                StartupForeground.Activate(splash);
+                DispatcherTimer.RunOnce(() =>
+                {
+                    if (splash.IsVisible) StartupForeground.Activate(splash);
+                }, TimeSpan.FromMilliseconds(220));
+            };
             desktop.MainWindow = splash;
             base.OnFrameworkInitializationCompleted();
 
@@ -101,6 +109,7 @@ public partial class App : Application
         // 详情是独立小窗口且关闭时只隐藏；主窗口关闭就必须退出整个应用
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             main.Show();
+            StartupForeground.Activate(main);
 
             // 等主窗口真正画出第一帧，避免“先卡住一帧再突然开始动画”
             for (var i = 0; i < 2; i++)
@@ -112,6 +121,11 @@ public partial class App : Application
 
             splash.Close();
             main.RevealNow();
+            StartupForeground.Activate(main);
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (main.IsVisible) StartupForeground.Activate(main);
+            }, TimeSpan.FromMilliseconds(150));
             // 页面预热挪到首屏之后，按空闲帧一页一页来，别再挡住主窗口第一次显示
             _ = main.PrewarmPagesAsync();
         }
