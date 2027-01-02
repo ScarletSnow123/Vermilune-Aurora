@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -19,6 +21,21 @@ public static class UpdateService
 {
     private const string Repo = "ScarletSnow123/Vermilune-Aurora";
 
+    // 没有本地代理时，GitHub 可能连不上；按顺序尝试直连和几个 GitHub 加速镜像
+    private static readonly string[] Mirrors =
+    {
+        "https://gh-proxy.com/",
+        "https://ghfast.top/",
+        "https://github.moeyy.xyz/",
+        "https://ghproxy.net/"
+    };
+
+    private static IEnumerable<string> WithMirrors(string url)
+    {
+        yield return url;
+        foreach (var mirror in Mirrors) yield return mirror + url;
+    }
+
     public static string CurrentVersion
     {
         get
@@ -31,12 +48,7 @@ public static class UpdateService
     public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default, string? currentOverride = null)
     {
         var current = ParseVersion(currentOverride ?? CurrentVersion);
-        var releaseUrls = new[]
-        {
-            $"https://api.github.com/repos/{Repo}/releases/latest",
-            $"https://gh-proxy.com/https://api.github.com/repos/{Repo}/releases/latest",
-            $"https://ghproxy.net/https://api.github.com/repos/{Repo}/releases/latest"
-        };
+        var releaseUrls = WithMirrors($"https://api.github.com/repos/{Repo}/releases/latest").ToArray();
         var release = await FetchJsonAsync(releaseUrls, ct) as JsonObject;
         if (release is not null)
         {
@@ -73,12 +85,7 @@ public static class UpdateService
         }
 
         // 仓库可能只打了 tag 还没建 Release，退回到 tag 列表。
-        var tagUrls = new[]
-        {
-            $"https://api.github.com/repos/{Repo}/tags?per_page=1",
-            $"https://gh-proxy.com/https://api.github.com/repos/{Repo}/tags?per_page=1",
-            $"https://ghproxy.net/https://api.github.com/repos/{Repo}/tags?per_page=1"
-        };
+        var tagUrls = WithMirrors($"https://api.github.com/repos/{Repo}/tags?per_page=1").ToArray();
         if (await FetchJsonAsync(tagUrls, ct) is JsonArray tags && tags.Count > 0 && tags[0] is JsonObject tagNode)
         {
             var tag = tagNode["name"]?.GetValue<string>() ?? "";
@@ -106,9 +113,7 @@ public static class UpdateService
     {
         if (!info.CanSelfUpdate) throw new InvalidOperationException("这个版本没有可下载的更新包。");
         var assetUrl = info.AssetUrl!;
-        var urls = new List<string> { assetUrl };
-        foreach (var prefix in new[] { "https://gh-proxy.com/", "https://ghproxy.net/" })
-            urls.Add(prefix + assetUrl);
+        var urls = WithMirrors(assetUrl).ToList();
 
         var dir = Path.GetDirectoryName(targetPath);
         if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
@@ -119,11 +124,13 @@ public static class UpdateService
             try
             {
                 if (File.Exists(part)) File.Delete(part);
-                using var client = new HttpClient(new HttpClientHandler
+                using var handler = new SocketsHttpHandler
                 {
                     AllowAutoRedirect = true,
-                    AutomaticDecompression = DecompressionMethods.All
-                }) { Timeout = TimeSpan.FromMinutes(5) };
+                    AutomaticDecompression = DecompressionMethods.All,
+                    ConnectTimeout = TimeSpan.FromSeconds(12)
+                };
+                using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(2) };
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("Vermilune/" + CurrentVersion);
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
