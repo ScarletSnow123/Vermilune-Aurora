@@ -271,7 +271,8 @@ public sealed class AppSettings
         if (AnimationMode is not ("off" or "smooth" or "fancy")) AnimationMode = "smooth";
         if (string.IsNullOrWhiteSpace(AvatarStyle)) AvatarStyle = "minimal";
         if (!string.Equals(AvatarStyle, "side", StringComparison.OrdinalIgnoreCase)) AvatarStyle = "minimal";
-        HomeLayout = "modern";
+        // Aurora 只使用现代主页；保留旧版写入的 classic/modern，避免双端共用配置时把旧版主页布局改掉
+        if (string.IsNullOrWhiteSpace(HomeLayout)) HomeLayout = "modern";
         HomeOffsets ??= new();
         HomeWidgets ??= new();
         HomeStyles ??= new();
