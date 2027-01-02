@@ -28,7 +28,7 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="36">
               <TextBlock x:Name="UpdateText" FontSize="12.5" Foreground="{DynamicResource TextBrush}"
                          TextWrapping="Wrap" VerticalAlignment="Center" Text="未发现新版本。" />
-              <Button Grid.Column="1" x:Name="UpdateButton" Classes="v2Primary" Content="去下载"
+              <Button Grid.Column="1" x:Name="UpdateButton" Classes="v2Primary" Content="更新"
                       IsVisible="False" Click="OpenUpdate_Click" VerticalAlignment="Center" />
             </Grid>
           </Border>

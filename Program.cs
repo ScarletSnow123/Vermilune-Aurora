@@ -42,6 +42,28 @@ internal static class Program
             SelfTest();
             return;
         }
+        if (args.Contains("--update-download-test"))
+        {
+            var di = Array.IndexOf(args, "--update-download-test");
+            var dest = di + 1 < args.Length && !args[di + 1].StartsWith("--", StringComparison.Ordinal)
+                ? args[di + 1]
+                : Path.Combine(Path.GetTempPath(), "Vermilune_Aurora.update-test.exe");
+            AppPaths.EnsureInitialized();
+            try
+            {
+                var info = UpdateService.CheckAsync(default, "1.1.0").GetAwaiter().GetResult();
+                if (info is null || !info.CanSelfUpdate) { Console.WriteLine("no update asset"); Environment.Exit(2); }
+                UpdateService.DownloadUpdateAsync(info, dest, null, default).GetAwaiter().GetResult();
+                Console.WriteLine($"downloaded {info.Version} {new FileInfo(dest).Length} bytes asset={info.AssetName} digest={info.AssetDigest}");
+                Environment.Exit(0);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("FAIL " + ex.GetType().Name + ": " + ex.Message);
+                Environment.Exit(2);
+            }
+        }
+
         if (args.Contains("--update-test"))
         {
             var idx = Array.IndexOf(args, "--update-test");
@@ -54,7 +76,7 @@ internal static class Program
                 var info = UpdateService.CheckAsync(default, overrideVersion).GetAwaiter().GetResult();
                 Console.WriteLine(info is null
                     ? $"no update (current {overrideVersion ?? UpdateService.CurrentVersion})"
-                    : $"update: {info.Version} | {info.Title} | {info.Url}");
+                    : $"update: {info.Version} | {info.Title} | {info.Url} | asset={info.AssetName} size={info.AssetSize} selfUpdate={info.CanSelfUpdate}");
             }
             catch (Exception ex)
             {

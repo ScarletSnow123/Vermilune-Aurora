@@ -1,10 +1,19 @@
+using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Vermilune.Core;
 
-public sealed record UpdateInfo(string Version, string Title, string Url, string Notes);
+public sealed record UpdateInfo(string Version, string Title, string Url, string Notes,
+    string? AssetUrl = null, long AssetSize = 0, string? AssetDigest = null, string? AssetName = null)
+{
+    public bool CanSelfUpdate => !string.IsNullOrWhiteSpace(AssetUrl) && AssetSize > 0;
+}
 
 public static class UpdateService
 {
@@ -35,11 +44,31 @@ public static class UpdateService
             var latest = ParseVersion(tag);
             if (latest is not null && current is not null && latest > current)
             {
+                string? assetUrl = null, assetDigest = null, assetName = null;
+                long assetSize = 0;
+                if (release["assets"] is JsonArray assets)
+                {
+                    foreach (var node in assets)
+                    {
+                        if (node is not JsonObject asset) continue;
+                        var name = asset["name"]?.GetValue<string>() ?? "";
+                        var url = asset["browser_download_url"]?.GetValue<string>() ?? "";
+                        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(url)) continue;
+                        var exact = string.Equals(name, "Vermilune_Aurora.exe", StringComparison.OrdinalIgnoreCase);
+                        if (assetUrl is not null && !exact) continue;
+                        assetName = name;
+                        assetUrl = url;
+                        assetSize = ReadLong(asset["size"]);
+                        assetDigest = asset["digest"]?.GetValue<string>();
+                        if (exact) break;
+                    }
+                }
                 return new UpdateInfo(
                     latest.ToString(3),
                     release["name"]?.GetValue<string>() ?? tag,
                     release["html_url"]?.GetValue<string>() ?? $"https://github.com/{Repo}/releases",
-                    release["body"]?.GetValue<string>() ?? "");
+                    release["body"]?.GetValue<string>() ?? "",
+                    assetUrl, assetSize, assetDigest, assetName);
             }
         }
 
@@ -59,6 +88,96 @@ public static class UpdateService
                     $"https://github.com/{Repo}/releases/tag/{tag}", "");
         }
         return null;
+    }
+
+    private static long ReadLong(JsonNode? node)
+    {
+        if (node is null) return 0;
+        try { return node.GetValue<long>(); }
+        catch
+        {
+            try { return node.GetValue<int>(); }
+            catch { return 0; }
+        }
+    }
+
+    /// <summary>下载更新包并校验大小与 SHA-256；返回下载后的本地 exe 路径。</summary>
+    public static async Task DownloadUpdateAsync(UpdateInfo info, string targetPath, IProgress<double>? progress = null, CancellationToken ct = default)
+    {
+        if (!info.CanSelfUpdate) throw new InvalidOperationException("这个版本没有可下载的更新包。");
+        var assetUrl = info.AssetUrl!;
+        var urls = new List<string> { assetUrl };
+        foreach (var prefix in new[] { "https://gh-proxy.com/", "https://ghproxy.net/" })
+            urls.Add(prefix + assetUrl);
+
+        var dir = Path.GetDirectoryName(targetPath);
+        if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+        Exception? last = null;
+        foreach (var url in urls)
+        {
+            var part = targetPath + ".part";
+            try
+            {
+                if (File.Exists(part)) File.Delete(part);
+                using var client = new HttpClient(new HttpClientHandler
+                {
+                    AllowAutoRedirect = true,
+                    AutomaticDecompression = DecompressionMethods.All
+                }) { Timeout = TimeSpan.FromMinutes(5) };
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Vermilune/" + CurrentVersion);
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+                if (!response.IsSuccessStatusCode) throw new HttpRequestException($"HTTP {(int)response.StatusCode}");
+                var total = info.AssetSize > 0 ? info.AssetSize : (response.Content.Headers.ContentLength ?? 0);
+                await using var input = await response.Content.ReadAsStreamAsync(ct);
+                await using var output = File.Create(part);
+                using var sha = SHA256.Create();
+                var buffer = new byte[81920];
+                long read = 0;
+                var lastPct = -1;
+                int n;
+                while ((n = await input.ReadAsync(buffer, ct)) > 0)
+                {
+                    await output.WriteAsync(buffer.AsMemory(0, n), ct);
+                    sha.TransformBlock(buffer, 0, n, null, 0);
+                    read += n;
+                    if (progress is not null && total > 0)
+                    {
+                        var pct = (int)Math.Clamp(read * 100 / total, 0, 100);
+                        if (pct != lastPct) { lastPct = pct; progress.Report(pct / 100.0); }
+                    }
+                }
+                sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+                await output.FlushAsync(ct);
+                await output.DisposeAsync();
+                if (info.AssetSize > 0 && read != info.AssetSize)
+                    throw new InvalidDataException($"更新包大小不符（{read} / {info.AssetSize} 字节）");
+                if (!string.IsNullOrWhiteSpace(info.AssetDigest))
+                {
+                    var expected = info.AssetDigest!.Trim();
+                    if (expected.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) expected = expected[7..];
+                    var actual = Convert.ToHexString(sha.Hash ?? Array.Empty<byte>()).ToLowerInvariant();
+                    if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("更新包校验失败（SHA-256 不一致）");
+                }
+                if (File.Exists(targetPath)) File.Delete(targetPath);
+                File.Move(part, targetPath);
+                progress?.Report(1.0);
+                return;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                try { if (File.Exists(part)) File.Delete(part); } catch { }
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+                try { if (File.Exists(part)) File.Delete(part); } catch { }
+                Log.Warn("下载更新包失败（" + url + "）：" + ex.Message);
+            }
+        }
+        throw new InvalidOperationException("更新包下载失败：" + (last?.Message ?? "未知错误"), last);
     }
 
     private static async Task<JsonNode?> FetchJsonAsync(IEnumerable<string> urls, CancellationToken ct)

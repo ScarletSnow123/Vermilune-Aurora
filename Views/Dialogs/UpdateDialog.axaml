@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vermilune.Avalonia.Views.Dialogs.UpdateDialog"
         x:CompileBindings="False"
-        Width="360" SizeToContent="Height" CanResize="False"
+        Width="360" MinHeight="150" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="Manual" ShowInTaskbar="False"
         SystemDecorations="None" TransparencyLevelHint="Transparent"
         Background="Transparent" Title="更新">
@@ -17,15 +17,21 @@
           <TextBlock x:Name="TitleText" FontFamily="{DynamicResource DisplayFont}" FontSize="18"
                      FontWeight="Black" Foreground="{DynamicResource TextBrush}" Text="新版本" TextWrapping="Wrap" LineHeight="26" />
         </StackPanel>
-        <Button Grid.Column="2" Classes="v2Icon" Content="×" FontSize="18" Click="Close_Click"
+        <Button x:Name="CloseButton" Grid.Column="2" Classes="v2Icon" Content="×" FontSize="18" Click="Close_Click"
                 ToolTip.Tip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top" />
       </Grid>
 
       <TextBlock x:Name="BodyText" Classes="v2Label" TextWrapping="Wrap"
                  Text="从 GitHub 获取安装包与更新说明。" Margin="28,8,14,0" />
 
+      <TextBlock x:Name="UpdateStatus" Classes="v2Caption" TextWrapping="Wrap"
+                 IsVisible="False" Margin="28,8,14,0" />
+      <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Height="6"
+                   IsVisible="False" Margin="28,8,14,0" />
+
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,10,14,14">
-        <Button x:Name="OpenButton" Classes="v2Primary" Content="打开发布页" Click="Open_Click" />
+        <Button x:Name="UpdateButton" Classes="v2Primary" Content="下载并更新" Click="Update_Click" IsVisible="False" />
+        <Button x:Name="OpenButton" Classes="v2Soft" Content="打开发布页" Click="Open_Click" />
       </StackPanel>
     </StackPanel>
   </Border>

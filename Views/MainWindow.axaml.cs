@@ -295,6 +295,18 @@ public partial class MainWindow : Window
 
     public void CheckUpdatesNow() => CheckUpdatesAsync();
 
+    /// <summary>显示更新对话框（启动检查、设置检查、更多页都会走这里）。</summary>
+    public void ShowUpdateDialog(UpdateInfo info)
+    {
+        LatestUpdate = info;
+        if (_updateDialog is { IsVisible: true })
+        {
+            _updateDialog.Activate();
+            return;
+        }
+        _updateDialog = Dialogs.UpdateDialog.ShowNotification(this, info);
+    }
+
     /// <summary>设置里改了头像样式，通知缓存的首页刷新。</summary>
     public void RefreshAvatarShape() => _launchPage?.ApplyAvatarShape();
 
@@ -420,11 +432,7 @@ public partial class MainWindow : Window
         {
             var info = await UpdateService.CheckAsync();
             LatestUpdate = info;
-            if (info is not null && _updateDialog is not { IsVisible: true })
-            {
-                // 小卡片通知：贴在左上角，不会自己消失
-                _updateDialog = Dialogs.UpdateDialog.ShowNotification(this, info);
-            }
+            if (info is not null) ShowUpdateDialog(info);
         }
         catch (Exception ex) { Log.Warn("检查更新失败：" + ex.Message); }
     }
@@ -1415,7 +1423,9 @@ public partial class MainWindow : Window
         if (args.Contains("--shot-update"))
         {
             var fake = new UpdateInfo("9.9.9", "Vermilune Aurora 9.9.9", "https://github.com/ScarletSnow123/Vermilune-Aurora/releases",
-                "更新说明示例：修了一堆小问题\n边栏动画更顺\n皮肤列表去重\n同步页自动识别可同步目录");
+                "更新说明示例：修了一堆小问题\n边栏动画更顺\n皮肤列表去重\n同步页自动识别可同步目录",
+                "https://github.com/ScarletSnow123/Vermilune-Aurora/releases/download/v9.9.9/Vermilune_Aurora.exe", 31101795,
+                null, "Vermilune_Aurora.exe");
             _ = ShotUpdateAsync(fake);
             return;
         }

@@ -62,6 +62,7 @@ public partial class MorePage : UserControl
         {
             UpdateText.Text = $"发现新版本 {update.Version}：{update.Title}";
             UpdateButton.IsVisible = true;
+            UpdateButton.Content = update.CanSelfUpdate ? "更新" : "打开发布页";
             _updateUrl = update.Url;
         }
     }
@@ -75,6 +76,12 @@ public partial class MorePage : UserControl
 
     private void OpenUpdate_Click(object? sender, RoutedEventArgs e)
     {
+        var main = TopLevel.GetTopLevel(this) as MainWindow;
+        if (main?.LatestUpdate is { } update)
+        {
+            main.ShowUpdateDialog(update);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(_updateUrl)) return;
         try { Process.Start(new ProcessStartInfo { FileName = _updateUrl, UseShellExecute = true }); }
         catch (Exception ex) { StatusText.Text = "打开失败：" + ex.Message; }
