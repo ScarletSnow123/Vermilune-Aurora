@@ -182,8 +182,8 @@
           </Grid>
         </Border>
 
-        <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
-                   FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" LineHeight="38"
+        <TextBlock x:Name="AccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource UiFont}"
+                   FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" LineHeight="40"
                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" HorizontalAlignment="Right"
                    MaxWidth="360" Margin="0,6,0,0" ToolTip.Tip="{Binding AccountName}" />
 
@@ -223,8 +223,8 @@
               </StackPanel>
             </Grid>
 
-            <TextBlock x:Name="LegacyAccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource DisplayFont}"
-                       FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PaperBrush}" LineHeight="28"
+            <TextBlock x:Name="LegacyAccountNameText" Text="{Binding AccountName}" FontFamily="{DynamicResource UiFont}"
+                       FontSize="20" FontWeight="Bold" Foreground="{DynamicResource PaperBrush}" LineHeight="30"
                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,12,0,0"
                        ToolTip.Tip="{Binding AccountName}" />
 
