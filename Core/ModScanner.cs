@@ -241,7 +241,7 @@ public static class ModScanner
                     Title = $"Mod 声明不兼容：{first} 与 {second}",
                     Detail = mutual
                         ? $"检测到 {first} 与 {second} 互相声明不兼容。"
-                        : $"检测到 {mod.Display} 声明与 {second} 不兼容。",
+                        : $"检测到 {mod.Display} 声明与 {(otherMod?.Display ?? other)} 不兼容。",
                     Suggestion = "移除其中一个，或寻找兼容版本。",
                     Files = files,
                     ModIds = new List<string> { first, second }
