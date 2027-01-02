@@ -1181,6 +1181,8 @@ public partial class DownloadPage : UserControl
                 if (_community.Count == 0)
                 {
                     CommunityStatus.Text = "";
+                    CommunityList.SelectedIndex = -1;
+                    ClearCommunityDetail();
                 }
                 else
                 {
@@ -1466,27 +1468,33 @@ public partial class DownloadPage : UserControl
     {
         if (CommunityList.SelectedItem is not CommunityEntry entry)
         {
-            _detailProjectId = null;
-            CommunityInstallButton.IsEnabled = false;
-            DetailTitle.Text = "未选择项目";
-            DetailMeta.Text = "—";
-            DetailSummary.Text = "";
-            DetailIcon.Source = null;
-            DetailBranches.Text = "";
-            DetailBranches.IsVisible = false;
-            CommunityVersionBox.ItemsSource = null;
-            CommunityVersionBox.IsVisible = false;
-            FileVersionSkeleton.IsVisible = false;
-            _communityFiles = new();
-            _communityAllFiles = new();
-            ResetDependencies();
-            TargetPanel.IsVisible = false;
-            ApplyTargetOptions(null);
-            CommunityStatus.Text = "";
+            ClearCommunityDetail();
             return;
         }
 
         ShowCommunityDetail(entry);
+    }
+
+    /// <summary>清掉右侧旧详情，搜索结果为空时不能继续挂着上一次的项目。</summary>
+    private void ClearCommunityDetail()
+    {
+        _detailProjectId = null;
+        CommunityInstallButton.IsEnabled = false;
+        DetailTitle.Text = "未选择项目";
+        DetailMeta.Text = "—";
+        DetailSummary.Text = "";
+        DetailIcon.Source = null;
+        DetailBranches.Text = "";
+        DetailBranches.IsVisible = false;
+        CommunityVersionBox.ItemsSource = null;
+        CommunityVersionBox.IsVisible = false;
+        FileVersionSkeleton.IsVisible = false;
+        _communityFiles = new();
+        _communityAllFiles = new();
+        ResetDependencies();
+        TargetPanel.IsVisible = false;
+        ApplyTargetOptions(null);
+        CommunityStatus.Text = "";
     }
 
     private void ShowCommunityDetail(CommunityEntry entry)

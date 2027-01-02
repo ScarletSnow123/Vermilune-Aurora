@@ -75,6 +75,14 @@ public static class ChineseSearch
         ["任务"] = "FTB Quests",
         ["商店"] = "Shop",
         ["经济"] = "Economy",
+        ["是史蒂夫"] = "Yes Steve Model",
+        ["是史蒂芙"] = "Yes Steve Model",
+        ["是史蒂夫模型"] = "Yes Steve Model",
+        ["是史蒂芙模型"] = "Yes Steve Model",
+        ["是的史蒂夫"] = "Yes Steve Model",
+        ["史蒂夫模型"] = "Yes Steve Model",
+        ["yesstevemodel"] = "Yes Steve Model",
+        ["ysm"] = "Yes Steve Model",
     };
 
     // ---------- PCL 的 WikiEntries 数据（运行时下载并缓存） ----------
@@ -342,6 +350,53 @@ public static class ChineseSearch
         return cleaned.Length > 0 ? cleaned : text;
     }
 
+    /// <summary>中文查询归一化：去掉空白和常见标点，便于“是！史蒂夫 / 是，史蒂夫”这类写法命中。</summary>
+    private static string Normalize(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        var sb = new StringBuilder(text.Length);
+        foreach (var ch in text.Trim())
+        {
+            if (char.IsWhiteSpace(ch)) continue;
+            if (ch is '，' or ',' or '。' or '.' or '！' or '!' or '、' or '；' or ';' or '：' or ':' or '？' or '?'
+                or '（' or '(' or '）' or ')' or '【' or '】' or '[' or ']' or '《' or '》' or '<' or '>' or '“' or '”'
+                or '‘' or '’' or '"' or '\'' or '·' or '—' or '-' or '_' or '/' or '\\') continue;
+            sb.Append(char.ToLowerInvariant(ch));
+        }
+        return sb.ToString();
+    }
+
+    private static string StripGeneric(string text)
+    {
+        var t = text;
+        foreach (var suffix in new[] { "模组", "整合包", "模型", "mod" })
+        {
+            if (t.Length > suffix.Length && t.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return t[..^suffix.Length];
+        }
+        return t;
+    }
+
+    private static int EditDistance(string a, string b)
+    {
+        if (a.Length == 0) return b.Length;
+        if (b.Length == 0) return a.Length;
+        var prev = new int[b.Length + 1];
+        var cur = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++) prev[j] = j;
+        for (var i = 1; i <= a.Length; i++)
+        {
+            cur[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                cur[j] = Math.Min(Math.Min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            (prev, cur) = (cur, prev);
+        }
+        return prev[b.Length];
+    }
+
     private static string? LookupWiki(string query)
     {
         var entries = _wikiEntries;
@@ -355,14 +410,43 @@ public static class ChineseSearch
         var cleaned = CleanSuffix(text);
         if (entries.TryGetValue(cleaned, out var cleanedHit)) return cleanedHit;
 
-        // 模糊：中文名前缀匹配，取最接近的长度
-        var candidates = entries
-            .Where(kv => kv.Key.Length >= 2 && (kv.Key.StartsWith(cleaned) || cleaned.StartsWith(kv.Key)))
-            .OrderBy(kv => Math.Abs(kv.Key.Length - cleaned.Length))
-            .ThenBy(kv => kv.Key.Length)
-            .Take(1)
-            .ToList();
-        return candidates.Count > 0 ? candidates[0].Value : null;
+        var norm = Normalize(cleaned);
+        if (norm.Length < 2) return null;
+        var queryBase = StripGeneric(norm);
+
+        string? best = null;
+        var bestScore = int.MaxValue;
+        var bestLen = int.MaxValue;
+        foreach (var kv in entries)
+        {
+            if (kv.Key.Length < 2) continue;
+            var key = Normalize(kv.Key);
+            if (key.Length < 2) continue;
+            var keyBase = StripGeneric(key);
+            if (key == norm || keyBase == queryBase) return kv.Value;
+
+            var score = int.MaxValue;
+            if (keyBase.Length >= 2 && queryBase.Length >= 2 &&
+                (keyBase.Contains(queryBase, StringComparison.Ordinal) ||
+                 queryBase.Contains(keyBase, StringComparison.Ordinal)))
+            {
+                score = 0;
+            }
+            else if (queryBase.Length >= 2 && keyBase.Length >= 2 &&
+                     Math.Abs(keyBase.Length - queryBase.Length) <= 1)
+            {
+                var d = EditDistance(queryBase, keyBase);
+                if (d <= 1) score = 1 + d;
+            }
+            if (score == int.MaxValue) continue;
+            if (score < bestScore || (score == bestScore && keyBase.Length < bestLen))
+            {
+                best = kv.Value;
+                bestScore = score;
+                bestLen = keyBase.Length;
+            }
+        }
+        return best;
     }
     /// <summary>
     /// 返回一组候选英文搜索词：精确别名、内置库的精确/包含匹配、mcmod 解析结果，最后附原词。
@@ -382,7 +466,9 @@ public static class ChineseSearch
         var text = (query ?? "").Trim();
         if (text.Length == 0) return result;
 
-        Add(Expand(text));
+        // 别名/精确命中优先；原词放到最后，避免中文长句先拿原词去撞 Modrinth/CurseForge
+        var expanded = Expand(text);
+        if (!string.Equals(expanded, text, StringComparison.OrdinalIgnoreCase)) Add(expanded);
 
         try
         {
@@ -392,12 +478,24 @@ public static class ChineseSearch
                 Add(LookupWiki(text));
 
                 var cleaned = CleanSuffix(text);
+                var qNorm = Normalize(cleaned);
+                var qBase = StripGeneric(qNorm);
                 var matches = _wikiEntries
-                    .Where(kv => kv.Key.Length >= 2 &&
-                                 (kv.Key.Contains(cleaned, StringComparison.OrdinalIgnoreCase) ||
-                                  cleaned.Contains(kv.Key, StringComparison.OrdinalIgnoreCase)))
-                    .OrderBy(kv => Math.Abs(kv.Key.Length - cleaned.Length))
-                    .ThenBy(kv => kv.Key.Length)
+                    .Where(kv =>
+                    {
+                        if (kv.Key.Length < 2 || qNorm.Length < 2) return false;
+                        var key = Normalize(kv.Key);
+                        if (key.Length < 2) return false;
+                        var keyBase = StripGeneric(key);
+                        if (key.Contains(qNorm, StringComparison.Ordinal) || qNorm.Contains(key, StringComparison.Ordinal)) return true;
+                        if (keyBase.Length >= 2 && qBase.Length >= 2 &&
+                            (keyBase.Contains(qBase, StringComparison.Ordinal) || qBase.Contains(keyBase, StringComparison.Ordinal))) return true;
+                        if (qBase.Length >= 2 && keyBase.Length >= 2 &&
+                            Math.Abs(keyBase.Length - qBase.Length) <= 1 && EditDistance(qBase, keyBase) <= 1) return true;
+                        return false;
+                    })
+                    .OrderBy(kv => Math.Abs(StripGeneric(Normalize(kv.Key)).Length - qBase.Length))
+                    .ThenBy(kv => StripGeneric(Normalize(kv.Key)).Length)
                     .Select(kv => kv.Value)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .Take(8);
@@ -430,6 +528,20 @@ public static class ChineseSearch
             .Replace("mod", "", StringComparison.OrdinalIgnoreCase)
             .Trim();
         if (cleaned.Length > 0 && Aliases.TryGetValue(cleaned, out var cleanedMatch)) return cleanedMatch;
+
+        // 忽略标点/空格，并兼容“是！史蒂夫 / 是，史蒂夫 / 是史蒂芙”等写法。
+        var norm = Normalize(text);
+        if (norm.Length > 0)
+        {
+            foreach (var pair in Aliases)
+                if (Normalize(pair.Key) == norm) return pair.Value;
+        }
+        var cleanedNorm = Normalize(cleaned);
+        if (cleanedNorm.Length > 0 && cleanedNorm != norm)
+        {
+            foreach (var pair in Aliases)
+                if (Normalize(pair.Key) == cleanedNorm) return pair.Value;
+        }
 
         return text;
     }
